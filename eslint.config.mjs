@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored security scanner and CI helper scripts are not app code.
+    "scripts/guard.mjs",
+    ".github/**",
   ]),
 ]);
 

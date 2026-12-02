@@ -1,0 +1,2 @@
+# Dependencies allowed to run install scripts (review before adding anything here)
+fsevents

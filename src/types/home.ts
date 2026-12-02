@@ -1,0 +1,184 @@
+import type { AccentHeading, Cta, Media } from "./common";
+import type { CtaBandData } from "@/components/common/CtaBand";
+
+export interface Stat {
+  value: string;
+  label: string;
+}
+
+export interface SurveyRow {
+  label: string;
+  /** 0–100, width of the bar */
+  percent: number;
+  color: string;
+}
+
+export interface HeroData {
+  /** Decorative light-ray background */
+  bgImage: Media;
+  heading: AccentHeading;
+  description: string;
+  cta: Cta;
+  stats: Stat[];
+  portrait: Media;
+  badge: string;
+  survey: { title: string; rows: SurveyRow[] };
+  chat: { title: string; message: string };
+}
+
+export interface LogoStripData {
+  logos: Media[];
+}
+
+export interface ExperienceCard {
+  /** Timeline label shown on mobile, e.g. "2017-2021" */
+  period: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  image?: Media;
+  cta?: Cta;
+}
+
+export interface ExperienceData {
+  /** Desktop career-chart artwork (SVG) */
+  chartImage: Media;
+  heading: AccentHeading;
+  description: string;
+  education: ExperienceCard;
+  accountant: ExperienceCard;
+  headOfFinance: ExperienceCard;
+}
+
+export type AboutIcon = "countdown" | "clock" | "report";
+
+export interface AboutPoint {
+  icon: AboutIcon;
+  title: string;
+  text: string;
+}
+
+export interface AboutData {
+  bgImage: Media;
+  heading: AccentHeading;
+  intro: string;
+  photo: Media;
+  body: string;
+  points: AboutPoint[];
+}
+
+export interface ServiceItem {
+  title: string;
+  text: string;
+  image: Media;
+}
+
+export interface ServicesData {
+  ringImage: Media;
+  heading: AccentHeading;
+  description: string;
+  cta: Cta;
+  items: ServiceItem[];
+}
+
+export interface ToolChip {
+  label: string;
+  /** center of the chip inside the card as % of card width/height */
+  x: number;
+  y: number;
+  rotate: number;
+}
+
+export interface ToolGroup {
+  title: string;
+  background: Media;
+  tone: "solid" | "glass";
+  chips: ToolChip[];
+}
+
+export interface ToolsData {
+  /** Decorative ring (two arcs) behind the cards */
+  ringImage: Media;
+  heading: AccentHeading;
+  groups: ToolGroup[];
+}
+
+export interface BlogPost {
+  tag: string;
+  title: string;
+  href: string;
+  image: Media;
+}
+
+export interface BlogData {
+  readMoreLabel: string;
+  heading: AccentHeading;
+  description: string;
+  cta: Cta;
+  posts: BlogPost[];
+}
+
+export interface ContactDetail {
+  type: "email" | "linkedin" | "location";
+  label: string;
+  value: string;
+  href?: string;
+}
+
+export interface ContactFormCopy {
+  nameLabel: string;
+  emailLabel: string;
+  serviceLabel: string;
+  servicePlaceholder: string;
+  messageLabel: string;
+  submitLabel: string;
+  sendingLabel: string;
+  successMessage: string;
+  errorMessage: string;
+  invalidMessage: string;
+  nameError: string;
+  emailError: string;
+  serviceError: string;
+  messageError: string;
+}
+
+export interface ContactData {
+  bgImage: Media;
+  heading: AccentHeading;
+  description: string;
+  details: ContactDetail[];
+  serviceOptions: string[];
+  form: ContactFormCopy;
+}
+
+export interface NavLink {
+  label: string;
+  href: string;
+}
+
+export interface SiteSettings {
+  siteTitle: string;
+  siteDescription: string;
+  logo: Media;
+  logoAlt: string;
+  nav: NavLink[];
+  cvLabel: string;
+  cvHref: string;
+  footerWordmark: Media;
+  copyright: string;
+  ctaBand: CtaBandData;
+}
+
+export interface HomePageData {
+  hero: HeroData;
+  logoStrip: LogoStripData;
+  about: AboutData;
+  services: ServicesData;
+  experience: ExperienceData;
+  tools: ToolsData;
+  blog: BlogData;
+  contact: ContactData;
+  site: SiteSettings;
+}
+
+export type { AccentHeading };

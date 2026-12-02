@@ -1,0 +1,23 @@
+name: xray-scan
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Dependency vulnerability scan. Swap this step for the JFrog Xray CLI once the org credentials exist.
+  xray:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Audit dependencies (fails on high or critical)
+        run: npm audit --audit-level=high

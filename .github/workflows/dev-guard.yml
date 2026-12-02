@@ -1,0 +1,86 @@
+name: dev-guard
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dev-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Scan the project for PolinRider / Contagious Interview signs
+        run: node scripts/guard.mjs .
+
+  commit-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: guard.mjs is the approved version
+        run: |
+          expected="$(tr -d '[:space:]' < .github/guard/guard.sha256)"
+          actual="$(tr -d '\r' < scripts/guard.mjs | sha256sum | cut -d' ' -f1)"
+          if [ "$expected" != "$actual" ]; then
+            echo "::error::scripts/guard.mjs does not match the approved hash in .github/guard/guard.sha256"
+            exit 1
+          fi
+      - name: No known malware helper files are tracked
+        run: |
+          bad="$(git ls-files | grep -E '(^|/)(temp_auto_push\.bat|temp_interactive_push\.bat|config\.bat|branch_structure\.json|bun_environment\.js|setup_bun\.js|shai-hulud-workflow\.yml)$' || true)"
+          if [ -n "$bad" ]; then echo "::error::tracked malware helper files:"; echo "$bad"; exit 1; fi
+      - name: Every commit has an author and no merge-commit surprises
+        run: |
+          range="${{ github.event.before }}..${{ github.sha }}"
+          if [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${{ github.event.before }}^{commit}" 2>/dev/null; then range="${{ github.sha }}"; fi
+          git log --format='%H|%an|%ae' "$range" | while IFS='|' read -r sha name email; do
+            if [ -z "$name" ] || [ -z "$email" ]; then echo "::error::commit $sha has no author name or email"; exit 1; fi
+          done
+          echo "commit authors look fine"
+
+  dependency-hygiene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Registry-only, locked, integrity-hashed dependencies
+        run: node .github/scripts/dependency-hygiene.mjs
+      - name: Lockfile is in sync with package.json
+        run: npm ci --ignore-scripts --dry-run
+
+  force-push-notice:
+    if: ${{ github.event.forced == true }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Warn about a force push
+        run: echo "::warning::This push rewrote history (force push). Check that it was intended."
+
+  workflow-hygiene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check workflows for risky patterns
+        run: node .github/scripts/workflow-hygiene.mjs

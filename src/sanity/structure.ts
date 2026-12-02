@@ -1,0 +1,17 @@
+import type { StructureResolver } from "sanity/structure";
+
+const SINGLETONS = [
+  { id: "homePage", type: "homePage", title: "Homepage" },
+  { id: "siteSettings", type: "siteSettings", title: "Site settings" },
+];
+
+export const structure: StructureResolver = (S) =>
+  S.list()
+    .title("Content")
+    .items([
+      ...SINGLETONS.map((s) => S.listItem().title(s.title).id(s.id).child(S.document().schemaType(s.type).documentId(s.id))),
+      S.divider(),
+      S.documentTypeListItem("contactSubmission").title("Contact submissions"),
+    ]);
+
+export const singletonTypes = new Set(SINGLETONS.map((s) => s.type));

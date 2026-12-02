@@ -1,0 +1,54 @@
+import CmsImage from "@/components/common/CmsImage";
+import Container from "@/components/common/Container";
+import { EmailIcon, LinkedinIcon, LocationIcon } from "@/components/common/Icons";
+import SectionHeading from "@/components/common/SectionHeading";
+import type { ContactData, ContactDetail } from "@/types/home";
+import ContactForm from "./ContactForm";
+
+const icons = { email: EmailIcon, linkedin: LinkedinIcon, location: LocationIcon } as const;
+
+function DetailRow({ item, last }: { item: ContactDetail; last: boolean }) {
+  const Icon = icons[item.type];
+  const value = (
+    <span className="font-heading text-[20px] leading-5 font-semibold text-ink-black break-words">{item.value}</span>
+  );
+  return (
+    <li className={last ? "" : "border-b border-black/10 pb-5"}>
+      <div className="flex items-center gap-5">
+        <Icon className="size-[50px] shrink-0" />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span className="text-lead">{item.label}</span>
+          {item.href ? <a href={item.href}>{value}</a> : value}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** Figma: 1440x769 (#f5f5f5) — copy + details left (478w), form card right (627x610), 137px gap. */
+export default function ContactSection({ data }: { data: ContactData }) {
+  return (
+    <section id="contact" className="relative mt-[var(--section-gap)] scroll-mt-24 overflow-clip bg-canvas py-14 lg:py-20">
+      <CmsImage
+        image={data.bgImage}
+        className="pointer-events-none absolute top-0 left-0 w-[78%] max-w-[1125px]"
+      />
+      <Container className="relative">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,478px)_minmax(0,627px)] lg:justify-between lg:gap-x-[clamp(2rem,9.5vw,8.5rem)]">
+          <div className="flex flex-col gap-10 lg:sticky lg:top-28 lg:self-start">
+            <div className="flex flex-col items-center gap-3.5 text-center lg:items-start lg:text-left">
+              <SectionHeading heading={data.heading} />
+              <p className="text-lead">{data.description}</p>
+            </div>
+            <ul className="flex flex-col gap-5">
+              {data.details.map((d, i) => (
+                <DetailRow key={d.type} item={d} last={i === data.details.length - 1} />
+              ))}
+            </ul>
+          </div>
+          <ContactForm serviceOptions={data.serviceOptions} copy={data.form} />
+        </div>
+      </Container>
+    </section>
+  );
+}

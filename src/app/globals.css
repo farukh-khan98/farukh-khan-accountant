@@ -1,26 +1,160 @@
 @import "tailwindcss";
 
+@theme {
+  /* Colors (Figma) */
+  --color-brand: #1256ff;
+  --color-brand-sky: #0088ff;
+  --color-navy: #153689;
+  --color-ink: #1a1a1a;
+  --color-ink-black: #010101;
+  --color-body: rgb(17 17 17 / 0.8);
+  --color-canvas: #f5f5f5;
+  --color-muted: #52565c;
+
+  /* Fonts */
+  --font-heading: var(--font-britti), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+
+  /* Breakpoints */
+  --breakpoint-xs: 30rem;
+  --breakpoint-3xl: 90rem;
+
+  /* Shadows */
+  --shadow-card: 0 4px 24px rgb(15 23 42 / 0.1);
+  --shadow-btn: 0 10px 25px rgb(18 86 255 / 0.35);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --page-x: 1.25rem; /* 20px on phones */
+  --section-gap: clamp(3.5rem, 8.33vw, 7.5rem); /* 120px @ 1440 */
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@media (min-width: 768px) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --page-x: clamp(2rem, 6.94vw, 6.25rem); /* 100px @ 1440 */
   }
 }
 
+@layer base {
+  /* Every clickable control gets the pointer cursor (disabled ones keep their own cursor). */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="option"],
+  select:not(:disabled),
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* Primary button — exact Figma effect stack (drop shadows, 4px frosted halo, inner highlights) */
+.btn-primary-shadow {
+  box-shadow:
+    0 6px 11.1px 0 #1256ff0d,
+    0 2px 5px 0 #1256ff1a,
+    0 6px 12px 0 #0421671f,
+    0 26px 27.4px 0 #031f6626,
+    inset 0 1px 1px 0 #ffffff66,
+    inset 0 5px 6px 0 #ffffff33,
+    0 0 0 4px #ffffff4d,
+    0 1px 1px 0 #0000000d;
+}
+
+@layer components {
+  /* Hero floating glass cards — Figma fills, 27.26px backdrop blur, gradient hairline and 3 shadows */
+  .glass-card {
+    position: relative;
+    background:
+      linear-gradient(180deg, rgb(18 86 255 / 0) 0%, #1256ff 119.59%),
+      linear-gradient(180deg, rgb(18 86 255 / 0) 61.55%, #1256ff 119.59%),
+      #ffffff1a;
+    -webkit-backdrop-filter: blur(27.26px);
+    backdrop-filter: blur(27.26px);
+    box-shadow:
+      18.18px 26.35px 23.9px 0 #0000001f,
+      18.18px 26.35px 23.9px 0 #00000033,
+      0 22.72px 55.25px 0 #00000029;
+  }
+  .glass-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 0.91px;
+    background: linear-gradient(180deg, rgb(18 86 255 / 0) 0%, #1256ff 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+}
+
+/* Layout */
+@utility container-x {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: var(--page-x);
+}
+
+/* Type scale — fluid, equals Figma values at 1440px */
+@utility text-h1 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: clamp(2.5rem, 4.72vw, 4.25rem); /* 68 */
+  line-height: 1.1;
+  color: var(--color-ink);
+}
+@utility text-h2 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: clamp(2rem, 3.75vw, 3.375rem); /* 54 */
+  line-height: 1.1;
+  color: var(--color-ink);
+}
+@utility text-h3 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: clamp(1.25rem, 1.8vw, 1.625rem); /* 26 */
+  line-height: 1.1;
+}
+@utility text-h4 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.25rem; /* 20 */
+  line-height: 1.2;
+}
+@utility text-lead {
+  font-size: clamp(1.0625rem, 1.25vw, 1.125rem); /* 18 / 27 */
+  line-height: 1.5;
+  color: var(--color-body);
+}
+@utility text-lead-lg {
+  font-size: clamp(1.0625rem, 1.39vw, 1.25rem); /* 20 / 30 */
+  line-height: 1.5;
+  color: var(--color-body);
+}
+
+/* Italic accent used inside headings */
+.accent {
+  /* Figma: BrittiSansTrial-RegularItalic (400) inside Semibold headings */
+  font-style: italic;
+  font-weight: 400;
+}
+
+@keyframes fk-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }

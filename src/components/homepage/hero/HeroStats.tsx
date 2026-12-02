@@ -1,0 +1,18 @@
+import type { Stat } from "@/types/home";
+
+/** Four stats separated by hairlines. Values: Britti Semibold Italic 24/24 #153689; labels Inter 13/14. */
+export default function HeroStats({ stats }: { stats: Stat[] }) {
+  return (
+    <dl className="mt-10 grid grid-cols-2 justify-items-center gap-x-6 gap-y-6 sm:flex sm:justify-center sm:gap-[25px] lg:mt-[41px] lg:grid lg:justify-items-start lg:gap-x-8 xl:flex xl:justify-start xl:gap-[25px]">
+      {stats.map((s, i) => (
+        <div key={s.label} className="flex items-stretch gap-[25px]">
+          {i > 0 ? <span aria-hidden className="hidden h-[65px] w-px bg-black/25 sm:block lg:hidden xl:block" /> : null}
+          <div className="py-[7px] sm:min-w-[73px]">
+            <dt className="font-heading whitespace-nowrap text-[24px] leading-6 font-semibold text-navy italic">{s.value}</dt>
+            <dd className="mt-[7.5px] max-w-[117px] text-[12.71px] leading-[14px] text-ink-black">{s.label}</dd>
+          </div>
+        </div>
+      ))}
+    </dl>
+  );
+}

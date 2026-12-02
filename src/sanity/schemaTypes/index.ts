@@ -1,0 +1,33 @@
+import type { SchemaTypeDefinition } from "sanity";
+import { contactSubmission } from "./documents/contactSubmission";
+import { homePage } from "./documents/homePage";
+import { siteSettings } from "./documents/siteSettings";
+import { accentHeading, cta, mediaImage } from "./objects/shared";
+import { aboutSection } from "./sections/about";
+import { blogSection } from "./sections/blog";
+import { contactSection } from "./sections/contact";
+import { experienceSection } from "./sections/experience";
+import { heroSection } from "./sections/hero";
+import { logoStripSection } from "./sections/logoStrip";
+import { servicesSection } from "./sections/services";
+import { toolsSection } from "./sections/tools";
+
+export const schemaTypes: SchemaTypeDefinition[] = [
+  // documents
+  homePage,
+  siteSettings,
+  contactSubmission,
+  // shared objects
+  accentHeading,
+  cta,
+  mediaImage,
+  // homepage sections
+  heroSection,
+  logoStripSection,
+  aboutSection,
+  servicesSection,
+  experienceSection,
+  toolsSection,
+  blogSection,
+  contactSection,
+];
