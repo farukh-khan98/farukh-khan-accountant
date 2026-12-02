@@ -47,6 +47,8 @@ export const HOME_QUERY = defineQuery(`*[_id == "homePage"][0]{
 
 export const SITE_QUERY = defineQuery(`*[_id == "siteSettings"][0]{
   siteTitle, siteDescription, logoAlt, nav, cvLabel, cvHref, copyright,
+  errorPages,
+  seo{ keywords, businessType, locality, region, country, phone, sameAs, areaServed, "ogImage": ogImage${MEDIA} },
   "logo": logo${MEDIA},
   "footerWordmark": footerWordmark${MEDIA},
   ctaBand{

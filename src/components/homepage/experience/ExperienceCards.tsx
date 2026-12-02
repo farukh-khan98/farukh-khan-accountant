@@ -25,7 +25,7 @@ export function AccountantCard({ card, className }: { card: ExperienceCard; clas
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(125deg,transparent_55%,rgb(18_86_255/0.07)_75%,transparent_90%)]" />
       <div className="relative p-4">
         <h3 className="font-heading text-[18px] leading-5 text-ink-black">{card.title}</h3>
-        <p className="mt-[5px] text-[16px] leading-[21px] font-semibold text-brand-sky">{card.subtitle}</p>
+        <p className="mt-[5px] text-[16px] leading-[21px] font-semibold text-brand-sky-text">{card.subtitle}</p>
         <p className="mt-6 text-[16px] leading-[21px] text-body italic">{card.description}</p>
       </div>
     </article>
@@ -44,7 +44,7 @@ export function HeadOfFinanceCard({ card, className }: { card: ExperienceCard; c
         ) : null}
         <div className="flex flex-col gap-[5px] @[300px]:pt-[27px]">
           <h3 className="font-heading text-[18px] leading-5 text-ink-black">{card.title}</h3>
-          <p className="text-[14px] leading-[18px] font-semibold text-brand-sky">{card.subtitle}</p>
+          <p className="text-[14px] leading-[18px] font-semibold text-brand-sky-text">{card.subtitle}</p>
         </div>
       </div>
       <p className="mt-5 text-[14px] leading-[18px] text-body italic">{card.description}</p>

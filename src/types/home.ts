@@ -156,7 +156,36 @@ export interface NavLink {
   href: string;
 }
 
+export interface SeoSettings {
+  keywords: string[];
+  /** Optional social-share image; a generated one is used when empty. */
+  ogImage?: Media | null;
+  businessType: string;
+  locality: string;
+  region: string;
+  country: string;
+  phone: string;
+  sameAs: string[];
+  areaServed: string[];
+}
+
+export interface ErrorPageCopy {
+  /** Big number shown behind the heading, e.g. "404" */
+  code: string;
+  heading: AccentHeading;
+  description: string;
+  primaryLabel: string;
+  secondaryLabel: string;
+}
+
+export interface ErrorPagesSettings {
+  notFound: ErrorPageCopy & { primaryHref: string; secondaryHref: string };
+  error: ErrorPageCopy & { primaryHref: string };
+}
+
 export interface SiteSettings {
+  seo: SeoSettings;
+  errorPages: ErrorPagesSettings;
   siteTitle: string;
   siteDescription: string;
   logo: Media;

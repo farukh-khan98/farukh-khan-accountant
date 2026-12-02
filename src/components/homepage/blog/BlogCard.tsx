@@ -22,7 +22,7 @@ export default function BlogCard({ post, readMoreLabel }: { post: BlogPost; read
       <h3 className="font-heading mt-[15px] text-[20px] leading-6 font-semibold text-ink-black">{post.title}</h3>
       <Link
         href={post.href}
-        className="mt-[13px] inline-flex items-center gap-1.5 text-[16px] leading-[20.8px] font-medium text-brand-sky hover:opacity-80"
+        className="mt-[13px] inline-flex items-center gap-1.5 text-[16px] leading-[20.8px] font-medium text-brand-sky-text hover:opacity-80"
       >
         {label}
         <ReadMoreArrowIcon />

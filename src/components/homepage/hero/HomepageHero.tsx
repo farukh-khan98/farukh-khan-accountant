@@ -1,4 +1,4 @@
-import CmsImage from "@/components/common/CmsImage";
+import DeferredCmsImage from "@/components/common/DeferredCmsImage";
 import Button from "@/components/common/Button";
 import Container from "@/components/common/Container";
 import MediaImage from "@/components/common/MediaImage";
@@ -12,9 +12,9 @@ import HeroStats from "./HeroStats";
 export default function HomepageHero({ data }: { data: HeroData }) {
   return (
     <section id="top" className="relative overflow-hidden bg-canvas pt-[104px] pb-12 lg:pt-[146px] lg:pb-[60px]">
-      <CmsImage
+      <DeferredCmsImage
         image={data.bgImage}
-        priority
+        sizes="min(78vw, 1125px)"
         className="pointer-events-none absolute top-0 left-0 w-[78%] max-w-[1125px] select-none"
       />
       <Container className="relative">

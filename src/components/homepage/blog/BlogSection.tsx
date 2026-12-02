@@ -8,7 +8,7 @@ import BlogCard from "./BlogCard";
 /** Figma: 1440x680 — centered heading, 3 cards (350x436, 24 gap) with side arrows, Explore More. */
 export default function BlogSection({ data }: { data: BlogData }) {
   return (
-    <section id="insights" className="relative mt-[var(--section-gap)] scroll-mt-24">
+    <section id="insights" className="defer-render relative mt-[var(--section-gap)] scroll-mt-24">
       <Container>
         <div className="mx-auto flex max-w-[575px] flex-col items-center gap-4 text-center">
           <SectionHeading heading={data.heading} />

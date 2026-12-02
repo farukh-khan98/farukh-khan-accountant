@@ -18,7 +18,7 @@ export default function ExperienceSection({ data }: { data: ExperienceData }) {
   const periods = [data.education.period, data.accountant.period, data.headOfFinance.period];
 
   return (
-    <section id="experience" className="relative mt-[var(--section-gap)] scroll-mt-24 overflow-hidden bg-canvas">
+    <section id="experience" className="defer-render relative mt-[var(--section-gap)] scroll-mt-24 overflow-hidden bg-canvas">
       {/* Desktop canvas */}
       <ScaledCanvas width={1440} height={840} className="hidden xl:block">
         <CmsImage

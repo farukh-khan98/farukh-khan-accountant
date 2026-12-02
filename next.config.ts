@@ -1,13 +1,45 @@
 import type { NextConfig } from "next";
 
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+];
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  poweredByHeader: false,
+  experimental: {
+    // Put the (small) stylesheet in the HTML so it never blocks the first paint.
+    inlineCss: true,
+  },
   images: {
+    // Sanity images are resized by Sanity's CDN (see the loader); local /public images use Next's optimiser.
+    loaderFile: "./src/sanity/lib/imageLoader.ts",
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+    qualities: [50, 65, 75],
     remotePatterns: [new URL("https://cdn.sanity.io/images/**")],
+  },
+  async headers() {
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      {
+        // Design assets rarely change: cache a day, then revalidate in the background for a week.
+        source: "/images/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+    ];
   },
   turbopack: {
     rules: {
+      // Drop Next's polyfill bundle (see scripts/empty-loader.cjs).
+      "**/next/dist/build/polyfills/polyfill-module.js": {
+        loaders: ["./scripts/empty-loader.cjs"],
+        as: "*.js",
+      },
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",

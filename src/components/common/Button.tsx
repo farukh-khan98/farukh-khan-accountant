@@ -56,7 +56,7 @@ export default function Button({
           {/* sparkle dots */}
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-[46%] bg-[url(/images/ui/button-sparkle.svg)] bg-[length:100%_100%] bg-no-repeat"
+            className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-[46%] btn-sparkle bg-[length:100%_100%] bg-no-repeat"
           />
         </>
       ) : null}

@@ -28,9 +28,10 @@ function DetailRow({ item, last }: { item: ContactDetail; last: boolean }) {
 /** Figma: 1440x769 (#f5f5f5) — copy + details left (478w), form card right (627x610), 137px gap. */
 export default function ContactSection({ data }: { data: ContactData }) {
   return (
-    <section id="contact" className="relative mt-[var(--section-gap)] scroll-mt-24 overflow-clip bg-canvas py-14 lg:py-20">
+    <section id="contact" className="defer-render relative mt-[var(--section-gap)] scroll-mt-24 overflow-clip bg-canvas py-14 lg:py-20">
       <CmsImage
         image={data.bgImage}
+        sizes="min(78vw, 1125px)"
         className="pointer-events-none absolute top-0 left-0 w-[78%] max-w-[1125px]"
       />
       <Container className="relative">

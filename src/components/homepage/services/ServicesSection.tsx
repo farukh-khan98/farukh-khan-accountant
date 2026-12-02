@@ -9,7 +9,7 @@ import ServiceCard from "./ServiceCard";
 /** Figma: 1440x457 — left copy (389w), slider of 292x406 cards bleeding off the right edge. */
 export default function ServicesSection({ data }: { data: ServicesData }) {
   return (
-    <section id="expertise" className="relative mt-[var(--section-gap)] scroll-mt-24 overflow-hidden">
+    <section id="expertise" className="defer-render relative mt-[var(--section-gap)] scroll-mt-24 overflow-hidden">
       <CmsImage
         image={data.ringImage}
         className="pointer-events-none absolute -bottom-[3%] -left-[7%] hidden w-[24%] max-w-[349px] lg:block"

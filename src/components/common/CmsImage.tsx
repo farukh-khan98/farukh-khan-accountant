@@ -8,18 +8,25 @@ interface CmsImageProps {
   sizes?: string;
 }
 
-/** Fixed-size <Image> for artwork and logos coming from Sanity. SVGs are served as-is. */
+/**
+ * Fixed-size <Image> for artwork and logos coming from Sanity. SVGs are served as-is.
+ * Images without alt text are decorative: they load at low priority and lower quality so they never
+ * compete with the content the visitor is waiting for (the hero photo).
+ */
 export default function CmsImage({ image, className, priority, sizes }: CmsImageProps) {
+  const decorative = !image.alt;
   return (
     <Image
       src={image.src}
       alt={image.alt}
       width={image.width}
       height={image.height}
-      priority={priority}
-      sizes={sizes}
+      loading={priority ? "eager" : undefined}
+      sizes={sizes ?? `${Math.min(image.width, 1200)}px`}
+      quality={decorative ? 50 : 75}
+      fetchPriority={priority ? "high" : decorative ? "low" : undefined}
       unoptimized={/\.svg(\?|$)/.test(image.src)}
-      aria-hidden={image.alt ? undefined : true}
+      aria-hidden={decorative ? true : undefined}
       className={className}
     />
   );

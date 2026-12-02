@@ -39,7 +39,9 @@ export default function MediaImage({
         alt={image.alt}
         fill
         sizes={sizes}
-        priority={priority}
+        preload={priority}
+        quality={priority ? 75 : 65}
+        fetchPriority={priority ? "high" : undefined}
         className={cn(fit === "cover" ? "object-cover" : "object-contain", imgClassName)}
       />
       {children}

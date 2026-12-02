@@ -9,9 +9,10 @@ import AboutPointItem from "./AboutPointItem";
 /** Figma: "2nd Section" 1440x711 — centered heading, photo (613x463) left, points right (552w). */
 export default function AboutSection({ data }: { data: AboutData }) {
   return (
-    <section id="about" className="relative mt-[var(--section-gap)] scroll-mt-24">
+    <section id="about" className="defer-render relative mt-[var(--section-gap)] scroll-mt-24">
       <CmsImage
         image={data.bgImage}
+        sizes="min(78vw, 1125px)"
         className="pointer-events-none absolute right-0 bottom-0 hidden w-[78%] max-w-[1125px] lg:block"
       />
       <Container className="relative">

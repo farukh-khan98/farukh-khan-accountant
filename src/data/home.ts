@@ -20,7 +20,7 @@ export const homeData: HomePageData = {
       { value: "End-to-end", label: "Books to balance sheet" },
       { value: "Innovaft", label: "Finance lead" },
     ],
-    portrait: { src: "/images/home/hero-card.png", alt: "Farukh Khan, accountant", width: 587, height: 649 },
+    portrait: { src: "/images/home/hero-card.png", alt: "Farukh Khan, accountant in Hisar, Haryana", width: 587, height: 649 },
     badge: "Farukh Khan",
     survey: {
       title: "How satisfied are you?",
@@ -40,12 +40,12 @@ export const homeData: HomePageData = {
 
   logoStrip: {
     logos: [
-      { src: "/images/logos/logo-1.png", alt: "Client logo 1", width: 155, height: 46 },
-      { src: "/images/logos/logo-2.png", alt: "Client logo 2", width: 71, height: 46 },
-      { src: "/images/logos/logo-3.png", alt: "Client logo 3", width: 167, height: 39 },
-      { src: "/images/logos/logo-4.png", alt: "Client logo 4", width: 319, height: 46 },
-      { src: "/images/logos/logo-5.png", alt: "Client logo 5", width: 82, height: 46 },
-      { src: "/images/logos/logo-6.png", alt: "Client logo 6", width: 178, height: 46 },
+      { src: "/images/logos/logo-1.png", alt: "Kotak Bank logo", width: 155, height: 46 },
+      { src: "/images/logos/logo-2.png", alt: "Citi logo", width: 71, height: 46 },
+      { src: "/images/logos/logo-3.png", alt: "Yes Bank logo", width: 167, height: 39 },
+      { src: "/images/logos/logo-4.png", alt: "Ramsons Stainless logo", width: 319, height: 46 },
+      { src: "/images/logos/logo-5.png", alt: "State Bank of India logo", width: 82, height: 46 },
+      { src: "/images/logos/logo-6.png", alt: "Axis Bank logo", width: 178, height: 46 },
     ],
   },
 
@@ -54,7 +54,7 @@ export const homeData: HomePageData = {
     heading: { lead: "Books That\nReconcile.", accent: "Deadlines Met Early." },
     intro:
       "**I'm Farukh Khan**, an accountant who handles the complete finance cycle. At Innovaft, a software company, I manage finance: compliance, vendor and client accounts, and the monthly reports the founders use to make decisions.",
-    photo: { src: "/images/home/about-photo.png", alt: "Farukh Khan working on a laptop", width: 614, height: 460 },
+    photo: { src: "/images/home/about-photo.png", alt: "Accountant Farukh Khan working on GST and tax filing on his laptop", width: 614, height: 460 },
     body:
       "My work covers the full stack of Indian compliance for businesses and individuals: income tax, GST, TDS, and the bookkeeping underneath them that makes every return easy to defend.",
     points: [
@@ -73,32 +73,32 @@ export const homeData: HomePageData = {
       {
         title: "Income Tax",
         text: "ITR filing, tax planning, advance tax and responses to notices for individuals and businesses.",
-        image: { src: "/images/home/service-income-tax.png", alt: "Income tax", width: 262, height: 255 },
+        image: { src: "/images/home/service-income-tax.png", alt: "Income tax return (ITR) filing and tax planning", width: 262, height: 255 },
       },
       {
         title: "GST",
         text: "Registration, monthly and annual returns, ITC reconciliation, e-invoicing and e-way bills.",
-        image: { src: "/images/home/service-gst.png", alt: "GST returns", width: 262, height: 255 },
+        image: { src: "/images/home/service-gst.png", alt: "GST registration and return filing", width: 262, height: 255 },
       },
       {
         title: "TDS",
         text: "Deduction at the right rate, timely deposit, quarterly returns and Form 16/16A for every payee.",
-        image: { src: "/images/home/service-tds.png", alt: "TDS", width: 262, height: 255 },
+        image: { src: "/images/home/service-tds.png", alt: "TDS return filing and compliance", width: 262, height: 255 },
       },
       {
         title: "Bookkeeping",
         text: "Daily entries, bank reconciliation, month-end close, P&L and balance sheet.",
-        image: { src: "/images/home/service-bookkeeping.jpg", alt: "Bookkeeping on a laptop", width: 262, height: 255 },
+        image: { src: "/images/home/service-bookkeeping.jpg", alt: "Bookkeeping and bank reconciliation on a laptop spreadsheet", width: 262, height: 255 },
       },
       {
         title: "Accounts Payable",
         text: "Vendor bills, payment runs, TDS on payments and vendor ledger reconciliation.",
-        image: { src: "/images/home/service-accounts-payable.jpg", alt: "Accounts payable", width: 262, height: 255 },
+        image: { src: "/images/home/service-accounts-payable.jpg", alt: "Accounts payable: vendor invoices and payment runs", width: 262, height: 255 },
       },
       {
         title: "Accounts Receivable",
         text: "Invoicing, collection follow-ups, ageing reports and customer reconciliation.",
-        image: { src: "/images/home/service-accounts-receivable.jpg", alt: "Accounts receivable", width: 262, height: 255 },
+        image: { src: "/images/home/service-accounts-receivable.jpg", alt: "Accounts receivable: invoicing and collection follow-ups", width: 262, height: 255 },
       },
     ],
   },
@@ -127,7 +127,7 @@ export const homeData: HomePageData = {
       subtitle: "Innovaft · Software company",
       description:
         "Manage the complete finance function: books of accounts, GST and TDS compliance, vendor payments, client invoicing and collections, and monthly MIS for the founders.",
-      image: { src: "/images/home/career-head.png", alt: "Farukh Khan, Head of Finance", width: 153, height: 116 },
+      image: { src: "/images/home/career-head.png", alt: "Farukh Khan, Head of Finance at Innovaft", width: 153, height: 116 },
       cta: { label: "Visit Innovaft", href: "#" },
     },
   },
@@ -230,9 +230,55 @@ export const homeData: HomePageData = {
   },
 
   site: {
-    siteTitle: "Farukh Khan — Accountant & Finance Lead",
+    errorPages: {
+      notFound: {
+        code: "404",
+        heading: { lead: "This Page Doesn't", accent: "Add Up." },
+        description:
+          "The page you're looking for may have moved, been renamed, or never existed. Let's get you back to the numbers that matter.",
+        primaryLabel: "Back To Homepage",
+        primaryHref: "/",
+        secondaryLabel: "Contact Me",
+        secondaryHref: "/#contact",
+      },
+      error: {
+        code: "500",
+        heading: { lead: "Something Went", accent: "Off Balance." },
+        description:
+          "An unexpected error occurred. Please try again — if it keeps happening, get in touch and I'll sort it out.",
+        primaryLabel: "Try Again",
+        primaryHref: "/",
+        secondaryLabel: "Back To Homepage",
+      },
+    },
+    seo: {
+      keywords: [
+        "accountant in Hisar",
+        "accounting services Hisar",
+        "GST return filing Hisar",
+        "income tax return filing Hisar",
+        "ITR filing Haryana",
+        "TDS return filing",
+        "bookkeeping services Haryana",
+        "GST registration",
+        "Tally bookkeeping",
+        "MIS reporting",
+        "tax planning and consultation",
+        "bank reconciliation",
+        "Farukh Khan accountant",
+      ],
+      ogImage: null,
+      businessType: "AccountingService",
+      locality: "Hisar",
+      region: "Haryana",
+      country: "IN",
+      phone: "",
+      sameAs: ["https://linkedin.com/in/farukhkhan"],
+      areaServed: ["Hisar", "Haryana", "India"],
+    },
+    siteTitle: "Farukh Khan — Accountant in Hisar | GST, Income Tax, TDS & Bookkeeping",
     siteDescription:
-      "Beyond numbers, building financial confidence. Bookkeeping, Income Tax, GST, TDS and MIS reporting handled accurately and on time.",
+      "Farukh Khan is an accountant in Hisar, Haryana, handling GST return filing, income tax (ITR) filing, TDS returns, bookkeeping and MIS reporting for businesses and individuals — accurate and on time.",
     logo: { src: "/images/logos/logo.svg", alt: "Farukh Khan", width: 169, height: 42 },
     logoAlt: "Farukh Khan — home",
     nav: [

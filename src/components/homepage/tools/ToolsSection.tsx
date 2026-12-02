@@ -7,7 +7,7 @@ import ToolCard from "./ToolCard";
 /** Figma: 1440x571 — centered H2, two 508x318 cards (24px gap), big pale rings behind. */
 export default function ToolsSection({ data }: { data: ToolsData }) {
   return (
-    <section id="tools" className="relative mt-[var(--section-gap)] scroll-mt-24 overflow-hidden pb-6 lg:pb-[154px]">
+    <section id="tools" className="defer-render relative mt-[var(--section-gap)] scroll-mt-24 overflow-hidden pb-6 lg:pb-[154px]">
       <CmsImage
         image={data.ringImage}
         className="pointer-events-none absolute top-[-101px] left-[calc(50%-355px)] hidden w-[672px] max-w-none lg:block"

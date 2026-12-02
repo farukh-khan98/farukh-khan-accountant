@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @theme {
+  /* Darker light-blue for TEXT on white (4.9:1). #0088ff is only 3.5:1 and fails WCAG AA. */
+  --color-brand-sky-text: #006fdb;
   /* Colors (Figma) */
   --color-brand: #1256ff;
   --color-brand-sky: #0088ff;
@@ -73,6 +75,18 @@ body {
 }
 
 @layer components {
+  /* Below-the-fold sections are laid out and their images/fonts fetched only when they get close to the
+     screen: less work and fewer bytes before the first paint. `auto` remembers the real height afterwards. */
+  .defer-render {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 900px;
+  }
+
+  /* Sparkle dots on primary buttons, inlined so it costs no extra request or cache entry. */
+  .btn-sparkle {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60' preserveAspectRatio='none'%3E%3Ccircle cx='86.3' cy='33.6' r='0.45' fill='%23fff' opacity='0.8'/%3E%3Ccircle cx='79.4' cy='35.2' r='0.3' fill='%23fff' opacity='0.95'/%3E%3Ccircle cx='83.4' cy='36.8' r='0.3' fill='%23fff' opacity='0.3'/%3E%3Ccircle cx='87.0' cy='8.5' r='0.55' fill='%23fff' opacity='0.3'/%3E%3Ccircle cx='67.6' cy='23.8' r='0.45' fill='%23fff' opacity='0.95'/%3E%3Ccircle cx='59.8' cy='37.4' r='0.55' fill='%23fff' opacity='0.3'/%3E%3Ccircle cx='118.7' cy='11.4' r='0.3' fill='%23fff' opacity='0.95'/%3E%3Ccircle cx='119.6' cy='27.8' r='0.45' fill='%23fff' opacity='0.95'/%3E%3Ccircle cx='28.8' cy='31.1' r='0.7' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='80.4' cy='39.7' r='0.45' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='91.5' cy='33.1' r='0.25' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='101.1' cy='13.8' r='0.35' fill='%23fff' opacity='0.3'/%3E%3Ccircle cx='118.3' cy='46.0' r='0.45' fill='%23fff' opacity='0.3'/%3E%3Ccircle cx='28.1' cy='23.2' r='0.25' fill='%23fff' opacity='0.3'/%3E%3Ccircle cx='109.9' cy='55.6' r='0.25' fill='%23fff' opacity='0.8'/%3E%3Ccircle cx='95.0' cy='42.5' r='0.45' fill='%23fff' opacity='0.3'/%3E%3Ccircle cx='71.7' cy='11.9' r='0.7' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='99.0' cy='18.7' r='0.25' fill='%23fff' opacity='0.8'/%3E%3Ccircle cx='43.0' cy='7.1' r='0.3' fill='%23fff' opacity='0.3'/%3E%3Ccircle cx='119.9' cy='27.9' r='0.45' fill='%23fff' opacity='0.45'/%3E%3Ccircle cx='54.9' cy='11.3' r='0.55' fill='%23fff' opacity='0.45'/%3E%3Ccircle cx='2.8' cy='46.2' r='0.45' fill='%23fff' opacity='0.8'/%3E%3Ccircle cx='116.2' cy='25.2' r='0.3' fill='%23fff' opacity='0.3'/%3E%3Ccircle cx='105.2' cy='58.3' r='0.55' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='0.4' cy='1.2' r='0.3' fill='%23fff' opacity='0.8'/%3E%3Ccircle cx='0.8' cy='36.1' r='0.55' fill='%23fff' opacity='0.3'/%3E%3Ccircle cx='119.2' cy='8.8' r='0.45' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='119.9' cy='36.6' r='0.35' fill='%23fff' opacity='0.8'/%3E%3Ccircle cx='118.2' cy='5.4' r='0.55' fill='%23fff' opacity='0.45'/%3E%3Ccircle cx='119.8' cy='22.1' r='0.55' fill='%23fff' opacity='0.8'/%3E%3Ccircle cx='115.6' cy='35.2' r='0.55' fill='%23fff' opacity='0.45'/%3E%3Ccircle cx='24.6' cy='11.0' r='0.3' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='17.1' cy='49.1' r='0.3' fill='%23fff' opacity='0.45'/%3E%3Ccircle cx='113.7' cy='37.7' r='0.55' fill='%23fff' opacity='0.45'/%3E%3C/svg%3E");
+  }
+
   /* Hero floating glass cards — Figma fills, 27.26px backdrop blur, gradient hairline and 3 shadows */
   .glass-card {
     position: relative;
@@ -152,6 +166,11 @@ body {
   /* Figma: BrittiSansTrial-RegularItalic (400) inside Semibold headings */
   font-style: italic;
   font-weight: 400;
+}
+
+@keyframes fk-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes fk-marquee {

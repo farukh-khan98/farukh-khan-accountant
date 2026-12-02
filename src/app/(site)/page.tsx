@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import AboutSection from "@/components/homepage/about/AboutSection";
 import BlogSection from "@/components/homepage/blog/BlogSection";
 import ContactSection from "@/components/homepage/contact/ContactSection";
@@ -6,12 +7,76 @@ import HomepageHero from "@/components/homepage/hero/HomepageHero";
 import LogoStrip from "@/components/homepage/logos/LogoStrip";
 import ServicesSection from "@/components/homepage/services/ServicesSection";
 import ToolsSection from "@/components/homepage/tools/ToolsSection";
-import { getHomePage } from "@/sanity/lib/fetch";
+import JsonLd from "@/components/common/JsonLd";
+import { absoluteUrl, siteUrl } from "@/lib/seo";
+import { getHomePage, getSiteSettings } from "@/sanity/lib/fetch";
+
+// Page-level URLs live here (not in the root layout): the Studio route is a catch-all, and a relative
+// canonical would need request data there, which Next.js cannot prerender.
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
-  const data = await getHomePage();
+  const [data, site] = await Promise.all([getHomePage(), getSiteSettings()]);
+  const { seo } = site;
+  const email = data.contact.details.find((d) => d.type === "email")?.value;
+  const portrait = absoluteUrl(data.hero.portrait.src);
+
+  // schema.org structured data: who/what/where, so Google can show rich, local results.
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        url: absoluteUrl("/"),
+        name: "Farukh Khan",
+        description: site.siteDescription,
+        inLanguage: "en-IN",
+        publisher: { "@id": `${siteUrl}/#business` },
+      },
+      {
+        "@type": "Person",
+        "@id": `${siteUrl}/#person`,
+        name: "Farukh Khan",
+        jobTitle: "Accountant & Finance Lead",
+        url: absoluteUrl("/"),
+        image: portrait,
+        ...(email ? { email } : {}),
+        sameAs: seo.sameAs,
+        knowsAbout: seo.keywords,
+        address: { "@type": "PostalAddress", addressLocality: seo.locality, addressRegion: seo.region, addressCountry: seo.country },
+      },
+      {
+        "@type": seo.businessType || "AccountingService",
+        "@id": `${siteUrl}/#business`,
+        name: "Farukh Khan — Accounting & Tax Services",
+        description: site.siteDescription,
+        url: absoluteUrl("/"),
+        image: portrait,
+        ...(email ? { email } : {}),
+        ...(seo.phone ? { telephone: seo.phone } : {}),
+        founder: { "@id": `${siteUrl}/#person` },
+        address: { "@type": "PostalAddress", addressLocality: seo.locality, addressRegion: seo.region, addressCountry: seo.country },
+        areaServed: seo.areaServed.map((name) => ({ "@type": "Place", name })),
+        sameAs: seo.sameAs,
+        knowsAbout: seo.keywords,
+        hasOfferCatalog: {
+          "@type": "OfferCatalog",
+          name: data.services.heading.lead.replace(/\n/g, " "),
+          itemListElement: data.services.items.map((item) => ({
+            "@type": "Offer",
+            itemOffered: { "@type": "Service", name: item.title, description: item.text, provider: { "@id": `${siteUrl}/#business` } },
+          })),
+        },
+      },
+    ],
+  };
+
   return (
     <>
+      <JsonLd data={structuredData} />
       <HomepageHero data={data.hero} />
       <div className="pt-[46px]">
         <LogoStrip data={data.logoStrip} />
