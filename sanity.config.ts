@@ -10,7 +10,8 @@ import { singletonTypes, structure } from "./src/sanity/structure";
 export default defineConfig({
   name: "farukh-khan",
   title: "Farukh Khan — CMS",
-  basePath: "/studio",
+  // Embedded in Next.js at /studio; the hosted Studio (sanity deploy) lives at the host root.
+  basePath: process.env.SANITY_STUDIO_HOSTED ? undefined : "/studio",
   projectId: projectId || "missing-project-id",
   dataset,
   schema: {
