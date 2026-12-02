@@ -7,7 +7,7 @@
     "build": "node scripts/guard.mjs && next build && node scripts/clean-next-trace.mjs",
     "start": "node scripts/guard.mjs && next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "preinstall": "node scripts/guard.mjs",
     "guard": "node scripts/guard.mjs .",
     "seed": "node --env-file=.env.local scripts/seed.ts",
