@@ -1,4 +1,4 @@
-import type { ElementType } from "react";
+import type { CSSProperties, ElementType, ReactNode } from "react";
 import type { AccentHeading } from "@/types/common";
 import { cn } from "./helper";
 
@@ -12,11 +12,44 @@ interface SectionHeadingProps {
   breakAfterLead?: boolean;
 }
 
+/**
+ * Each word sits in a clipping mask and slides up from below (see the `.w` rules in globals.css).
+ * h2 headings do it when they scroll into view; the h1 does it once when the page loads.
+ */
+function Words({ text, start }: { text: string; start: number }) {
+  const out: ReactNode[] = [];
+  let n = start;
+  text.split(/(\s+)/).forEach((chunk, i) => {
+    if (!chunk) return;
+    if (/^\s+$/.test(chunk)) {
+      out.push(" ");
+      return;
+    }
+    out.push(
+      <span key={i} className="w">
+        <span style={{ "--i": n++ } as CSSProperties}>{chunk}</span>
+      </span>,
+    );
+  });
+  return <>{out}</>;
+}
+
+const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
 /** "\n" in CMS text becomes a line break from md up (collapses to a space on small screens). */
-function lines(text: string) {
-  return text.split("\n").flatMap((part, i) =>
-    i === 0 ? [part] : [<br key={i} className="hidden md:block" />, <span key={`s${i}`} className="md:hidden"> </span>, part],
-  );
+function lines(text: string, start: number) {
+  let n = start;
+  return text.split("\n").flatMap((part, i) => {
+    const at = n;
+    n += wordCount(part);
+    return i === 0
+      ? [<Words key="p0" text={part} start={at} />]
+      : [
+          <br key={`b${i}`} className="hidden md:block" />,
+          <span key={`s${i}`} className="md:hidden"> </span>,
+          <Words key={`p${i}`} text={part} start={at} />,
+        ];
+  });
 }
 
 /** Heading with a bold lead and an italic accent: "Where I've <em>Kept The Books</em>". */
@@ -27,9 +60,14 @@ export default function SectionHeading({
   className,
   breakAfterLead,
 }: SectionHeadingProps) {
+  const accentStart = wordCount(heading.lead);
+  const isHero = size === "h1";
   return (
-    <Tag className={cn(size === "h1" ? "text-h1" : "text-h2", className)}>
-      {lines(heading.lead)}
+    <Tag
+      className={cn(isHero ? "text-h1 heading-intro" : "text-h2", className)}
+      {...(isHero ? {} : { "data-reveal": "words" })}
+    >
+      {lines(heading.lead, 0)}
       {breakAfterLead ? (
         <>
           <span className="md:hidden"> </span>
@@ -38,7 +76,7 @@ export default function SectionHeading({
       ) : (
         " "
       )}
-      <span className="accent">{lines(heading.accent)}</span>
+      <span className="accent">{lines(heading.accent, accentStart)}</span>
       {heading.tail ? ` ${heading.tail}` : null}
     </Tag>
   );

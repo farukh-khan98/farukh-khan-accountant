@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { MinusIcon, PlusIcon } from "@/components/common/Icons";
 import { cn } from "@/components/common/helper";
 import type { FaqItem } from "@/types/about";
+import { reveal } from "@/components/common/helper";
 
 /** Accordion: one answer open at a time, the first one open to start (as in the design). */
 export default function FaqList({ items }: { items: FaqItem[] }) {
@@ -16,7 +17,7 @@ export default function FaqList({ items }: { items: FaqItem[] }) {
         const isOpen = open === i;
         const panelId = `${base}-panel-${i}`;
         return (
-          <li key={item.question} className="rounded-[18px] border border-[#eceef2] bg-white shadow-[0_8px_24px_rgb(17_24_60/0.05)]">
+          <li key={item.question} {...reveal("card", i * 120)} className="rounded-[18px] border border-[#eceef2] bg-white shadow-[0_8px_24px_rgb(17_24_60/0.05)]">
             <h3>
               <button
                 type="button"

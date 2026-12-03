@@ -3,8 +3,9 @@ import MediaImage from "@/components/common/MediaImage";
 import SectionHeading from "@/components/common/SectionHeading";
 import { cn } from "@/components/common/helper";
 import type { LearningCard, LearningData } from "@/types/about";
+import { reveal } from "@/components/common/helper";
 
-function Card({ card, className }: { card: LearningCard; className?: string }) {
+function Card({ card, className, delay = 0 }: { card: LearningCard; className?: string; delay?: number }) {
   const photo = (
     <MediaImage image={card.image} aspect="354 / 212" sizes="(min-width: 1024px) 354px, 90vw" className="shrink-0 rounded-2xl" />
   );
@@ -16,6 +17,7 @@ function Card({ card, className }: { card: LearningCard; className?: string }) {
   );
   return (
     <article
+      {...reveal("card", delay)}
       className={cn(
         "flex flex-col gap-6 rounded-2xl border border-[#e6e6e6] bg-white p-[18px] shadow-[0_18px_16.1px_rgb(0_0_0/0.03)] xl:min-h-[370px]",
         className,
@@ -51,11 +53,11 @@ export default function LearningSection({ data }: { data: LearningData }) {
       <Container className="relative">
         <div className="mx-auto flex max-w-[703px] flex-col items-center gap-3.5 text-center">
           <SectionHeading heading={data.heading} />
-          <p className="text-lead">{data.description}</p>
+          <p {...reveal("up", 250)} className="text-lead">{data.description}</p>
         </div>
         <div className="mx-auto mt-10 grid max-w-[440px] gap-6 lg:mt-[51px] lg:max-w-none lg:grid-cols-3 lg:items-start lg:gap-x-[clamp(1rem,2.43vw,2.1875rem)]">
           {data.cards.map((card, i) => (
-            <Card key={card.title} card={card} className={i === 1 ? "lg:mt-[45px]" : undefined} />
+            <Card key={card.title} card={card} delay={i * 150} className={i === 1 ? "lg:mt-[45px]" : undefined} />
           ))}
         </div>
       </Container>

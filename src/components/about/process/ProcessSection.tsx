@@ -2,6 +2,7 @@ import CmsImage from "@/components/common/CmsImage";
 import Container from "@/components/common/Container";
 import SectionHeading from "@/components/common/SectionHeading";
 import type { ProcessData, ProcessStep } from "@/types/about";
+import { reveal } from "@/components/common/helper";
 
 /** Ring/number colour per step (Figma: #b8ccff, #5989ff, #1256ff). */
 const tones = ["#b8ccff", "#5989ff", "#1256ff"];
@@ -20,9 +21,9 @@ const stepSpots = [
   "lg:absolute lg:top-[28.6cqw] lg:left-[53.97cqw]",
 ];
 
-function Step({ step, tone, className }: { step: ProcessStep; tone: string; className?: string }) {
+function Step({ step, tone, className, delay = 0 }: { step: ProcessStep; tone: string; className?: string; delay?: number }) {
   return (
-    <li className={`flex items-center gap-[1.5rem] lg:gap-[2.94cqw] ${className ?? ""}`}>
+    <li {...reveal("right", delay)} className={`flex items-center gap-[1.5rem] lg:gap-[2.94cqw] ${className ?? ""}`}>
       {/* The number is generated content: the pale step-1 colour is a design choice (decorative, the list order already says "1, 2, 3"). */}
       <span
         aria-hidden
@@ -48,16 +49,17 @@ export default function ProcessSection({ data }: { data: ProcessData }) {
       <CmsImage
         image={data.rays}
         sizes="min(78vw, 1125px)"
+        parallax={0.08}
         className="pointer-events-none absolute top-0 left-0 w-[78%] max-w-[1125px] select-none"
       />
       <Container className="relative">
         <div className="mx-auto flex max-w-[823px] flex-col items-center gap-3.5 text-center">
           <SectionHeading heading={data.heading} />
-          <p className="text-lead">{data.description}</p>
+          <p {...reveal("up", 250)} className="text-lead">{data.description}</p>
         </div>
 
         <div className="relative mx-auto mt-10 flex max-w-[1021px] flex-col gap-10 lg:mt-[64px] lg:block lg:aspect-[1021/427] lg:[container-type:inline-size]">
-          <div className="relative mx-auto w-[min(78%,340px)] lg:absolute lg:top-0 lg:left-0 lg:mx-0 lg:w-[52.2%]">
+          <div {...reveal("left", 100)} className="relative mx-auto w-[min(78%,340px)] lg:absolute lg:top-0 lg:left-0 lg:mx-0 lg:w-[52.2%]">
             <CmsImage image={data.triangle} className="w-full" sizes="(min-width: 1024px) 533px, 340px" />
             {data.steps.map((step, i) => (
               <CmsImage key={step.number} image={step.icon} className="absolute h-auto" sizes="64px" style={iconSpots[i % iconSpots.length]} />
@@ -65,7 +67,7 @@ export default function ProcessSection({ data }: { data: ProcessData }) {
           </div>
           <ol className="flex flex-col gap-6 lg:contents">
             {data.steps.map((step, i) => (
-              <Step key={step.number} step={step} tone={tones[i % tones.length]} className={stepSpots[i % stepSpots.length]} />
+              <Step key={step.number} step={step} tone={tones[i % tones.length]} delay={250 + i * 200} className={stepSpots[i % stepSpots.length]} />
             ))}
           </ol>
         </div>

@@ -1,6 +1,7 @@
 import Button from "@/components/common/Button";
 import CmsImage from "@/components/common/CmsImage";
 import SectionHeading from "@/components/common/SectionHeading";
+import { reveal } from "@/components/common/helper";
 import type { LearnCardData } from "@/types/about";
 
 /**
@@ -18,7 +19,7 @@ export default function InnovaftCard({ data }: { data: LearnCardData }) {
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-[39.47cqw] rounded-b-[2.9cqw] bg-[linear-gradient(180deg,#c9d6ff,#b4c6ff)]" />
       <div aria-hidden className="absolute inset-x-0 bottom-[17.1cqw] h-[22.37cqw] bg-[linear-gradient(270deg,#1256ff,#0088ff)] [clip-path:polygon(0_0,100%_0,50%_100%)]" />
 
-      <div className="relative mx-[5.26cqw] flex flex-col items-center gap-6 rounded-[18px] border border-[#b9c3dc] bg-white px-6 pt-10 pb-12 text-center shadow-[0_-18px_58px_rgb(16_60_172/0.11)] sm:gap-8 sm:px-[7%] sm:pt-[52px] sm:pb-[70px]">
+      <div {...reveal("rise", 150)} className="relative mx-[5.26cqw] flex flex-col items-center gap-6 rounded-[18px] border border-[#b9c3dc] bg-white px-6 pt-10 pb-12 text-center shadow-[0_-18px_58px_rgb(16_60_172/0.11)] sm:gap-8 sm:px-[7%] sm:pt-[52px] sm:pb-[70px]">
         <CmsImage image={data.logo} className="h-auto w-[min(62%,280px)]" sizes="280px" />
         <div className="flex flex-col items-center gap-4">
           <p className="text-[12px] leading-3 font-semibold text-[#1f4fff]">{data.eyebrow}</p>

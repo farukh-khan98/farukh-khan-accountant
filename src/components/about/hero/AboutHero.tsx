@@ -18,6 +18,7 @@ export default function AboutHero({ data }: { data: AboutHeroData }) {
       <CmsImage
         image={data.rays}
         sizes="min(78vw, 1125px)"
+        parallax={0.08}
         className="pointer-events-none absolute top-0 right-0 w-[78%] max-w-[1125px] rotate-180 select-none"
       />
 
@@ -54,8 +55,8 @@ export default function AboutHero({ data }: { data: AboutHeroData }) {
           </div>
 
           <div className="grid w-full max-w-[420px] gap-4 sm:max-w-[460px] lg:contents">
-            <ExperienceCard data={data.experience} className="lg:absolute lg:top-[30.56cqw] lg:left-[60.65cqw] lg:w-[15.4cqw]" />
-            <CurrentCard data={data.current} className="lg:absolute lg:top-[43.31cqw] lg:left-[18.87cqw] lg:w-[25.65cqw]" />
+            <ExperienceCard data={data.experience} className="float-slow lg:absolute lg:top-[30.56cqw] lg:left-[60.65cqw] lg:w-[15.4cqw]" />
+            <CurrentCard data={data.current} className="float-slower lg:absolute lg:top-[43.31cqw] lg:left-[18.87cqw] lg:w-[25.65cqw]" />
           </div>
           <CmsImage image={data.arrow} className="pointer-events-none hidden lg:absolute lg:top-[41.05cqw] lg:left-[13.55cqw] lg:block lg:w-[4.35cqw]" />
 

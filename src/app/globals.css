@@ -187,6 +187,156 @@ body {
   font-weight: 400;
 }
 
+/* ---------- Motion ----------
+   Scroll reveals and parallax run from components/common/ScrollReveal.tsx through the Web Animations API, so
+   the page is fully visible without JS or with reduced motion. Only transform / opacity / clip-path / a little
+   blur are animated. The rules here are the static parts: easing values, the word masks and the load intro. */
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* Headings: every word slides up out of its own mask */
+.w {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding: 0.08em 0.12em 0.2em;
+  margin: -0.08em -0.12em -0.2em;
+}
+.w > span {
+  display: inline-block;
+}
+[data-parallax] {
+  will-change: transform;
+}
+
+/* Page-load intro for the hero heading, and a gentle float for the hero cards */
+@media (prefers-reduced-motion: no-preference) {
+  .heading-intro .w > span {
+    animation: fk-word-in 1s var(--ease-out) both;
+    animation-delay: calc(120ms + var(--i, 0) * 80ms);
+  }
+  /* Hero name tag: cursor glides in -> clicks -> tag pops open -> name is typed */
+  .hero-cursor {
+    transform-origin: 8% 8%;
+    animation: fk-cursor 2s cubic-bezier(0.4, 0, 0.2, 1) 0.5s both;
+  }
+  .hero-click {
+    animation: fk-ripple 0.7s ease-out 1.95s both;
+  }
+  .hero-tag {
+    transform-origin: 0 0;
+    animation: fk-tag-pop 0.55s var(--ease-spring) 2.15s both;
+  }
+  .hero-type {
+    animation: fk-type calc(var(--n, 11) * 85ms) steps(var(--n, 11)) 2.7s both;
+  }
+  .hero-caret {
+    left: 0;
+    animation:
+      fk-caret calc(var(--n, 11) * 85ms) steps(var(--n, 11)) 2.7s both,
+      fk-caret-out 0.4s ease calc(2.7s + var(--n, 11) * 85ms + 0.9s) forwards;
+  }
+  .float-slow {
+    animation: fk-float 7s ease-in-out infinite;
+  }
+  .float-slower {
+    animation: fk-float 9s ease-in-out -3s infinite;
+  }
+}
+@keyframes fk-cursor {
+  0% {
+    opacity: 0;
+    transform: translate3d(-34cqw, 26cqw, 0) rotate(-12deg);
+  }
+  10% {
+    opacity: 1;
+  }
+  62% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  71% {
+    transform: scale(0.8);
+  }
+  80%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes fk-ripple {
+  from {
+    opacity: 0.7;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+@keyframes fk-tag-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.55) translate3d(0, 1.2cqw, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fk-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes fk-caret {
+  from {
+    left: 0;
+  }
+  to {
+    left: 100%;
+  }
+}
+@keyframes fk-caret-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fk-word-in {
+  from {
+    transform: translate3d(0, 112%, 0) rotate(5deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes fk-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -9px, 0);
+  }
+}
+
+/* Thin progress bar at the top of the page */
+.scroll-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 60;
+  height: 3px;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: linear-gradient(90deg, #1256ff, #0088ff);
+  pointer-events: none;
+}
+
 @keyframes fk-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }

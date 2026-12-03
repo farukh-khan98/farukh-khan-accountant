@@ -4,6 +4,7 @@ import { EmailIcon, LinkedinIcon, LocationIcon } from "@/components/common/Icons
 import SectionHeading from "@/components/common/SectionHeading";
 import type { ContactData, ContactDetail } from "@/types/home";
 import ContactForm from "./ContactForm";
+import { reveal } from "@/components/common/helper";
 
 const icons = { email: EmailIcon, linkedin: LinkedinIcon, location: LocationIcon } as const;
 
@@ -39,15 +40,17 @@ export default function ContactSection({ data }: { data: ContactData }) {
           <div className="flex flex-col gap-10 lg:sticky lg:top-28 lg:self-start">
             <div className="flex flex-col items-center gap-3.5 text-center lg:items-start lg:text-left">
               <SectionHeading heading={data.heading} />
-              <p className="text-lead">{data.description}</p>
+              <p {...reveal("up", 250)} className="text-lead">{data.description}</p>
             </div>
-            <ul className="flex flex-col gap-5">
+            <ul {...reveal("up", 150)} className="flex flex-col gap-5">
               {data.details.map((d, i) => (
                 <DetailRow key={d.type} item={d} last={i === data.details.length - 1} />
               ))}
             </ul>
           </div>
-          <ContactForm serviceOptions={data.serviceOptions} copy={data.form} />
+          <div {...reveal("right", 100)}>
+            <ContactForm serviceOptions={data.serviceOptions} copy={data.form} />
+          </div>
         </div>
       </Container>
     </section>

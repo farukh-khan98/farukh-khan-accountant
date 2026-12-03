@@ -2,6 +2,7 @@ import CmsImage from "./CmsImage";
 import Button from "./Button";
 import SectionHeading from "./SectionHeading";
 import type { AccentHeading, Cta, Media } from "@/types/common";
+import { reveal } from "./helper";
 
 export interface CtaBandData {
   ringLeft: Media;
@@ -18,16 +19,16 @@ export interface CtaBandData {
 export default function CtaBand({ data }: { data: CtaBandData }) {
   return (
     <section className="relative overflow-hidden bg-[linear-gradient(180deg,#1256ff_0%,#0088ff_100%)] py-14 text-center text-white lg:py-[56px]">
-      <CmsImage image={data.ringLeft} className="pointer-events-none absolute -left-20 top-1/2 hidden -translate-y-1/2 sm:block lg:-left-[105px]" />
-      <CmsImage image={data.ringRight} className="pointer-events-none absolute -right-24 top-6 hidden sm:block lg:-right-[130px]" />
+      <CmsImage image={data.ringLeft} parallax={0.12} className="pointer-events-none absolute -left-20 top-1/2 hidden -translate-y-1/2 sm:block lg:-left-[105px]" />
+      <CmsImage image={data.ringRight} parallax={0.16} className="pointer-events-none absolute -right-24 top-6 hidden sm:block lg:-right-[130px]" />
       <div className="container-x relative">
         <div className="mx-auto max-w-[923px]">
           <SectionHeading heading={data.heading} className="!text-white" />
-          <p className="mx-auto mt-3.5 max-w-[923px] text-[17px] leading-[27px] text-white lg:text-[18px]">
+          <p {...reveal("up", 250)} className="mx-auto mt-3.5 max-w-[923px] text-[17px] leading-[27px] text-white lg:text-[18px]">
             {data.description}
           </p>
         </div>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+        <div {...reveal("up", 150)} className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
           <Button href={data.primary.href} variant="white" size="md">
             {data.primary.label}
           </Button>

@@ -4,18 +4,19 @@ import ScrollSlider from "@/components/common/ScrollSlider";
 import SectionHeading from "@/components/common/SectionHeading";
 import type { BlogData } from "@/types/home";
 import BlogCard from "./BlogCard";
+import { reveal } from "@/components/common/helper";
 
 /** Figma: 1440x680 — centered heading, 3 cards (350x436, 24 gap) with side arrows, Explore More. */
 export default function BlogSection({ data }: { data: BlogData }) {
   return (
-    <section id="insights" className="defer-render relative mt-[var(--section-gap)] scroll-mt-24">
+    <section id="insights" className="defer-render relative mt-[var(--section-gap)] -mb-16 scroll-mt-24 pb-16">
       <Container>
         <div className="mx-auto flex max-w-[575px] flex-col items-center gap-4 text-center">
           <SectionHeading heading={data.heading} />
-          <p className="text-lead">{data.description}</p>
+          <p {...reveal("up", 250)} className="text-lead">{data.description}</p>
         </div>
 
-        <div className="mx-auto mt-10 max-w-[1098px] lg:mt-[41px]">
+        <div {...reveal("up", 120)} className="mx-auto mt-10 max-w-[1098px] lg:mt-[41px]">
           <ScrollSlider
             highlight="center"
             arrows="sides"
@@ -27,7 +28,7 @@ export default function BlogSection({ data }: { data: BlogData }) {
           </ScrollSlider>
         </div>
 
-        <div className="mt-8 flex justify-center xl:-mt-6">
+        <div {...reveal("fade", 200)} className="mt-8 flex justify-center xl:-mt-6">
           <Button href={data.cta.href}>{data.cta.label}</Button>
         </div>
       </Container>
