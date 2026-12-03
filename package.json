@@ -12,6 +12,8 @@
     "guard": "node scripts/clean-next-trace.mjs && node scripts/guard.mjs .",
     "seed": "node --env-file=.env.local scripts/seed.ts",
     "seed:about": "node --env-file=.env.local scripts/seed-about.ts",
+    "seed:tools": "node --env-file=.env.local scripts/seed-tools.ts",
+    "test": "vitest run",
     "check:ci": "node .github/scripts/workflow-hygiene.mjs && node .github/scripts/dependency-hygiene.mjs && node .github/scripts/install-scripts.mjs && node .github/scripts/unchecked-errors.mjs"
   },
   "dependencies": {
@@ -20,20 +22,25 @@
     "@sanity/vision": "^6.26.0",
     "next": "16.4.6",
     "next-sanity": "^13.5.1",
+    "papaparse": "5.7.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "read-excel-file": "9.3.20",
     "sanity": "^6.26.0",
-    "styled-components": "^6.7.0"
+    "styled-components": "^6.7.0",
+    "write-excel-file": "4.1.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/papaparse": "5.5.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "4.1.12"
   },
   "overrides": {
     "tar": "^8.0.5",

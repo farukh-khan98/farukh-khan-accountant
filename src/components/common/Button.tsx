@@ -18,7 +18,7 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "cla
 }
 
 const base =
-  "inline-flex items-center justify-center gap-3 rounded-full font-normal whitespace-nowrap transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "inline-flex items-center justify-center gap-3 rounded-full font-normal whitespace-nowrap transition-[transform,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 const variants: Record<Variant, string> = {
   primary: "relative isolate overflow-hidden bg-brand text-white btn-primary-shadow",
@@ -44,6 +44,8 @@ export default function Button({
   ...rest
 }: ButtonProps) {
   const classes = cn(base, variants[variant], sizes[size], arrow && "h-[60px] pr-3 pl-5", className);
+  // Magnetic spotlight on hover (see MagneticButtons). The white button needs a blue light to show up.
+  const magnetic = { "data-magnetic": variant === "white" ? "light" : "" };
   const content = (
     <>
       {variant === "primary" ? (
@@ -72,13 +74,13 @@ export default function Button({
 
   if (href) {
     return (
-      <Link href={href} prefetch={false} className={classes}>
+      <Link href={href} prefetch={false} className={classes} {...magnetic}>
         {content}
       </Link>
     );
   }
   return (
-    <button className={classes} {...rest}>
+    <button className={classes} {...magnetic} {...rest}>
       {content}
     </button>
   );

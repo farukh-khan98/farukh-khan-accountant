@@ -1,8 +1,12 @@
 import type { SchemaTypeDefinition } from "sanity";
 import { aboutPage } from "./documents/aboutPage";
+import { complianceDate } from "./documents/complianceDate";
 import { contactSubmission } from "./documents/contactSubmission";
 import { homePage } from "./documents/homePage";
 import { siteSettings } from "./documents/siteSettings";
+import { taxConfig } from "./documents/taxConfig";
+import { toolDocument } from "./documents/tool";
+import { toolsHub } from "./documents/toolsHub";
 import { accentHeading, cta, mediaImage } from "./objects/shared";
 import { aboutSection } from "./sections/about";
 import { aboutPageSections } from "./sections/aboutPage";
@@ -20,6 +24,10 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   aboutPage,
   siteSettings,
   contactSubmission,
+  toolsHub,
+  toolDocument,
+  taxConfig,
+  complianceDate,
   // shared objects
   accentHeading,
   cta,

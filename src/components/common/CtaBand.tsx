@@ -18,7 +18,7 @@ export interface CtaBandData {
 /** Full-width blue call-to-action band (Figma: "Let's Build Financial Clarity Together."). Shared across pages. */
 export default function CtaBand({ data }: { data: CtaBandData }) {
   return (
-    <section className="relative overflow-hidden bg-[linear-gradient(180deg,#1256ff_0%,#0088ff_100%)] py-14 text-center text-white lg:py-[56px]">
+    <section className="print-hide relative overflow-hidden bg-[linear-gradient(180deg,#1256ff_0%,#0088ff_100%)] py-14 text-center text-white lg:py-[56px]">
       <CmsImage image={data.ringLeft} parallax={0.12} className="pointer-events-none absolute -left-20 top-1/2 hidden -translate-y-1/2 sm:block lg:-left-[105px]" />
       <CmsImage image={data.ringRight} parallax={0.16} className="pointer-events-none absolute -right-24 top-6 hidden sm:block lg:-right-[130px]" />
       <div className="container-x relative">

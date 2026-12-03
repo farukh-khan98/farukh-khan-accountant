@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import MagneticButtons from "@/components/common/MagneticButtons";
 import { siteUrl } from "@/lib/seo";
 import { getSiteSettings } from "@/sanity/lib/fetch";
 import { SanityLive } from "@/sanity/lib/live";
@@ -74,6 +75,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-screen overflow-x-hidden">
         {children}
+        <MagneticButtons />
         <SanityLive />
       </body>
     </html>

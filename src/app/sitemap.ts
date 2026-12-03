@@ -1,10 +1,21 @@
 import type { MetadataRoute } from "next";
+import { defaultTools } from "@/data/tools";
 import { absoluteUrl } from "@/lib/seo";
 
-/** One entry per public page. Add new pages (services, blog posts) here as they are built. */
+/** One entry per public page. */
 export default function sitemap(): MetadataRoute.Sitemap {
+  const toolEntries: MetadataRoute.Sitemap = defaultTools
+    .filter((t) => t.status !== "hidden")
+    .map((t) => ({
+      url: absoluteUrl(`/tools/${t.slug}`),
+      changeFrequency: "monthly",
+      priority: 0.85,
+    }));
+
   return [
     { url: absoluteUrl("/"), changeFrequency: "monthly", priority: 1 },
     { url: absoluteUrl("/about"), changeFrequency: "monthly", priority: 0.8 },
+    { url: absoluteUrl("/tools"), changeFrequency: "weekly", priority: 0.9 },
+    ...toolEntries,
   ];
 }

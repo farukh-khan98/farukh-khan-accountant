@@ -285,7 +285,7 @@ export const homeData: HomePageData = {
       { label: "About", href: "/about" },
       { label: "Expertise", href: "/#expertise" },
       { label: "Experience", href: "/#experience" },
-      { label: "Tools", href: "/#tools" },
+      { label: "Free tools", href: "/tools" },
       { label: "Insights", href: "/#insights" },
       { label: "Contact Us", href: "/#contact" },
     ],

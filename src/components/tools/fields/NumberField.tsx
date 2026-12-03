@@ -1,0 +1,75 @@
+"use client";
+
+import { useId } from "react";
+import { cn } from "@/components/common/helper";
+
+interface NumberFieldProps {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  suffix?: string;
+  hint?: string;
+  error?: string;
+  id?: string;
+  className?: string;
+}
+
+export default function NumberField({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  suffix,
+  hint,
+  error,
+  id: providedId,
+  className,
+}: NumberFieldProps) {
+  const autoId = useId();
+  const id = providedId ?? autoId;
+
+  return (
+    <div className={cn("flex flex-col gap-2", className)}>
+      <label htmlFor={id} className="text-[16px] leading-6 font-medium text-ink-black">
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          type="number"
+          inputMode="decimal"
+          min={min}
+          max={max}
+          step={step}
+          value={Number.isFinite(value) ? value : ""}
+          onChange={(e) => {
+            const parsed = Number(e.target.value);
+            onChange(Number.isFinite(parsed) ? parsed : 0);
+          }}
+          aria-invalid={Boolean(error) || undefined}
+          className={cn(
+            "h-[55px] w-full rounded-2xl border bg-white px-4 text-[16px] leading-6 text-ink-black outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20",
+            suffix && "pr-11",
+            error ? "border-[#f83434]" : "border-[#e6e6e6]",
+          )}
+        />
+        {suffix ? (
+          <span aria-hidden className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[15px] font-medium text-muted">
+            {suffix}
+          </span>
+        ) : null}
+      </div>
+      {hint && !error ? <p className="text-xs text-muted">{hint}</p> : null}
+      {error ? (
+        <p role="alert" className="text-sm text-[#f83434]">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

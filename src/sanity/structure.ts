@@ -4,6 +4,8 @@ const SINGLETONS = [
   { id: "homePage", type: "homePage", title: "Homepage" },
   { id: "aboutPage", type: "aboutPage", title: "About page" },
   { id: "siteSettings", type: "siteSettings", title: "Site settings" },
+  { id: "toolsHub", type: "toolsHub", title: "Tools hub (/tools)" },
+  { id: "taxConfig", type: "taxConfig", title: "Tax rates & rules" },
 ];
 
 export const structure: StructureResolver = (S) =>
@@ -11,6 +13,9 @@ export const structure: StructureResolver = (S) =>
     .title("Content")
     .items([
       ...SINGLETONS.map((s) => S.listItem().title(s.title).id(s.id).child(S.document().schemaType(s.type).documentId(s.id))),
+      S.divider(),
+      S.documentTypeListItem("tool").title("Tools"),
+      S.documentTypeListItem("complianceDate").title("Compliance due dates"),
       S.divider(),
       S.documentTypeListItem("contactSubmission").title("Contact submissions"),
     ]);

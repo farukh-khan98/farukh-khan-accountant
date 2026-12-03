@@ -36,21 +36,24 @@ export default function Header({ logo, logoLabel, nav, cvLabel, cvHref }: Header
           className="hidden items-center gap-5 rounded-full bg-ink-black py-2 pr-2 pl-6 lg:flex xl:gap-[30px]"
         >
           <ul className="flex items-center gap-4 xl:gap-5">
-            {nav.map((l) => (
-              <li key={l.href}>
-                <Link
-                  href={l.href}
-                  prefetch={false}
-                  aria-current={pathname === l.href ? "page" : undefined}
-                  className={cn(
-                    "block py-3 text-[16px] leading-6 transition-opacity hover:opacity-70",
-                    pathname === l.href ? "text-brand-sky" : "text-white",
-                  )}
-                >
-                  {l.label}
-                </Link>
-              </li>
-            ))}
+            {nav.map((l) => {
+              const active = pathname === l.href || (l.href === "/tools" && pathname.startsWith("/tools/"));
+              return (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    prefetch={false}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "block whitespace-nowrap py-3 text-[16px] leading-6 transition-opacity hover:opacity-70",
+                      active ? "text-brand-sky" : "text-white",
+                    )}
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
           <Button href={cvHref} variant="flat" size="md" className="!px-5">
             {cvLabel}
@@ -78,19 +81,22 @@ export default function Header({ logo, logoLabel, nav, cvLabel, cvHref }: Header
       >
         <nav aria-label="Mobile" className="mt-3 rounded-3xl bg-ink-black p-4">
           <ul className="flex flex-col">
-            {nav.map((l) => (
-              <li key={l.href}>
-                <Link
-                  href={l.href}
-                  prefetch={false}
-                  onClick={() => setOpen(false)}
-                  aria-current={pathname === l.href ? "page" : undefined}
-                  className={cn("block rounded-xl px-3 py-3 text-[17px] hover:bg-white/10", pathname === l.href ? "text-brand-sky" : "text-white")}
-                >
-                  {l.label}
-                </Link>
-              </li>
-            ))}
+            {nav.map((l) => {
+              const active = pathname === l.href || (l.href === "/tools" && pathname.startsWith("/tools/"));
+              return (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    prefetch={false}
+                    onClick={() => setOpen(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={cn("block rounded-xl px-3 py-3 text-[17px] hover:bg-white/10", active ? "text-brand-sky" : "text-white")}
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
           <Button href={cvHref} variant="flat" size="md" className="mt-3 w-full">
             {cvLabel}

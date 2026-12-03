@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { formatINR, formatIndianInputString, parseMoney, roundHalfUp } from "./money";
+import { amountToWords } from "./words";
+import { calculateGst } from "./gst";
+
+describe("money helpers", () => {
+  it("rounds half-up accurately", () => {
+    expect(roundHalfUp(10.005, 2)).toBe(10.01);
+    expect(roundHalfUp(10.004, 2)).toBe(10);
+  });
+
+  it("formats Indian grouping", () => {
+    expect(formatINR(1234567.89)).toBe("₹12,34,567.89");
+    expect(formatIndianInputString("1234567.89")).toBe("12,34,567.89");
+    expect(parseMoney("₹ 12,34,567.89")).toBe(1234567.89);
+    expect(parseMoney("")).toBeNull();
+  });
+});
+
+describe("T5 amountToWords", () => {
+  it("matches all spec cases", () => {
+    expect(amountToWords("0")).toBe("Zero Rupees Only");
+    expect(amountToWords("1")).toBe("One Rupee Only");
+    expect(amountToWords("100.50")).toBe("One Hundred Rupees and Fifty Paise Only");
+    expect(amountToWords("12345678.90")).toBe(
+      "One Crore Twenty Three Lakh Forty Five Thousand Six Hundred Seventy Eight Rupees and Ninety Paise Only",
+    );
+    expect(amountToWords("100000")).toBe("One Lakh Rupees Only");
+    expect(amountToWords("0.05")).toBe("Five Paise Only");
+  });
+
+  it("supports upper and sentence case and omits Only when toggled", () => {
+    expect(amountToWords("100", { caseStyle: "upper", includeOnly: false })).toBe("ONE HUNDRED RUPEES");
+    expect(amountToWords("100.25", { caseStyle: "sentence", includeOnly: true })).toBe(
+      "One hundred rupees and twenty five paise only",
+    );
+  });
+});
+
+describe("T1 GST calculator", () => {
+  it("matches all spec examples", () => {
+    const r1 = calculateGst({ amountRupees: 1000, ratePercent: 18, mode: "add", supplyType: "intra" });
+    expect(r1.gstTotal).toBe(180);
+    expect(r1.totalAmount).toBe(1180);
+    expect(r1.cgst).toBe(90);
+    expect(r1.sgst).toBe(90);
+
+    const r2 = calculateGst({ amountRupees: 1180, ratePercent: 18, mode: "remove", supplyType: "intra" });
+    expect(r2.taxableValue).toBe(1000);
+    expect(r2.gstTotal).toBe(180);
+
+    const r3 = calculateGst({ amountRupees: 999.99, ratePercent: 5, mode: "add", supplyType: "inter" });
+    expect(r3.gstTotal).toBe(50);
+    expect(r3.igst).toBe(50);
+    expect(r3.totalAmount).toBe(1049.99);
+
+    const r4 = calculateGst({ amountRupees: 100, ratePercent: 3, mode: "remove", supplyType: "intra" });
+    expect(r4.taxableValue).toBe(97.09);
+    expect(r4.gstTotal).toBe(2.91);
+    expect(r4.splitRounded).toBe(true);
+    expect(r4.cgst).toBe(1.46);
+    expect(r4.sgst).toBe(1.45);
+  });
+});

@@ -74,7 +74,47 @@ body {
     0 1px 1px 0 #0000000d;
 }
 
+/* Magnetic spotlight (components/common/MagneticButtons.tsx): the button leans toward the pointer and a soft
+   light follows it. Hover-only, so touch screens keep the plain button. */
+@media (hover: hover) and (pointer: fine) {
+  [data-magnetic] {
+    transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
+  }
+  [data-magnetic]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.4), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  [data-magnetic="light"]::after {
+    background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(18 86 255 / 0.16), transparent 70%);
+  }
+  [data-magnetic]:hover::after {
+    opacity: 1;
+  }
+  .btn-primary-shadow:hover {
+    box-shadow:
+      0 6px 11.1px 0 #1256ff0d,
+      0 2px 5px 0 #1256ff1a,
+      0 12px 20px 0 #04216730,
+      0 26px 40px 0 #1256ff55,
+      inset 0 1px 1px 0 #ffffff66,
+      inset 0 5px 6px 0 #ffffff33,
+      0 0 0 4px #ffffff4d,
+      0 1px 1px 0 #0000000d;
+  }
+}
+
 @layer components {
+  /* Anchor for the spotlight; a layout class that positions the button itself (absolute, sticky) still wins. */
+  [data-magnetic] {
+    position: relative;
+  }
+
   /* Below-the-fold sections are laid out and their images/fonts fetched only when they get close to the
      screen: less work and fewer bytes before the first paint. `auto` remembers the real height afterwards. */
   .defer-render {
@@ -309,7 +349,7 @@ body {
 }
 @keyframes fk-word-in {
   from {
-    transform: translate3d(0, 112%, 0) rotate(5deg);
+    transform: translate3d(0, 170%, 0) rotate(5deg);
   }
   to {
     transform: none;
@@ -345,4 +385,24 @@ body {
 @keyframes fk-marquee {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  header,
+  footer,
+  .print-hide,
+  .scroll-progress {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #010101 !important;
+  }
+  .bg-canvas {
+    background: #fff !important;
+  }
 }

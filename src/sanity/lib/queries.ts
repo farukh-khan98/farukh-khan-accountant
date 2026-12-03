@@ -98,3 +98,30 @@ export const SITE_QUERY = defineQuery(`*[_id == "siteSettings"][0]{
     "ringRight": ringRight${MEDIA}
   }
 }`);
+
+export const TOOLS_HUB_QUERY = defineQuery(`*[_id == "toolsHub"][0]{
+  seo, heading, intro, trustChips, groups, faqs, disclaimer,
+  "heroTexture": heroTexture${MEDIA},
+  "heroRays": heroRays${MEDIA}
+}`);
+
+export const TOOLS_LIST_QUERY = defineQuery(`*[_type == "tool" && status != "hidden"]{
+  title, slug, shortDescription, icon, badge, seo, heading, lead,
+  howItWorks, formulaText, workedExample, faqs, relatedSlugs,
+  ctaText, ctaLabel, updatedAt, status, usesTaxConfig, isFileTool
+}`);
+
+export const TOOL_BY_SLUG_QUERY = defineQuery(`*[_type == "tool" && slug == $slug][0]{
+  title, slug, shortDescription, icon, badge, seo, heading, lead,
+  howItWorks, formulaText, workedExample, faqs, relatedSlugs,
+  ctaText, ctaLabel, updatedAt, status, usesTaxConfig, isFileTool
+}`);
+
+export const TAX_CONFIG_QUERY = defineQuery(`*[_id == "taxConfig"][0]{
+  meta, gstRates, gstCessNotes, gstStates, tdsSections,
+  incomeTaxYears, interestFeeRules, depreciation, disclaimer
+}`);
+
+export const COMPLIANCE_DATES_QUERY = defineQuery(`*[_type == "complianceDate"] | order(dueDate asc){
+  id, title, form, category, appliesTo, dueDate, period, extendedTo, notes, source
+}`);

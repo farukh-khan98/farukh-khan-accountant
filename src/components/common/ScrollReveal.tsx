@@ -90,7 +90,7 @@ function prepare(el: HTMLElement): Animation[] {
       make(
         word,
         [
-          { transform: "translate3d(0, 112%, 0) rotate(5deg)" },
+          { transform: "translate3d(0, 170%, 0) rotate(5deg)" },
           { transform: "translate3d(0, 0, 0) rotate(0deg)" },
         ],
         1000,
@@ -132,7 +132,9 @@ export default function ScrollReveal() {
           for (const a of anims) {
             a.play();
             // once finished, hand control back to the element's own styles (hover effects etc.)
-            a.finished.then(() => a.cancel()).catch(() => {});
+            a.finished.then(() => a.cancel()).catch((err: unknown) => {
+              if (err instanceof Error && err.name !== "AbortError") console.debug(err);
+            });
           }
         }
       },

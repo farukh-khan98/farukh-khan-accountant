@@ -79,6 +79,7 @@ export default function ScrollSlider({
         onClick={() => scrollBy(dir)}
         disabled={disabled}
         aria-label={dir === 1 ? "Next" : "Previous"}
+        data-magnetic={disabled ? undefined : ""}
         className={cn(
           "grid shrink-0 place-items-center transition",
           sides
