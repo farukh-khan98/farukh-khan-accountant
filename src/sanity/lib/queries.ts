@@ -45,6 +45,46 @@ export const HOME_QUERY = defineQuery(`*[_id == "homePage"][0]{
   }
 }`);
 
+export const ABOUT_QUERY = defineQuery(`*[_id == "aboutPage"][0]{
+  seo,
+  hero{
+    heading, description, cta, experience, current,
+    "texture": texture${MEDIA},
+    "rays": rays${MEDIA},
+    "portrait": portrait${MEDIA},
+    "arrow": arrow${MEDIA}
+  },
+  ticker{ items, "star": star${MEDIA} },
+  story{
+    heading, quote, body, whyLabel, howLabel, signature, role,
+    "whyArrow": whyArrow${MEDIA},
+    "howArrow": howArrow${MEDIA},
+    "photo": photo${MEDIA}
+  },
+  learning{
+    heading, description,
+    "cards": cards[]{ title, text, imagePosition, "image": image${MEDIA} }
+  },
+  expertise{
+    heading, description, items,
+    "image": image${MEDIA}
+  },
+  process{
+    heading, description,
+    "rays": rays${MEDIA},
+    "triangle": triangle${MEDIA},
+    "steps": steps[]{ number, title, text, "icon": icon${MEDIA} }
+  },
+  trust{
+    heading, description, values,
+    learn{ eyebrow, heading, text, cta, link, "logo": logo${MEDIA} }
+  },
+  faq{
+    heading, items,
+    badge{ text, linkLabel, href, "avatar": avatar${MEDIA} }
+  }
+}`);
+
 export const SITE_QUERY = defineQuery(`*[_id == "siteSettings"][0]{
   siteTitle, siteDescription, logoAlt, nav, cvLabel, cvHref, copyright,
   errorPages,

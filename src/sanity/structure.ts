@@ -2,6 +2,7 @@ import type { StructureResolver } from "sanity/structure";
 
 const SINGLETONS = [
   { id: "homePage", type: "homePage", title: "Homepage" },
+  { id: "aboutPage", type: "aboutPage", title: "About page" },
   { id: "siteSettings", type: "siteSettings", title: "Site settings" },
 ];
 

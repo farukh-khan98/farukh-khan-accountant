@@ -3,14 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node scripts/guard.mjs && next dev",
-    "build": "node scripts/guard.mjs && next build && node scripts/clean-next-trace.mjs",
-    "start": "node scripts/guard.mjs && next start",
+    "dev": "node scripts/clean-next-trace.mjs && node scripts/guard.mjs && next dev",
+    "build": "node scripts/clean-next-trace.mjs && node scripts/guard.mjs && next build && node scripts/clean-next-trace.mjs",
+    "start": "node scripts/clean-next-trace.mjs && node scripts/guard.mjs && next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "preinstall": "node scripts/guard.mjs",
-    "guard": "node scripts/guard.mjs .",
+    "guard": "node scripts/clean-next-trace.mjs && node scripts/guard.mjs .",
     "seed": "node --env-file=.env.local scripts/seed.ts",
+    "seed:about": "node --env-file=.env.local scripts/seed-about.ts",
     "check:ci": "node .github/scripts/workflow-hygiene.mjs && node .github/scripts/dependency-hygiene.mjs && node .github/scripts/install-scripts.mjs && node .github/scripts/unchecked-errors.mjs"
   },
   "dependencies": {

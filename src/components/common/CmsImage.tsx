@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { CSSProperties } from "react";
 import type { Media } from "@/types/common";
 
 interface CmsImageProps {
@@ -6,6 +7,7 @@ interface CmsImageProps {
   className?: string;
   priority?: boolean;
   sizes?: string;
+  style?: CSSProperties;
 }
 
 /**
@@ -13,7 +15,7 @@ interface CmsImageProps {
  * Images without alt text are decorative: they load at low priority and lower quality so they never
  * compete with the content the visitor is waiting for (the hero photo).
  */
-export default function CmsImage({ image, className, priority, sizes }: CmsImageProps) {
+export default function CmsImage({ image, className, priority, sizes, style }: CmsImageProps) {
   const decorative = !image.alt;
   return (
     <Image
@@ -28,6 +30,7 @@ export default function CmsImage({ image, className, priority, sizes }: CmsImage
       unoptimized={/\.svg(\?|$)/.test(image.src)}
       aria-hidden={decorative ? true : undefined}
       className={className}
+      style={style}
     />
   );
 }

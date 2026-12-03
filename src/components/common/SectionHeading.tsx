@@ -30,7 +30,14 @@ export default function SectionHeading({
   return (
     <Tag className={cn(size === "h1" ? "text-h1" : "text-h2", className)}>
       {lines(heading.lead)}
-      {breakAfterLead ? <br className="hidden md:block" /> : " "}
+      {breakAfterLead ? (
+        <>
+          <span className="md:hidden"> </span>
+          <br className="hidden md:block" />
+        </>
+      ) : (
+        " "
+      )}
       <span className="accent">{lines(heading.accent)}</span>
       {heading.tail ? ` ${heading.tail}` : null}
     </Tag>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import type { Media } from "@/types/common";
 import type { NavLink } from "@/types/home";
@@ -20,11 +21,12 @@ interface HeaderProps {
 
 export default function Header({ logo, logoLabel, nav, cvLabel, cvHref }: HeaderProps) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
 
   return (
     <header className="absolute inset-x-0 top-0 z-50 pt-5 lg:pt-6">
       <div className="container-x flex items-center justify-between">
-        <Link href="/" aria-label={logoLabel} className="shrink-0 lg:-mt-1">
+        <Link href="/" prefetch={false} aria-label={logoLabel} className="shrink-0 lg:-mt-1">
           <CmsImage image={logo} priority className="h-9 w-auto lg:h-[41px]" />
         </Link>
 
@@ -36,9 +38,17 @@ export default function Header({ logo, logoLabel, nav, cvLabel, cvHref }: Header
           <ul className="flex items-center gap-4 xl:gap-5">
             {nav.map((l) => (
               <li key={l.href}>
-                <a href={l.href} className="block py-3 text-[16px] leading-6 text-white transition-opacity hover:opacity-70">
+                <Link
+                  href={l.href}
+                  prefetch={false}
+                  aria-current={pathname === l.href ? "page" : undefined}
+                  className={cn(
+                    "block py-3 text-[16px] leading-6 transition-opacity hover:opacity-70",
+                    pathname === l.href ? "text-brand-sky" : "text-white",
+                  )}
+                >
                   {l.label}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -70,13 +80,15 @@ export default function Header({ logo, logoLabel, nav, cvLabel, cvHref }: Header
           <ul className="flex flex-col">
             {nav.map((l) => (
               <li key={l.href}>
-                <a
+                <Link
                   href={l.href}
+                  prefetch={false}
                   onClick={() => setOpen(false)}
-                  className="block rounded-xl px-3 py-3 text-[17px] text-white hover:bg-white/10"
+                  aria-current={pathname === l.href ? "page" : undefined}
+                  className={cn("block rounded-xl px-3 py-3 text-[17px] hover:bg-white/10", pathname === l.href ? "text-brand-sky" : "text-white")}
                 >
                   {l.label}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

@@ -161,6 +161,25 @@ body {
   color: var(--color-body);
 }
 
+/* About-page type: Britti Bold / Light Italic and the two handwriting fonts (see components/about/fonts.ts) */
+@utility font-heading-bold {
+  font-family: var(--font-britti-extra), var(--font-heading);
+  font-weight: 700;
+}
+@utility font-heading-light-italic {
+  font-family: var(--font-britti-extra), var(--font-heading);
+  font-weight: 300;
+  font-style: italic;
+}
+@utility font-script {
+  font-family: var(--font-caveat), cursive;
+  font-weight: 700;
+}
+@utility font-signature {
+  font-family: var(--font-signature), cursive;
+  font-weight: 400;
+}
+
 /* Italic accent used inside headings */
 .accent {
   /* Figma: BrittiSansTrial-RegularItalic (400) inside Semibold headings */
