@@ -68,7 +68,7 @@ export const homeData: HomePageData = {
     ringImage: decor("/images/home/ring-services.svg", 349, 349),
     heading: { lead: "End-To-End\nAccounting,", accent: "In Six Parts" },
     description: "From the first voucher entry to the final return, one person who understands how each piece affects the others.",
-    cta: { label: "Explore All", href: "#expertise" },
+    cta: { label: "Explore All", href: "/expertise" },
     items: [
       {
         title: "Income Tax",
@@ -283,7 +283,7 @@ export const homeData: HomePageData = {
     logoAlt: "Farukh Khan — home",
     nav: [
       { label: "About", href: "/about" },
-      { label: "Expertise", href: "/#expertise" },
+      { label: "Expertise", href: "/expertise" },
       { label: "Experience", href: "/#experience" },
       { label: "Free tools", href: "/tools" },
       { label: "Insights", href: "/#insights" },

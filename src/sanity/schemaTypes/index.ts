@@ -1,5 +1,6 @@
 import type { SchemaTypeDefinition } from "sanity";
 import { aboutPage } from "./documents/aboutPage";
+import { expertisePage } from "./documents/expertisePage";
 import { complianceDate } from "./documents/complianceDate";
 import { contactSubmission } from "./documents/contactSubmission";
 import { homePage } from "./documents/homePage";
@@ -10,6 +11,7 @@ import { toolsHub } from "./documents/toolsHub";
 import { accentHeading, cta, mediaImage } from "./objects/shared";
 import { aboutSection } from "./sections/about";
 import { aboutPageSections } from "./sections/aboutPage";
+import { expertisePageSections } from "./sections/expertisePage";
 import { blogSection } from "./sections/blog";
 import { contactSection } from "./sections/contact";
 import { experienceSection } from "./sections/experience";
@@ -22,6 +24,7 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   // documents
   homePage,
   aboutPage,
+  expertisePage,
   siteSettings,
   contactSubmission,
   toolsHub,
@@ -43,4 +46,6 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   contactSection,
   // about-page sections
   ...aboutPageSections,
+  // expertise-page sections
+  ...expertisePageSections,
 ];

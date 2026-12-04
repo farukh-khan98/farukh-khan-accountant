@@ -251,6 +251,18 @@ body {
   will-change: transform;
 }
 
+.chip-bob {
+  transform: rotate(var(--r, 0deg));
+}
+
+.step-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(115deg, rgb(18 86 255 / 0.05) 0 38px, transparent 38px 90px);
+  mask-image: linear-gradient(160deg, #000, transparent 55%);
+}
 /* Page-load intro for the hero heading, and a gentle float for the hero cards */
 @media (prefers-reduced-motion: no-preference) {
   .heading-intro .w > span {
@@ -277,6 +289,9 @@ body {
     animation:
       fk-caret calc(var(--n, 11) * 85ms) steps(var(--n, 11)) 2.7s both,
       fk-caret-out 0.4s ease calc(2.7s + var(--n, 11) * 85ms + 0.9s) forwards;
+  }
+  .chip-bob {
+    animation: fk-chip-bob 5.5s ease-in-out infinite;
   }
   .float-slow {
     animation: fk-float 7s ease-in-out infinite;
@@ -347,6 +362,61 @@ body {
     opacity: 0;
   }
 }
+@keyframes fk-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* each orbit logo turns the opposite way, so it stays upright while the ring turns */
+@keyframes fk-orbit-keep {
+  from {
+    transform: rotate(calc(var(--a) * -1));
+  }
+  to {
+    transform: rotate(calc(var(--a) * -1 - 360deg));
+  }
+}
+@keyframes fk-chip-bob {
+  0%,
+  100% {
+    transform: rotate(var(--r, 0deg)) translateY(0);
+  }
+  50% {
+    transform: rotate(calc(var(--r, 0deg) + 1.5deg)) translateY(-3px);
+  }
+}
+
+@keyframes fk-slide-in-r {
+  from {
+    opacity: 0;
+    transform: translate3d(36px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fk-slide-in-l {
+  from {
+    opacity: 0;
+    transform: translate3d(-36px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fk-note-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes fk-word-in {
   from {
     transform: translate3d(0, 170%, 0) rotate(5deg);

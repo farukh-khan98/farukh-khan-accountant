@@ -1,4 +1,5 @@
 import { aboutData } from "@/data/about";
+import { expertiseData } from "@/data/expertise";
 import { homeData } from "@/data/home";
 import {
   defaultComplianceDates,
@@ -8,6 +9,7 @@ import {
   getToolBySlug,
 } from "@/data/tools";
 import type { AboutPageData } from "@/types/about";
+import type { ExpertisePageData } from "@/types/expertise";
 import type { HomePageData, SiteSettings } from "@/types/home";
 import type { ComplianceDateEntry, TaxConfig, ToolDoc, ToolsHubData } from "@/types/tools";
 import { isSanityConfigured } from "../env";
@@ -21,8 +23,7 @@ import {
   TAX_CONFIG_QUERY,
   TOOLS_HUB_QUERY,
   TOOLS_LIST_QUERY,
-  TOOL_BY_SLUG_QUERY,
-} from "./queries";
+  TOOL_BY_SLUG_QUERY, EXPERTISE_QUERY } from "./queries";
 
 /** Homepage content: Sanity first, falling back field-by-field to `src/data/home.ts`. */
 export async function getHomePage(): Promise<HomePageData> {
@@ -49,6 +50,20 @@ export async function getAboutPage(): Promise<AboutPageData> {
   } catch (error) {
     console.error("[sanity] aboutPage fetch failed, using defaults", error);
     return aboutData;
+  }
+}
+
+/** Expertise-page content: Sanity first, falling back field-by-field to `src/data/expertise.ts`. */
+export async function getExpertisePage(): Promise<ExpertisePageData> {
+  "use cache";
+
+  if (!isSanityConfigured) return expertiseData;
+  try {
+    const { data: doc } = await sanityFetch({ query: EXPERTISE_QUERY });
+    return mergeDefaults(expertiseData, doc);
+  } catch (error) {
+    console.error("[sanity] expertisePage fetch failed, using defaults", error);
+    return expertiseData;
   }
 }
 

@@ -4,6 +4,6 @@
 // They are only diagnostics, so remove them once the build has finished.
 import { rmSync } from "node:fs";
 
-for (const file of [".next/trace", ".next/trace-build"]) {
+for (const file of [".next/trace", ".next/trace-build", ".next/dev/trace", ".next/dev/trace-build"]) {
   rmSync(file, { force: true });
 }

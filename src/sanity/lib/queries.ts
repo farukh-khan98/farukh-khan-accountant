@@ -85,6 +85,28 @@ export const ABOUT_QUERY = defineQuery(`*[_id == "aboutPage"][0]{
   }
 }`);
 
+export const EXPERTISE_QUERY = defineQuery(`*[_id == "expertisePage"][0]{
+  seo,
+  hero{
+    heading, description, cta, usedTools,
+    "texture": texture${MEDIA},
+    "logos": logos[]{ "image": image${MEDIA} }
+  },
+  services{
+    heading, description,
+    "items": items[]{ tab, number, title, text, checklist, ctaLabel, ctaHref, "image": image${MEDIA} }
+  },
+  process{
+    heading, description,
+    "rays": rays${MEDIA},
+    "paper": paper${MEDIA},
+    "paperBadge": paperBadge${MEDIA},
+    "icons": icons[]${MEDIA},
+    steps
+  },
+  faq{ heading, description, items, footerLink }
+}`);
+
 export const SITE_QUERY = defineQuery(`*[_id == "siteSettings"][0]{
   siteTitle, siteDescription, logoAlt, nav, cvLabel, cvHref, copyright,
   errorPages,
