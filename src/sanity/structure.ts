@@ -4,6 +4,7 @@ const SINGLETONS = [
   { id: "homePage", type: "homePage", title: "Homepage" },
   { id: "aboutPage", type: "aboutPage", title: "About page" },
   { id: "expertisePage", type: "expertisePage", title: "Expertise page" },
+  { id: "contactPage", type: "contactPage", title: "Contact page" },
   { id: "siteSettings", type: "siteSettings", title: "Site settings" },
   { id: "toolsHub", type: "toolsHub", title: "Tools hub (/tools)" },
   { id: "taxConfig", type: "taxConfig", title: "Tax rates & rules" },

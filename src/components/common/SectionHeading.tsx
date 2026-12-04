@@ -10,6 +10,8 @@ interface SectionHeadingProps {
   className?: string;
   /** Force a line break after the lead text on desktop (matches Figma wraps). */
   breakAfterLead?: boolean;
+  /** Play the page-load word animation (for a page's main heading) instead of the scroll reveal. */
+  intro?: boolean;
 }
 
 /**
@@ -59,12 +61,13 @@ export default function SectionHeading({
   size = "h2",
   className,
   breakAfterLead,
+  intro,
 }: SectionHeadingProps) {
   const accentStart = wordCount(heading.lead);
-  const isHero = size === "h1";
+  const isHero = size === "h1" || Boolean(intro);
   return (
     <Tag
-      className={cn(isHero ? "text-h1 heading-intro" : "text-h2", className)}
+      className={cn(size === "h1" ? "text-h1" : "text-h2", isHero && "heading-intro", className)}
       {...(isHero ? {} : { "data-reveal": "words" })}
     >
       {lines(heading.lead, 0)}

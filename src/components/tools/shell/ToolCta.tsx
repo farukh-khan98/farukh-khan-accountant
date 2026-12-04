@@ -10,7 +10,7 @@ export default function ToolCta({ text, label }: { text: string; label: string }
             <h2 className="font-heading text-[22px] leading-[1.25] font-semibold text-ink">Need help with your filings?</h2>
             <p className="mt-1.5 text-[16px] leading-6 text-body">{text}</p>
           </div>
-          <Button href="/#contact" arrow size="md" className="shrink-0">
+          <Button href="/contact" arrow size="md" className="shrink-0">
             {label || "Contact Me"}
           </Button>
         </div>

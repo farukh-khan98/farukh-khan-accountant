@@ -37,11 +37,17 @@ interface ProcessJourneyProps {
 /**
  * The process art. A solid white line fills the dotted wave from left to right while an icon rides its tip; every time
  * the line reaches a stop dot the icon becomes the next step's icon (paper, then 2, 3 and 4) and the dot lights up.
- * It plays whenever the art scrolls into view, using the Web Animations API (no markup is changed, so it is safe with
- * server rendering). Without JS or with reduced motion you simply see the finished picture.
+ * It is driven by scrolling: the line draws as you scroll the art up the screen and un-draws if you scroll back (Web
+ * Animations API, so no markup is changed and server rendering stays safe). Without JS or with reduced motion you
+ * simply see the finished picture.
  */
-export default function ProcessJourney({ paper, paperBadge, icons }: ProcessJourneyProps) {
+export default function ProcessJourney({
+  paper,
+  paperBadge,
+  icons,
+}: ProcessJourneyProps) {
   const svg = useRef<SVGSVGElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const wave = useRef<SVGPathElement>(null);
   const line = useRef<SVGPathElement>(null);
   const head = useRef<SVGGElement>(null);
@@ -49,7 +55,23 @@ export default function ProcessJourney({ paper, paperBadge, icons }: ProcessJour
   const dotRefs = useRef<Array<SVGGElement | null>>([]);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const box = frame.current;
+    const art = svg.current;
+    /** Phones show the art larger than the screen; slide it so the traveller (x in art units) stays in view. */
+    const pan = (x: number) => {
+      if (!box || !art) return;
+      const w = art.getBoundingClientRect().width;
+      const c = box.clientWidth;
+      const max = Math.max(0, w - c);
+      art.style.transform =
+        max > 0
+          ? `translateX(${-Math.min(max, Math.max(0, (x / 1440) * w - c * 0.55)).toFixed(1)}px)`
+          : "";
+    };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      pan(DOTS[2].x);
+      return;
+    }
     const path = wave.current;
     const root = svg.current;
     if (!path || !root || !line.current || !head.current) return;
@@ -66,9 +88,18 @@ export default function ProcessJourney({ paper, paperBadge, icons }: ProcessJour
     const at = REACH.map((r) => (r / END) * DRAW);
 
     const anims: Animation[] = [];
-    const make = (el: Element | null | undefined, frames: Keyframe[], timing: KeyframeAnimationOptions = {}) => {
+    const make = (
+      el: Element | null | undefined,
+      frames: Keyframe[],
+      timing: KeyframeAnimationOptions = {},
+    ) => {
       if (!el) return;
-      const a = el.animate(frames, { duration: DURATION, easing: "linear", fill: "both", ...timing });
+      const a = el.animate(frames, {
+        duration: DURATION,
+        easing: "linear",
+        fill: "both",
+        ...timing,
+      });
       a.pause();
       anims.push(a);
     };
@@ -81,8 +112,14 @@ export default function ProcessJourney({ paper, paperBadge, icons }: ProcessJour
     ]);
     // 2. the icon rides the tip, then rests on the last dot
     make(head.current, [
-      ...pts.map(([x, y], i) => ({ transform: `translate(${(x + HEAD_SHIFT.x).toFixed(1)}px, ${(y + HEAD_SHIFT.y).toFixed(1)}px)`, offset: (i / stops) * DRAW })),
-      { transform: `translate(${(pts[stops][0] + HEAD_SHIFT.x).toFixed(1)}px, ${(pts[stops][1] + HEAD_SHIFT.y).toFixed(1)}px)`, offset: 1 },
+      ...pts.map(([x, y], i) => ({
+        transform: `translate(${(x + HEAD_SHIFT.x).toFixed(1)}px, ${(y + HEAD_SHIFT.y).toFixed(1)}px)`,
+        offset: (i / stops) * DRAW,
+      })),
+      {
+        transform: `translate(${(pts[stops][0] + HEAD_SHIFT.x).toFixed(1)}px, ${(pts[stops][1] + HEAD_SHIFT.y).toFixed(1)}px)`,
+        offset: 1,
+      },
     ]);
     // 3. which icon is showing: paper to the first dot, then 2, 3 and 4, each popping in as the line reaches a dot
     const bounds = [0, ...at, 1];
@@ -93,7 +130,12 @@ export default function ProcessJourney({ paper, paperBadge, icons }: ProcessJour
       const first = k === 0;
       const lastIcon = k === iconRefs.current.length - 1;
       const frames: Keyframe[] = [];
-      const add = (offset: number, opacity: number, scale: number) => frames.push({ offset: Math.min(1, Math.max(0, offset)), opacity, transform: `scale(${scale})` });
+      const add = (offset: number, opacity: number, scale: number) =>
+        frames.push({
+          offset: Math.min(1, Math.max(0, offset)),
+          opacity,
+          transform: `scale(${scale})`,
+        });
       add(0, first ? 1 : 0, first ? 1 : 0.6);
       if (!first) {
         add(from - fade, 0, 0.6);
@@ -130,25 +172,42 @@ export default function ProcessJourney({ paper, paperBadge, icons }: ProcessJour
       ]);
     });
 
-    const play = () => anims.forEach((a) => {
-      a.currentTime = 0;
-      a.play();
-    });
-    const rewind = () => anims.forEach((a) => {
-      a.pause();
-      a.currentTime = 0;
-    });
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) play();
-        else rewind();
-      },
-      { threshold: 0.55 },
-    );
-    io.observe(root);
+    // The animation is scrubbed by scrolling: the line draws as the art travels up the screen, and un-draws if you scroll back.
+    // (A little easing keeps it smooth when the wheel jumps.)
+    let target = 0;
+    let current = 0;
+    let raf = 0;
+    const clamp = (n: number) => Math.min(1, Math.max(0, n));
+    const measure = () => {
+      const top = root.getBoundingClientRect().top;
+      const vh = window.innerHeight;
+      const start = vh * 0.9; // art just coming into view
+      const end = vh * 0.3; // art high on the screen: finished
+      target = clamp((start - top) / (start - end));
+    };
+    const tick = () => {
+      current += (target - current) * 0.16;
+      if (Math.abs(target - current) < 0.0008) current = target;
+      const f = Math.min(1, current / DRAW) * stops;
+      const i = Math.min(stops - 1, Math.floor(f));
+      pan(pts[i][0] + (pts[i + 1][0] - pts[i][0]) * (f - i));
+      anims.forEach((a) => {
+        a.currentTime = current * DURATION;
+      });
+      raf = current === target ? 0 : requestAnimationFrame(tick);
+    };
+    const onScroll = () => {
+      measure();
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
 
     return () => {
-      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
       anims.forEach((a) => a.cancel());
     };
   }, []);
@@ -157,44 +216,111 @@ export default function ProcessJourney({ paper, paperBadge, icons }: ProcessJour
   const endPt = DOTS[2];
 
   return (
-    <svg ref={svg} viewBox="0 0 1440 290" className="block h-auto w-full overflow-visible" fill="none" aria-hidden>
-      {/* the dotted wave */}
-      <path ref={wave} d={WAVE} stroke="rgb(231 238 255 / 0.55)" strokeWidth="2" strokeLinecap="round" strokeDasharray="14 12" />
-      {/* the solid line that fills it (pathLength=1 so the dash maths is in fractions) */}
-      <path ref={line} d={WAVE} pathLength={1} stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeDasharray="1" strokeDashoffset={1 - END} />
-      {DOTS.map((d, k) => (
-        <g
-          key={d.x}
-          ref={(el) => {
-            dotRefs.current[k] = el;
-          }}
-          transform={`translate(${d.x} ${d.y})`}
-        >
-          <circle className="dot-ring" r="8" fill="none" stroke="#e7eeff" strokeWidth="2" style={{ transformBox: "fill-box", transformOrigin: "center", opacity: 0 }} />
-          <circle className="dot-core" r="8" fill="#e7eeff" style={{ transformBox: "fill-box", transformOrigin: "center" }} />
-        </g>
-      ))}
-      {/* the traveller: all four icons stacked, only the current one shows */}
-      <g ref={head} style={{ transform: `translate(${endPt.x + HEAD_SHIFT.x}px, ${endPt.y + HEAD_SHIFT.y}px)` }}>
-        {[0, ...icons.map((_, i) => i + 1)].map((n) => (
+    <div ref={frame} className="max-md:overflow-hidden max-md:pt-7">
+      <svg
+        ref={svg}
+        viewBox="0 0 1440 290"
+        className="block h-auto w-full overflow-visible max-md:w-[260%] max-md:max-w-none"
+        fill="none"
+        aria-hidden
+      >
+        {/* the dotted wave */}
+        <path
+          ref={wave}
+          d={WAVE}
+          stroke="rgb(231 238 255 / 0.55)"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeDasharray="14 12"
+        />
+        {/* the solid line that fills it (pathLength=1 so the dash maths is in fractions) */}
+        <path
+          ref={line}
+          d={WAVE}
+          pathLength={1}
+          stroke="#fff"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeDasharray="1"
+          strokeDashoffset={1 - END}
+        />
+        {DOTS.map((d, k) => (
           <g
-            key={n}
+            key={d.x}
             ref={(el) => {
-              iconRefs.current[n] = el;
+              dotRefs.current[k] = el;
             }}
-            style={{ transformBox: "fill-box", transformOrigin: "center", opacity: n === last ? 1 : 0 }}
+            transform={`translate(${d.x} ${d.y})`}
           >
-            {n === 0 ? (
-              <>
-                <image href={paper.src} x="-69.5" y="-81" width="139" height="162" />
-                <image href={paperBadge.src} x="22" y="-76" width="26" height="26" />
-              </>
-            ) : (
-              <image href={icons[n - 1].src} x="-69.5" y="-81" width="139" height="162" />
-            )}
+            <circle
+              className="dot-ring"
+              r="8"
+              fill="none"
+              stroke="#e7eeff"
+              strokeWidth="2"
+              style={{
+                transformBox: "fill-box",
+                transformOrigin: "center",
+                opacity: 0,
+              }}
+            />
+            <circle
+              className="dot-core"
+              r="8"
+              fill="#e7eeff"
+              style={{ transformBox: "fill-box", transformOrigin: "center" }}
+            />
           </g>
         ))}
-      </g>
-    </svg>
+        {/* the traveller: all four icons stacked, only the current one shows */}
+        <g
+          ref={head}
+          style={{
+            transform: `translate(${endPt.x + HEAD_SHIFT.x}px, ${endPt.y + HEAD_SHIFT.y}px)`,
+          }}
+        >
+          {[0, ...icons.map((_, i) => i + 1)].map((n) => (
+            <g
+              key={n}
+              ref={(el) => {
+                iconRefs.current[n] = el;
+              }}
+              style={{
+                transformBox: "fill-box",
+                transformOrigin: "center",
+                opacity: n === last ? 1 : 0,
+              }}
+            >
+              {n === 0 ? (
+                <>
+                  <image
+                    href={paper.src}
+                    x="-69.5"
+                    y="-81"
+                    width="139"
+                    height="162"
+                  />
+                  <image
+                    href={paperBadge.src}
+                    x="22"
+                    y="-76"
+                    width="26"
+                    height="26"
+                  />
+                </>
+              ) : (
+                <image
+                  href={icons[n - 1].src}
+                  x="-69.5"
+                  y="-81"
+                  width="139"
+                  height="162"
+                />
+              )}
+            </g>
+          ))}
+        </g>
+      </svg>
+    </div>
   );
 }

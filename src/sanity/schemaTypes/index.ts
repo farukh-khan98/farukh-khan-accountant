@@ -1,5 +1,6 @@
 import type { SchemaTypeDefinition } from "sanity";
 import { aboutPage } from "./documents/aboutPage";
+import { contactPage } from "./documents/contactPage";
 import { expertisePage } from "./documents/expertisePage";
 import { complianceDate } from "./documents/complianceDate";
 import { contactSubmission } from "./documents/contactSubmission";
@@ -25,6 +26,7 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   homePage,
   aboutPage,
   expertisePage,
+  contactPage,
   siteSettings,
   contactSubmission,
   toolsHub,

@@ -59,7 +59,7 @@ export const expertiseData: ExpertisePageData = {
         checklist: ["ITR Filing", "Tax Computation", "AIS & 26AS Reconciliation", "Advance Tax"],
         image: { src: "/images/expertise/service-income-tax.jpg", alt: "Stack of coins and a calculator with TAX dice, representing income tax planning", width: 1000, height: 754 },
         ctaLabel: "Get help with this",
-        ctaHref: "/#contact",
+        ctaHref: "/contact",
       },
       {
         tab: "GST",
@@ -69,7 +69,7 @@ export const expertiseData: ExpertisePageData = {
         checklist: ["GST Registration", "GSTR-1 & GSTR-3B Filing", "GSTR-2B & ITC Reconciliation", "E-Invoice & E-Way Bill"],
         image: { src: "/images/home/service-gst.png", alt: "GST registration and return filing", width: 524, height: 510 },
         ctaLabel: "Get help with this",
-        ctaHref: "/#contact",
+        ctaHref: "/contact",
       },
       {
         tab: "TDS",
@@ -79,7 +79,7 @@ export const expertiseData: ExpertisePageData = {
         checklist: ["Section & Rate Check", "Timely Challan Deposit", "Quarterly TDS Returns", "Form 16 / 16A"],
         image: { src: "/images/home/service-tds.png", alt: "TDS return filing and compliance", width: 524, height: 510 },
         ctaLabel: "Get help with this",
-        ctaHref: "/#contact",
+        ctaHref: "/contact",
       },
       {
         tab: "Bookkeeping",
@@ -89,7 +89,7 @@ export const expertiseData: ExpertisePageData = {
         checklist: ["Daily Voucher Entries", "Bank Reconciliation", "Month-End Closing", "P&L and Balance Sheet"],
         image: { src: "/images/home/service-bookkeeping.jpg", alt: "Bookkeeping and bank reconciliation on a laptop spreadsheet", width: 524, height: 510 },
         ctaLabel: "Get help with this",
-        ctaHref: "/#contact",
+        ctaHref: "/contact",
       },
       {
         tab: "Accounts Payable",
@@ -99,7 +99,7 @@ export const expertiseData: ExpertisePageData = {
         checklist: ["Vendor Bill Processing", "Payment Runs", "TDS on Payments", "Vendor Ledger Reconciliation"],
         image: { src: "/images/home/service-accounts-payable.jpg", alt: "Accounts payable: vendor invoices and payment runs", width: 524, height: 510 },
         ctaLabel: "Get help with this",
-        ctaHref: "/#contact",
+        ctaHref: "/contact",
       },
       {
         tab: "Accounts Receivable",
@@ -109,7 +109,7 @@ export const expertiseData: ExpertisePageData = {
         checklist: ["Invoicing", "Collection Follow-ups", "Ageing Reports", "Customer Reconciliation"],
         image: { src: "/images/home/service-accounts-receivable.jpg", alt: "Accounts receivable: invoicing and collection follow-ups", width: 524, height: 510 },
         ctaLabel: "Get help with this",
-        ctaHref: "/#contact",
+        ctaHref: "/contact",
       },
     ],
   },
@@ -164,6 +164,6 @@ export const expertiseData: ExpertisePageData = {
           "I can help with salary calculation, TDS on salary, and the related returns for small teams. For larger payroll needs I will tell you honestly if a dedicated service would suit you better.",
       },
     ],
-    footerLink: { label: "Still unsure? Send me your question", href: "/#contact" },
+    footerLink: { label: "Still unsure? Send me your question", href: "/contact" },
   },
 };

@@ -20,7 +20,7 @@ export const aboutData: AboutPageData = {
     heading: { lead: "A Clearer Perspective", accent: "on Finance." },
     description:
       "I'm Farukh Khan, an accounting professional helping individuals and businesses simplify accounting, taxation, and compliance with clarity and confidence. Is this conversation helpful so far?",
-    cta: { label: "Get In Touch", href: "#contact" },
+    cta: { label: "Get In Touch", href: "/contact" },
     portrait: { src: "/images/about/portrait.png", alt: "Farukh Khan, accountant in Hisar, Haryana, smiling with arms crossed", width: 1100, height: 1467 },
     arrow: decor("/images/about/arrow-hero.svg", 58, 17),
     experience: { label: "Experience", value: "8+ Years", text: "In accounting & compliance" },
@@ -141,7 +141,7 @@ export const aboutData: AboutPageData = {
       avatar: { src: "/images/about/faq-avatar.png", alt: "Farukh Khan", width: 160, height: 213 },
       text: "Still curious?",
       linkLabel: "Just ask.",
-      href: "#contact",
+      href: "/contact",
     },
     items: [
       {

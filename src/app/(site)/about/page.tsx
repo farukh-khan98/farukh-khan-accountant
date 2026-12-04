@@ -9,9 +9,8 @@ import StorySection from "@/components/about/story/StorySection";
 import SkillsTicker from "@/components/about/ticker/SkillsTicker";
 import TrustSection from "@/components/about/trust/TrustSection";
 import JsonLd from "@/components/common/JsonLd";
-import ContactSection from "@/components/homepage/contact/ContactSection";
 import { absoluteUrl, siteUrl } from "@/lib/seo";
-import { getAboutPage, getHomePage, getSiteSettings } from "@/sanity/lib/fetch";
+import { getAboutPage, getSiteSettings } from "@/sanity/lib/fetch";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [about, site] = await Promise.all([getAboutPage(), getSiteSettings()]);
@@ -31,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AboutPage() {
-  const [data, home, site] = await Promise.all([getAboutPage(), getHomePage(), getSiteSettings()]);
+  const [data, site] = await Promise.all([getAboutPage(), getSiteSettings()]);
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -76,8 +75,9 @@ export default async function AboutPage() {
       <ExpertiseSection data={data.expertise} />
       <ProcessSection data={data.process} />
       <TrustSection data={data.trust} />
-      <FaqSection data={data.faq} />
-      <ContactSection data={home.contact} />
+      <div className="pb-[var(--section-gap)]">
+        <FaqSection data={data.faq} />
+      </div>
     </div>
   );
 }

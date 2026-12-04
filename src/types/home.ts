@@ -206,7 +206,6 @@ export interface HomePageData {
   experience: ExperienceData;
   tools: ToolsData;
   blog: BlogData;
-  contact: ContactData;
   site: SiteSettings;
 }
 

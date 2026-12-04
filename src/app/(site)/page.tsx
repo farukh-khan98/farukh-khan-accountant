@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import AboutSection from "@/components/homepage/about/AboutSection";
 import BlogSection from "@/components/homepage/blog/BlogSection";
-import ContactSection from "@/components/homepage/contact/ContactSection";
 import ExperienceSection from "@/components/homepage/experience/ExperienceSection";
 import HomepageHero from "@/components/homepage/hero/HomepageHero";
 import LogoStrip from "@/components/homepage/logos/LogoStrip";
@@ -9,7 +8,7 @@ import ServicesSection from "@/components/homepage/services/ServicesSection";
 import ToolsSection from "@/components/homepage/tools/ToolsSection";
 import JsonLd from "@/components/common/JsonLd";
 import { absoluteUrl, siteUrl } from "@/lib/seo";
-import { getHomePage, getSiteSettings } from "@/sanity/lib/fetch";
+import { getContactPage, getHomePage, getSiteSettings } from "@/sanity/lib/fetch";
 
 // Page-level URLs live here (not in the root layout): the Studio route is a catch-all, and a relative
 // canonical would need request data there, which Next.js cannot prerender.
@@ -18,9 +17,9 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [data, site] = await Promise.all([getHomePage(), getSiteSettings()]);
+  const [data, site, contact] = await Promise.all([getHomePage(), getSiteSettings(), getContactPage()]);
   const { seo } = site;
-  const email = data.contact.details.find((d) => d.type === "email")?.value;
+  const email = contact.contact.details.find((d) => d.type === "email")?.value;
   const portrait = absoluteUrl(data.hero.portrait.src);
 
   // schema.org structured data: who/what/where, so Google can show rich, local results.
@@ -85,8 +84,10 @@ export default async function HomePage() {
       <ServicesSection data={data.services} />
       <ExperienceSection data={data.experience} />
       <ToolsSection data={data.tools} />
-      <BlogSection data={data.blog} />
-      <ContactSection data={data.contact} />
+      {/* the blue call-to-action band now follows directly, so the page keeps its own gap */}
+      <div className="pb-[var(--section-gap)]">
+        <BlogSection data={data.blog} />
+      </div>
     </>
   );
 }

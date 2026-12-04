@@ -13,7 +13,7 @@ export const homeData: HomePageData = {
     heading: { lead: "Beyond Numbers, Building", accent: "Financial Confidence." },
     description:
       "I run the full accounting cycle, from daily bookkeeping to filing returns. Income Tax, GST, TDS, payables and receivables, handled accurately and on time.",
-    cta: { label: "Get In Touch", href: "#contact" },
+    cta: { label: "Get In Touch", href: "/contact" },
     stats: [
       { value: "8+", label: "Years in accounting" },
       { value: "6", label: "Core compliance areas" },
@@ -191,44 +191,6 @@ export const homeData: HomePageData = {
     ],
   },
 
-  contact: {
-    bgImage: decor("/images/home/contact-bg.png", 1125, 566),
-    heading: { lead: "Let's Talk", accent: "Numbers." },
-    description: "For roles, collaborations or finance questions, send a message. I reply within one working day.",
-    details: [
-      { type: "email", label: "Email", value: "hello@farukhkhan.com", href: "mailto:hello@farukhkhan.com" },
-      { type: "linkedin", label: "LinkedIn", value: "linkedin.com/in/farukhkhan", href: "https://linkedin.com/in/farukhkhan" },
-      { type: "location", label: "Location", value: "Hisar, Haryana" },
-    ],
-    serviceOptions: [
-      "Income Tax Return (ITR) Filing",
-      "GST Registration & Filing",
-      "Accounting & Bookkeeping",
-      "TDS Filing & Compliance",
-      "Tax Planning & Consultation",
-      "Financial Statements & Reporting",
-      "Business Registration & Compliance",
-      "Everything",
-      "Other Inquiry",
-    ],
-    form: {
-      nameLabel: "Full Name",
-      emailLabel: "Email",
-      serviceLabel: "What Service Do You Need?",
-      servicePlaceholder: "Select a Service",
-      messageLabel: "Message",
-      submitLabel: "Send Message",
-      sendingLabel: "Sending…",
-      successMessage: "Thanks! I'll reply within one working day.",
-      errorMessage: "Something went wrong. Please try again.",
-      invalidMessage: "Please fix the highlighted fields.",
-      nameError: "Please enter your name.",
-      emailError: "Please enter a valid email.",
-      serviceError: "Please choose a service.",
-      messageError: "Please write a short message.",
-    },
-  },
-
   site: {
     errorPages: {
       notFound: {
@@ -239,7 +201,7 @@ export const homeData: HomePageData = {
         primaryLabel: "Back To Homepage",
         primaryHref: "/",
         secondaryLabel: "Contact Me",
-        secondaryHref: "/#contact",
+        secondaryHref: "/contact",
       },
       error: {
         code: "500",
@@ -287,7 +249,7 @@ export const homeData: HomePageData = {
       { label: "Experience", href: "/#experience" },
       { label: "Free tools", href: "/tools" },
       { label: "Insights", href: "/#insights" },
-      { label: "Contact Us", href: "/#contact" },
+      { label: "Contact Us", href: "/contact" },
     ],
     cvLabel: "Download CV",
     footerWordmark: { src: "/images/logos/wordmark.svg", alt: "Farukh Khan", width: 1382, height: 338 },
@@ -299,7 +261,7 @@ export const homeData: HomePageData = {
       heading: { lead: "Let’s Build Financial", accent: "Clarity Together." },
       description:
         "Whether you need expert accounting support, tax guidance, or professional collaboration, I'm here to help.",
-      primary: { label: "Book a Call", href: "#contact" },
+      primary: { label: "Book a Call", href: "/contact" },
       secondary: { label: "WhatsApp", href: "https://wa.me/" },
       secondaryIcon: { src: "/images/icons/whatsapp.svg", alt: "WhatsApp", width: 26, height: 27 },
     },

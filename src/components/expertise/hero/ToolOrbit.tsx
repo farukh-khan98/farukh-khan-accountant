@@ -53,24 +53,26 @@ export default function ToolOrbit({ logos }: { logos: ToolLogo[] }) {
   );
 }
 
-/** Below lg the arc does not fit, so the same logos slide past in a row (same motion as the homepage logo strip). */
+/**
+ * Below lg the arc does not fit, so the same logos slide past in a row (same motion as the homepage logo strip).
+ * The row is repeated four times and slides by exactly half of it, so even on a wide tablet the strip is always
+ * longer than the screen and never runs out on the right. The bottom padding gives the logos' soft shadows room, so
+ * they are not cut off by the strip's edge.
+ */
 export function ToolMarquee({ logos }: { logos: ToolLogo[] }) {
   if (!logos.length) return null;
-  const group = (hidden?: boolean) => (
-    <ul aria-hidden={hidden} className="flex shrink-0 items-center gap-5 pr-5">
+  const group = (n: number) => (
+    <ul key={n} aria-hidden={n > 0} className="flex shrink-0 items-center gap-5 pr-5">
       {logos.map((logo, i) => (
         <li key={`${logo.image.src}-${i}`} className="shrink-0">
-          <Logo logo={hidden ? { image: { ...logo.image, alt: "" } } : logo} size="64px" />
+          <Logo logo={n > 0 ? { image: { ...logo.image, alt: "" } } : logo} size="64px" />
         </li>
       ))}
     </ul>
   );
   return (
-    <div className="group overflow-hidden py-3 [mask-image:linear-gradient(to_right,transparent,#000_12%,#000_88%,transparent)] lg:hidden">
-      <div className="flex w-max animate-[fk-marquee_36s_linear_infinite] motion-reduce:animate-none">
-        {group()}
-        {group(true)}
-      </div>
+    <div className="group -mx-5 -mb-8 w-[calc(100%+2.5rem)] max-w-none overflow-hidden pt-3 pb-12 [mask-image:linear-gradient(to_right,transparent,#000_12%,#000_88%,transparent)] lg:hidden">
+      <div className="flex w-max animate-[fk-marquee_48s_linear_infinite] motion-reduce:animate-none">{[0, 1, 2, 3].map(group)}</div>
     </div>
   );
 }

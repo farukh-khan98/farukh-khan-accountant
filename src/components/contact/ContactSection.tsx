@@ -26,10 +26,13 @@ function DetailRow({ item, last }: { item: ContactDetail; last: boolean }) {
   );
 }
 
-/** Figma: 1440x769 (#f5f5f5) — copy + details left (478w), form card right (627x610), 137px gap. */
+/**
+ * Figma "Contact Us": 1440x841 hero on grey with light rays. Heading at y=160 and the form card at y=161, so the header
+ * floats over the top. Copy + details left (478w), form card right (627x610), 137px gap.
+ */
 export default function ContactSection({ data }: { data: ContactData }) {
   return (
-    <section id="contact" className="defer-render relative mt-[var(--section-gap)] scroll-mt-24 overflow-clip bg-canvas py-14 lg:py-20">
+    <section id="top" className="relative overflow-clip bg-canvas pt-[104px] pb-14 lg:pt-[161px] lg:pb-[71px]">
       <CmsImage
         image={data.bgImage}
         sizes="min(78vw, 1125px)"
@@ -39,7 +42,7 @@ export default function ContactSection({ data }: { data: ContactData }) {
         <div className="grid gap-12 lg:grid-cols-[minmax(0,478px)_minmax(0,627px)] lg:justify-between lg:gap-x-[clamp(2rem,9.5vw,8.5rem)]">
           <div className="flex flex-col gap-10 lg:sticky lg:top-28 lg:self-start">
             <div className="flex flex-col items-center gap-3.5 text-center lg:items-start lg:text-left">
-              <SectionHeading heading={data.heading} />
+              <SectionHeading heading={data.heading} as="h1" intro />
               <p {...reveal("up", 250)} className="text-lead">{data.description}</p>
             </div>
             <ul {...reveal("up", 150)} className="flex flex-col gap-5">

@@ -22,11 +22,17 @@ interface HeaderProps {
 export default function Header({ logo, logoLabel, nav, cvLabel, cvHref }: HeaderProps) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  // Whenever the page changes (a link, the browser back button, anything), the mobile menu folds away by itself.
+  const [shownPath, setShownPath] = useState(pathname);
+  if (shownPath !== pathname) {
+    setShownPath(pathname);
+    setOpen(false);
+  }
 
   return (
     <header className="absolute inset-x-0 top-0 z-50 pt-5 lg:pt-6">
       <div className="container-x flex items-center justify-between">
-        <Link href="/" prefetch={false} aria-label={logoLabel} className="shrink-0 lg:-mt-1">
+        <Link href="/" prefetch={false} aria-label={logoLabel} onClick={() => setOpen(false)} className="shrink-0 lg:-mt-1">
           <CmsImage image={logo} priority className="h-9 w-auto lg:h-[41px]" />
         </Link>
 
@@ -74,12 +80,20 @@ export default function Header({ logo, logoLabel, nav, cvLabel, cvHref }: Header
 
       <div
         id="mobile-nav"
+        inert={!open}
         className={cn(
           "container-x overflow-hidden transition-[max-height,opacity] duration-300 lg:hidden",
           open ? "max-h-[520px] opacity-100" : "pointer-events-none max-h-0 opacity-0",
         )}
       >
-        <nav aria-label="Mobile" className="mt-3 rounded-3xl bg-ink-black p-4">
+        {/* any link tapped inside the menu (including the CV button) closes it, also for same-page links */}
+        <nav
+          aria-label="Mobile"
+          onClick={(e) => {
+            if ((e.target as Element).closest("a")) setOpen(false);
+          }}
+          className="mt-3 rounded-3xl bg-ink-black p-4"
+        >
           <ul className="flex flex-col">
             {nav.map((l) => {
               const active = pathname === l.href || (l.href === "/tools" && pathname.startsWith("/tools/"));

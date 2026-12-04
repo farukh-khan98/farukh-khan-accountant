@@ -1,4 +1,5 @@
 import { aboutData } from "@/data/about";
+import { contactData } from "@/data/contact";
 import { expertiseData } from "@/data/expertise";
 import { homeData } from "@/data/home";
 import {
@@ -9,6 +10,7 @@ import {
   getToolBySlug,
 } from "@/data/tools";
 import type { AboutPageData } from "@/types/about";
+import type { ContactPageData } from "@/types/contact";
 import type { ExpertisePageData } from "@/types/expertise";
 import type { HomePageData, SiteSettings } from "@/types/home";
 import type { ComplianceDateEntry, TaxConfig, ToolDoc, ToolsHubData } from "@/types/tools";
@@ -17,6 +19,7 @@ import { sanityFetch } from "./live";
 import { mergeDefaults } from "./merge";
 import {
   ABOUT_QUERY,
+  CONTACT_QUERY,
   COMPLIANCE_DATES_QUERY,
   HOME_QUERY,
   SITE_QUERY,
@@ -64,6 +67,20 @@ export async function getExpertisePage(): Promise<ExpertisePageData> {
   } catch (error) {
     console.error("[sanity] expertisePage fetch failed, using defaults", error);
     return expertiseData;
+  }
+}
+
+/** Contact-page content: Sanity first, falling back field-by-field to `src/data/contact.ts`. */
+export async function getContactPage(): Promise<ContactPageData> {
+  "use cache";
+
+  if (!isSanityConfigured) return contactData;
+  try {
+    const { data: doc } = await sanityFetch({ query: CONTACT_QUERY });
+    return mergeDefaults(contactData, doc);
+  } catch (error) {
+    console.error("[sanity] contactPage fetch failed, using defaults", error);
+    return contactData;
   }
 }
 

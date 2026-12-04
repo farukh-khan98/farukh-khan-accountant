@@ -11,7 +11,6 @@ export const homePage = defineType({
     { name: "experience", title: "Experience" },
     { name: "tools", title: "Tools" },
     { name: "blog", title: "Blog" },
-    { name: "contact", title: "Contact" },
   ],
   fields: [
     defineField({ name: "hero", type: "heroSection", group: "hero" }),
@@ -21,7 +20,6 @@ export const homePage = defineType({
     defineField({ name: "experience", type: "experienceSection", group: "experience" }),
     defineField({ name: "tools", type: "toolsSection", group: "tools" }),
     defineField({ name: "blog", type: "blogSection", group: "blog" }),
-    defineField({ name: "contact", type: "contactSection", group: "contact" }),
   ],
   preview: { prepare: () => ({ title: "Homepage" }) },
 });
