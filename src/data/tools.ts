@@ -27,7 +27,7 @@ export const defaultToolsHub: ToolsHubData = {
     {
       title: "Income Tax & TDS",
       description: "Regime comparisons, TDS deduction rules, and asset depreciation schedules.",
-      toolSlugs: ["tds-calculator", "income-tax-calculator", "depreciation-calculator"],
+      toolSlugs: ["tds-calculator", "tds-rate-finder", "income-tax-calculator", "capital-gains-calculator", "depreciation-calculator"],
     },
     {
       title: "Excel, Bank & Tally Automation",
@@ -38,6 +38,11 @@ export const defaultToolsHub: ToolsHubData = {
         "bank-statement-cleaner",
         "excel-toolkit",
       ],
+    },
+    {
+      title: "Loans, Salary & Investments",
+      description: "EMI, SIP, FD, HRA and take-home salary calculators for personal finance questions.",
+      toolSlugs: ["emi-calculator", "sip-fd-calculator", "hra-salary-calculator"],
     },
     {
       title: "Documents & Everyday Utilities",
@@ -1048,6 +1053,304 @@ export const defaultTools: ToolDoc[] = [
     ctaText: "Need help preparing fixed asset registers and tax audit schedules?",
     ctaLabel: "Contact Farukh",
     updatedAt: "2026-04-01",
+    status: "live",
+    usesTaxConfig: true,
+  },
+  {
+    title: "EMI Calculator",
+    slug: "emi-calculator",
+    shortDescription:
+      "Monthly loan EMI, total interest and a full repayment schedule for home, car and personal loans.",
+    icon: "gst",
+    seo: {
+      title: "EMI Calculator — Home, Car & Personal Loan | Farukh Khan",
+      description:
+        "Free EMI calculator for India. Enter the loan amount, interest rate and tenure to see your monthly EMI, total interest, and a year-by-year repayment schedule. Download it as Excel.",
+    },
+    heading: { lead: "EMI", accent: "Calculator" },
+    lead: "Work out the monthly EMI on any home, car, business or personal loan, see how much interest you will pay in total, and download the full month-by-month repayment schedule.",
+    howItWorks: [
+      "Enter the loan amount, the yearly interest rate and the tenure in years or months.",
+      "Read your monthly EMI, total interest and total payment instantly.",
+      "Check the year-by-year summary to see how much of each year goes to principal and interest.",
+      "Download the full month-by-month schedule as an Excel file.",
+    ],
+    formulaText:
+      "EMI = P × i × (1 + i)^n ÷ ((1 + i)^n − 1), where P is the loan amount, i is the monthly rate (yearly rate ÷ 12 ÷ 100) and n is the number of monthly instalments.",
+    workedExample:
+      "A loan of ₹25,00,000 at 8.75% for 20 years has a monthly EMI of about ₹22,093. Over 20 years you pay about ₹53.0 lakh in total, so roughly ₹28.0 lakh of it is interest.",
+    faqs: [
+      {
+        question: "How is the EMI calculated?",
+        answer:
+          "It uses the reducing-balance formula. Interest each month is charged on the outstanding balance, so early EMIs are mostly interest and later EMIs are mostly principal.",
+      },
+      {
+        question: "Does a lower tenure save money?",
+        answer:
+          "Yes. A shorter tenure raises the EMI but cuts the total interest a lot. Try changing the tenure to compare.",
+      },
+      {
+        question: "Does this include processing fees or insurance?",
+        answer:
+          "No. It covers only principal and interest. Processing fees, insurance and other charges come on top and vary by lender.",
+      },
+      {
+        question: "Is the interest rate fixed?",
+        answer:
+          "The calculator assumes one rate for the whole tenure. For floating-rate loans the EMI or tenure changes when the lender changes the rate.",
+      },
+      {
+        question: "Can I claim tax benefit on a loan?",
+        answer:
+          "Home-loan interest and principal may qualify for deductions under the old tax regime (Section 24(b) and 80C). Speak to a tax professional for your case.",
+      },
+    ],
+    relatedSlugs: [
+      "sip-fd-calculator",
+      "income-tax-calculator",
+      "hra-salary-calculator",
+    ],
+    ctaText: "Need help planning loans, tax deductions or business finances?",
+    ctaLabel: "Contact Farukh",
+    updatedAt: "2026-12-04",
+    status: "live",
+  },
+  {
+    title: "SIP & FD Calculator",
+    slug: "sip-fd-calculator",
+    shortDescription:
+      "Estimate SIP maturity with yearly step-up, and fixed deposit maturity with quarterly or monthly compounding.",
+    icon: "tax",
+    seo: {
+      title: "SIP & FD Calculator — Maturity Value | Farukh Khan",
+      description:
+        "Free SIP and FD calculator for India. See the expected value of a monthly SIP (with yearly step-up) and the maturity amount of a fixed deposit with quarterly compounding.",
+    },
+    heading: { lead: "SIP & FD", accent: "Calculator" },
+    lead: "Estimate what a monthly SIP could grow to, or what a fixed deposit will pay on maturity. Change the amount, rate and time to compare your options.",
+    howItWorks: [
+      "Pick SIP or FD at the top.",
+      "For SIP, enter the monthly amount, the expected yearly return, the time period and an optional yearly step-up.",
+      "For FD, enter the deposit, the rate, the tenure in months and how often interest compounds.",
+      "Read the invested amount, returns and maturity value. SIP also shows a year-by-year table.",
+    ],
+    formulaText:
+      "SIP value: each month, balance = (balance + instalment) × (1 + r ÷ 12). FD maturity = P × (1 + r ÷ n)^(n × t), where n is the number of compounding periods a year and t is the tenure in years.",
+    workedExample:
+      "A SIP of ₹10,000 a month for 10 years at 12% invests ₹12,00,000 and grows to about ₹23.2 lakh. A ₹5,00,000 FD at 7% for 3 years compounding quarterly matures at about ₹6,15,700.",
+    faqs: [
+      {
+        question: "Are SIP returns guaranteed?",
+        answer:
+          "No. Mutual fund returns depend on the market. The calculator shows an illustration at the rate you enter.",
+      },
+      {
+        question: "What is a SIP step-up?",
+        answer:
+          "A step-up raises your monthly SIP by a fixed percent every year, which usually grows the corpus much faster as your income grows.",
+      },
+      {
+        question: "How often do banks compound FD interest?",
+        answer:
+          "Most banks compound FD interest quarterly. Some offer monthly payout, which is not the same as compounding. Pick the option your bank uses.",
+      },
+      {
+        question: "Is FD interest taxable?",
+        answer:
+          "Yes. FD interest is added to your income and taxed at your slab rate, and banks may deduct TDS once interest crosses their annual limit.",
+      },
+      {
+        question: "Does this show inflation-adjusted value?",
+        answer:
+          "No. Values are in today’s rupees at the end of the period, not adjusted for inflation.",
+      },
+    ],
+    relatedSlugs: [
+      "emi-calculator",
+      "income-tax-calculator",
+      "capital-gains-calculator",
+    ],
+    ctaText: "Want help planning investments and your tax?",
+    ctaLabel: "Contact Farukh",
+    updatedAt: "2026-12-04",
+    status: "live",
+  },
+  {
+    title: "HRA & Salary (CTC) Calculator",
+    slug: "hra-salary-calculator",
+    shortDescription:
+      "Find your HRA tax exemption, and turn your CTC into monthly in-hand salary before income tax.",
+    icon: "tax",
+    seo: {
+      title: "HRA & Salary (CTC to In-hand) Calculator | Farukh Khan",
+      description:
+        "Free HRA exemption calculator and CTC to in-hand salary calculator for India. See the exempt and taxable HRA, and your monthly take-home with PF and professional tax.",
+    },
+    heading: { lead: "HRA & Salary", accent: "Calculator" },
+    lead: "Calculate how much of your HRA is exempt from tax, and see what your CTC works out to in monthly in-hand salary after PF and professional tax.",
+    howItWorks: [
+      "Choose HRA Exemption or CTC to In-hand Salary at the top.",
+      "For HRA, enter basic + DA, HRA received and rent paid per month, and choose metro or non-metro.",
+      "For CTC, enter your annual CTC, the basic and HRA percentages, how PF is calculated and professional tax.",
+      "Read the exempt HRA or the monthly take-home and the full breakdown.",
+    ],
+    formulaText:
+      "HRA exempt = least of (1) actual HRA received, (2) rent paid − 10% of basic + DA, (3) 50% of basic + DA in metro cities or 40% elsewhere. In-hand = CTC − employer PF − employee PF − professional tax (before income tax).",
+    workedExample:
+      "With basic + DA of ₹50,000, HRA of ₹20,000 and rent of ₹18,000 a month in a metro: limits are ₹2,40,000, ₹1,56,000 (rent less 10%) and ₹3,00,000, so ₹1,56,000 a year is exempt and ₹84,000 is taxable.",
+    faqs: [
+      {
+        question: "Is HRA exemption available in the new tax regime?",
+        answer: "No. HRA exemption is available only under the old tax regime.",
+      },
+      {
+        question: "Which cities count as metro for HRA?",
+        answer:
+          "The Income Tax rules list Delhi, Mumbai, Kolkata and Chennai at 50%. Check the latest rules for any change.",
+      },
+      {
+        question: "Do I need rent receipts?",
+        answer:
+          "Yes. Keep rent receipts and a rent agreement. If yearly rent is above ₹1,00,000, the landlord’s PAN is required.",
+      },
+      {
+        question: "Why is in-hand salary lower than CTC?",
+        answer:
+          "CTC includes the employer’s PF contribution and other benefits that are not paid out monthly, and your own PF, professional tax and income tax are deducted.",
+      },
+      {
+        question: "Does this include income tax?",
+        answer:
+          "No. It shows take-home before TDS. Use the Income Tax Calculator for the tax your employer will deduct.",
+      },
+    ],
+    relatedSlugs: ["income-tax-calculator", "emi-calculator", "tds-calculator"],
+    ctaText: "Need help with salary structuring or filing your return?",
+    ctaLabel: "Contact Farukh",
+    updatedAt: "2026-12-04",
+    status: "live",
+  },
+  {
+    title: "Capital Gains Tax Calculator",
+    slug: "capital-gains-calculator",
+    shortDescription:
+      "Tax on profit from selling shares, mutual funds, property or gold, with short and long-term rules.",
+    icon: "tax",
+    seo: {
+      title:
+        "Capital Gains Tax Calculator — Shares, Property & Gold | Farukh Khan",
+      description:
+        "Free capital gains tax calculator for India. Find short-term and long-term gains tax on shares, equity funds, property and gold, with the annual equity exemption and cess.",
+    },
+    heading: { lead: "Capital Gains", accent: "Tax Calculator" },
+    lead: "See how much tax you may owe when you sell shares, equity mutual funds, property, gold or other assets, and how long you must hold them for the lower long-term rate.",
+    howItWorks: [
+      "Choose what you sold: shares and equity funds, or property, gold and other assets.",
+      "Enter the purchase price, sale price, expenses and how many months you held it.",
+      "For short-term gains on other assets, enter your slab rate.",
+      "Read the gain, the tax, the 4% cess and the money left after tax.",
+    ],
+    formulaText:
+      "Gain = sale price − purchase price − expenses. Listed equity: short-term (12 months or less) 20%; long-term 12.5% on gains above ₹1,25,000 a year. Other assets: long-term (more than 24 months) 12.5% without indexation; short-term at slab rate. Plus 4% cess.",
+    workedExample:
+      "Shares bought for ₹5,00,000 and sold for ₹8,00,000 after 18 months give a gain of ₹3,00,000. After the ₹1,25,000 exemption, ₹1,75,000 is taxed at 12.5% = ₹21,875, plus 4% cess = ₹22,750.",
+    faqs: [
+      {
+        question: "When is a gain long-term?",
+        answer:
+          "Listed shares and equity funds: held for more than 12 months. Property, gold and most other assets: more than 24 months.",
+      },
+      {
+        question: "What is the ₹1,25,000 exemption?",
+        answer:
+          "Long-term gains on listed equity and equity funds up to ₹1,25,000 in a financial year are exempt. It applies to your total of such gains in the year, not per sale.",
+      },
+      {
+        question: "Does this include indexation?",
+        answer:
+          "No. Current rules tax long-term gains at 12.5% without indexation. Property bought before 23 July 2024 may have an option; check with a professional.",
+      },
+      {
+        question: "Can I save tax by reinvesting?",
+        answer:
+          "Sections like 54, 54EC and 54F can exempt gains if you reinvest in specified assets. This calculator does not apply them.",
+      },
+      {
+        question: "Are losses useful?",
+        answer:
+          "Yes. Capital losses can be set off against capital gains and carried forward for 8 years if you file your return on time.",
+      },
+    ],
+    relatedSlugs: [
+      "income-tax-calculator",
+      "sip-fd-calculator",
+      "depreciation-calculator",
+    ],
+    ctaText: "Need help with capital gains and your tax return?",
+    ctaLabel: "Contact Farukh",
+    updatedAt: "2026-12-04",
+    status: "live",
+    usesTaxConfig: true,
+  },
+  {
+    title: "TDS Rate Finder",
+    slug: "tds-rate-finder",
+    shortDescription:
+      "Search any payment and see the TDS section, rate, limit and deposit due date.",
+    icon: "tds",
+    seo: {
+      title: "TDS Rate Finder — Section, Rate & Limit | Farukh Khan",
+      description:
+        "Free TDS rate finder for India. Search rent, contractor, professional fees or commission to see the TDS section, rate for individuals, companies and no PAN, threshold and due date.",
+    },
+    heading: { lead: "TDS Rate", accent: "Finder" },
+    lead: "Not sure which TDS section applies? Type the kind of payment and see the section, the rate for different payees, the annual limit, when to deposit and which return to file.",
+    howItWorks: [
+      "Type the kind of payment, such as rent, contractor, commission or professional fees.",
+      "Open the matching section card.",
+      "Check the rate for an individual or HUF, a company or firm, and a payee without PAN.",
+      "Note the limit, the deposit date and the quarterly return form.",
+    ],
+    formulaText:
+      "TDS = payment amount × rate for the section. Deduction starts once the payment crosses the section’s limit (per payment or in a year). Without PAN the higher rate applies.",
+    workedExample:
+      "Professional fees of ₹60,000 in a year to a consultant fall under 194J at 10%. TDS is ₹6,000 and it is deposited by the 7th of the next month.",
+    faqs: [
+      {
+        question: "How do I know which section applies?",
+        answer:
+          "It depends on the nature of the payment. Search by the kind of payment and read the description on each card.",
+      },
+      {
+        question: "What if the payee has no PAN?",
+        answer:
+          "A higher rate (usually 20%) applies if the payee does not give a PAN.",
+      },
+      {
+        question: "Does the limit apply to each payment?",
+        answer:
+          "Some sections apply the limit to each payment and some to the total in a year. The card tells you which.",
+      },
+      {
+        question: "Where do I calculate the TDS amount?",
+        answer:
+          "Use the TDS Calculator, which also works out the net payable to the party.",
+      },
+      {
+        question: "Are these rates final?",
+        answer:
+          "They are kept in one place and marked until our CA verifies them. Always confirm with the latest notification before deducting.",
+      },
+    ],
+    relatedSlugs: [
+      "tds-calculator",
+      "compliance-calendar",
+      "gst-tds-interest-late-fee-calculator",
+    ],
+    ctaText: "Need help with TDS deduction, deposits and returns?",
+    ctaLabel: "Contact Farukh",
+    updatedAt: "2026-12-04",
     status: "live",
     usesTaxConfig: true,
   },
