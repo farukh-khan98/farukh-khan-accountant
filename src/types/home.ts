@@ -128,6 +128,7 @@ export interface ContactDetail {
 export interface ContactFormCopy {
   nameLabel: string;
   emailLabel: string;
+  phoneLabel: string;
   serviceLabel: string;
   servicePlaceholder: string;
   messageLabel: string;
@@ -136,10 +137,24 @@ export interface ContactFormCopy {
   successMessage: string;
   errorMessage: string;
   invalidMessage: string;
+  namePlaceholder: string;
+  emailPlaceholder: string;
+  phonePlaceholder: string;
+  messagePlaceholder: string;
   nameError: string;
   emailError: string;
+  phoneError: string;
   serviceError: string;
   messageError: string;
+}
+
+/** One card in the "We're here to help" row (Email, WhatsApp, Location, Phone). */
+export interface HelpCard {
+  image: Media;
+  label: string;
+  value: string;
+  /** Makes the whole card a link (mailto:, tel:, WhatsApp...) */
+  href?: string;
 }
 
 export interface ContactData {
@@ -149,6 +164,7 @@ export interface ContactData {
   details: ContactDetail[];
   serviceOptions: string[];
   form: ContactFormCopy;
+  help: { heading: AccentHeading; cards: HelpCard[] };
 }
 
 export interface NavLink {

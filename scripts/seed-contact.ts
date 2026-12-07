@@ -74,6 +74,20 @@ if (existing) {
   console.log(home?.contact ? "contactPage created from the homepage's contact content." : "contactPage created from the defaults.");
 }
 
+// 1b. new fields added later (phone, hint texts, "We're here to help" cards): filled in only where they are still missing
+if (existing) {
+  const fresh = contactData.contact;
+  const formKeys = ["phoneLabel", "namePlaceholder", "emailPlaceholder", "phonePlaceholder", "messagePlaceholder", "phoneError"] as const;
+  const set: Record<string, unknown> = {};
+  const have = (existing.contact ?? {}) as { form?: Record<string, unknown>; help?: unknown };
+  for (const k of formKeys) if (have.form?.[k] === undefined) set[`contact.form.${k}`] = fresh.form[k];
+  if (!have.help) set["contact.help"] = await transform(fresh.help);
+  if (Object.keys(set).length) {
+    await client.patch("contactPage").set(set).commit();
+    console.log("contactPage: added the new fields:", Object.keys(set).join(", "));
+  } else console.log("contactPage: new fields already present.");
+}
+
 // 2. links everywhere, and the old homepage section
 for (const id of ["homePage", "aboutPage", "expertisePage", "siteSettings"]) {
   const doc = await client.getDocument(id);

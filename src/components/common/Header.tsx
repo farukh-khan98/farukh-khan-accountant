@@ -43,7 +43,7 @@ export default function Header({ logo, logoLabel, nav, cvLabel, cvHref }: Header
         >
           <ul className="flex items-center gap-4 xl:gap-5">
             {nav.map((l) => {
-              const active = pathname === l.href || (l.href === "/tools" && pathname.startsWith("/tools/"));
+              const active = pathname === l.href || (l.href !== "/" && pathname.startsWith(`${l.href}/`));
               return (
                 <li key={l.href}>
                   <Link
@@ -96,7 +96,7 @@ export default function Header({ logo, logoLabel, nav, cvLabel, cvHref }: Header
         >
           <ul className="flex flex-col">
             {nav.map((l) => {
-              const active = pathname === l.href || (l.href === "/tools" && pathname.startsWith("/tools/"));
+              const active = pathname === l.href || (l.href !== "/" && pathname.startsWith(`${l.href}/`));
               return (
                 <li key={l.href}>
                   <Link

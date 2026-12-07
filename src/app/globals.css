@@ -51,6 +51,27 @@
 
 html {
   scroll-behavior: smooth;
+  /* themed scroll bar: brand-blue thumb on a pale blue track (Firefox) */
+  scrollbar-width: thin;
+  scrollbar-color: #1256ff #eaf1ff;
+}
+
+/* Chrome / Safari / Edge */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #eaf1ff;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #1256ff, #0088ff);
+  border-radius: 999px;
+  border: 2px solid #eaf1ff;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #0a45d6;
+  border: 2px solid #eaf1ff;
 }
 
 body {
@@ -406,6 +427,16 @@ body {
     transform: none;
   }
 }
+@keyframes fk-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(100% + 24px), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 @keyframes fk-note-in {
   from {
     opacity: 0;
@@ -475,4 +506,13 @@ body {
   .bg-canvas {
     background: #fff !important;
   }
+}
+
+/* Article body (Insights): numbered headings count up on their own, so editors never type "01." by hand. */
+.post-body {
+  counter-reset: post-section;
+}
+.post-body .post-num::before {
+  counter-increment: post-section;
+  content: counter(post-section, decimal-leading-zero) ". ";
 }

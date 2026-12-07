@@ -45,7 +45,8 @@ export const CONTACT_QUERY = defineQuery(`*[_id == "contactPage"][0]{
   seo,
   contact{
     heading, description, details, serviceOptions, form,
-    "bgImage": bgImage${MEDIA}
+    "bgImage": bgImage${MEDIA},
+    help{ heading, "cards": cards[]{ label, value, href, "image": image${MEDIA} } }
   }
 }`);
 
@@ -150,4 +151,41 @@ export const TAX_CONFIG_QUERY = defineQuery(`*[_id == "taxConfig"][0]{
 
 export const COMPLIANCE_DATES_QUERY = defineQuery(`*[_type == "complianceDate"] | order(dueDate asc){
   id, title, form, category, appliesTo, dueDate, period, extendedTo, notes, source
+}`);
+
+export const INSIGHTS_PAGE_QUERY = defineQuery(`*[_id == "insightsPage"][0]{
+  seo,
+  hero{ heading, description, cta, "texture": texture${MEDIA} },
+  list,
+  detail
+}`);
+
+/** Card fields shared by the list, related posts and the homepage. Reading time is about 200 words a minute. */
+const POST_SUMMARY = `{
+  title,
+  "slug": slug.current,
+  "category": coalesce(category->title, ""),
+  "categoryOrder": category->order,
+  excerpt,
+  "image": coverImage${MEDIA},
+  publishedAt,
+  "readTime": coalesce(readTimeMinutes, math::max([1, round(length(string::split(pt::text(body), " ")) / 200)]))
+}`;
+
+export const POSTS_QUERY = defineQuery(`*[_type == "post" && defined(slug.current) && defined(coverImage.asset)] | order(publishedAt desc)[0...200]${POST_SUMMARY}`);
+
+export const POST_BY_SLUG_QUERY = defineQuery(`*[_type == "post" && slug.current == $slug][0]{
+  ...${POST_SUMMARY},
+  updatedAt,
+  seo,
+  "relatedPosts": relatedPosts[]->${POST_SUMMARY},
+  body[]{
+    ...,
+    _type == "mediaImage" => {
+      "src": asset->url,
+      "alt": coalesce(alt, ""),
+      "width": asset->metadata.dimensions.width,
+      "height": asset->metadata.dimensions.height
+    }
+  }
 }`);

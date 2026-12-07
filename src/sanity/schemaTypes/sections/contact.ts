@@ -34,6 +34,7 @@ export const contactSection = defineType({
       fields: [
         ["nameLabel", "Full name label"],
         ["emailLabel", "Email label"],
+        ["phoneLabel", "Phone number label"],
         ["serviceLabel", "Service label"],
         ["servicePlaceholder", "Service placeholder"],
         ["messageLabel", "Message label"],
@@ -42,11 +43,42 @@ export const contactSection = defineType({
         ["successMessage", "Success message"],
         ["errorMessage", "Server error message"],
         ["invalidMessage", "Validation summary message"],
+        ["namePlaceholder", "Name box hint text"],
+        ["emailPlaceholder", "Email box hint text"],
+        ["phonePlaceholder", "Phone box hint text"],
+        ["messagePlaceholder", "Message box hint text"],
         ["nameError", "Name error"],
         ["emailError", "Email error"],
+        ["phoneError", "Phone error"],
         ["serviceError", "Service error"],
         ["messageError", "Message error"],
       ].map(([name, title]) => defineField({ name, title, type: "string" })),
+    }),
+    defineField({
+      name: "help",
+      title: "\"We're here to help\" cards",
+      type: "object",
+      fields: [
+        defineField({ name: "heading", type: "accentHeading" }),
+        defineField({
+          name: "cards",
+          type: "array",
+          of: [
+            defineField({
+              name: "card",
+              type: "object",
+              fields: [
+                defineField({ name: "image", title: "Illustration", type: "mediaImage" }),
+                defineField({ name: "label", type: "string", description: "Small grey title, e.g. Email." }),
+                defineField({ name: "value", type: "text", rows: 3, description: "The main text, e.g. the email address or a sentence." }),
+                defineField({ name: "href", title: "Link (optional)", type: "string", description: "Makes the whole card clickable: mailto:you@site.com, tel:+91..., or https://wa.me/91..." }),
+              ],
+              preview: { select: { title: "label", subtitle: "value", media: "image" } },
+            }),
+          ],
+          validation: (r) => r.max(4),
+        }),
+      ],
     }),
   ],
 });

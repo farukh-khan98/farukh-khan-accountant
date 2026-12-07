@@ -11,6 +11,9 @@ interface ServiceSelectProps {
   placeholder: string;
   invalid?: boolean;
   className?: string;
+  /** controlled by the form so it can be cleared after sending */
+  value: string;
+  onChange: (value: string) => void;
 }
 
 /**
@@ -21,11 +24,10 @@ interface ServiceSelectProps {
  * Keyboard: ↑/↓/Home/End to move, Enter/Space to select, Esc to close, type to jump.
  * Submits its value through a hidden input so it works with the form action.
  */
-export default function ServiceSelect({ id, name, options, placeholder, invalid, className }: ServiceSelectProps) {
+export default function ServiceSelect({ id, name, options, placeholder, invalid, className, value, onChange }: ServiceSelectProps) {
   const listId = useId();
   const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [value, setValue] = useState("");
   const [active, setActive] = useState(0);
 
   useEffect(() => {
@@ -42,7 +44,7 @@ export default function ServiceSelect({ id, name, options, placeholder, invalid,
     setOpen(true);
   };
   const choose = (i: number) => {
-    setValue(options[i]);
+    onChange(options[i]);
     setOpen(false);
   };
 

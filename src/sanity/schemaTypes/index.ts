@@ -5,6 +5,10 @@ import { expertisePage } from "./documents/expertisePage";
 import { complianceDate } from "./documents/complianceDate";
 import { contactSubmission } from "./documents/contactSubmission";
 import { homePage } from "./documents/homePage";
+import { insightsPage } from "./documents/insightsPage";
+import { newsletterSubscriber } from "./documents/newsletterSubscriber";
+import { postDocument } from "./documents/post";
+import { postCategory } from "./documents/postCategory";
 import { siteSettings } from "./documents/siteSettings";
 import { taxConfig } from "./documents/taxConfig";
 import { toolDocument } from "./documents/tool";
@@ -27,8 +31,12 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   aboutPage,
   expertisePage,
   contactPage,
+  insightsPage,
+  postDocument,
+  postCategory,
   siteSettings,
   contactSubmission,
+  newsletterSubscriber,
   toolsHub,
   toolDocument,
   taxConfig,

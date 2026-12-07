@@ -2,6 +2,7 @@ import { aboutData } from "@/data/about";
 import { contactData } from "@/data/contact";
 import { expertiseData } from "@/data/expertise";
 import { homeData } from "@/data/home";
+import { defaultPosts, insightsData } from "@/data/insights";
 import {
   defaultComplianceDates,
   defaultTaxConfig,
@@ -13,6 +14,7 @@ import type { AboutPageData } from "@/types/about";
 import type { ContactPageData } from "@/types/contact";
 import type { ExpertisePageData } from "@/types/expertise";
 import type { HomePageData, SiteSettings } from "@/types/home";
+import type { InsightsPageData, PostDetail, PostSummary } from "@/types/insights";
 import type { ComplianceDateEntry, TaxConfig, ToolDoc, ToolsHubData } from "@/types/tools";
 import { isSanityConfigured } from "../env";
 import { sanityFetch } from "./live";
@@ -22,6 +24,9 @@ import {
   CONTACT_QUERY,
   COMPLIANCE_DATES_QUERY,
   HOME_QUERY,
+  INSIGHTS_PAGE_QUERY,
+  POSTS_QUERY,
+  POST_BY_SLUG_QUERY,
   SITE_QUERY,
   TAX_CONFIG_QUERY,
   TOOLS_HUB_QUERY,
@@ -34,8 +39,16 @@ export async function getHomePage(): Promise<HomePageData> {
 
   if (!isSanityConfigured) return homeData;
   try {
-    const { data: doc } = await sanityFetch({ query: HOME_QUERY });
-    return mergeDefaults(homeData, doc);
+    const [{ data: doc }, posts] = await Promise.all([sanityFetch({ query: HOME_QUERY }), getPosts()]);
+    const merged = mergeDefaults(homeData, doc);
+    // The "Notes from the ledger" cards always show the newest articles.
+    if (posts.length) {
+      merged.blog = {
+        ...merged.blog,
+        posts: posts.slice(0, 3).map((p) => ({ tag: p.category, title: p.title, href: `/insights/${p.slug}`, image: p.image })),
+      };
+    }
+    return merged;
   } catch (error) {
     console.error("[sanity] homePage fetch failed, using defaults", error);
     return homeData;
@@ -172,5 +185,66 @@ export async function getComplianceDates(): Promise<ComplianceDateEntry[]> {
   } catch (error) {
     console.error("[sanity] complianceDates fetch failed, using defaults", error);
     return defaultComplianceDates;
+  }
+}
+
+const toSummary = (p: PostDetail): PostSummary => ({
+  title: p.title,
+  slug: p.slug,
+  category: p.category,
+  excerpt: p.excerpt,
+  image: p.image,
+  publishedAt: p.publishedAt,
+  readTime: p.readTime,
+});
+
+/** Insights-page wording: Sanity first, falling back field-by-field to `src/data/insights.ts`. */
+export async function getInsightsPage(): Promise<InsightsPageData> {
+  "use cache";
+
+  if (!isSanityConfigured) return insightsData;
+  try {
+    const { data: doc } = await sanityFetch({ query: INSIGHTS_PAGE_QUERY });
+    return mergeDefaults(insightsData, doc);
+  } catch (error) {
+    console.error("[sanity] insightsPage fetch failed, using defaults", error);
+    return insightsData;
+  }
+}
+
+/**
+ * All published articles, newest first. Until the first article is published in Sanity the starter articles from
+ * `src/data/insights.ts` are shown, so the pages are never empty.
+ */
+export async function getPosts(): Promise<PostSummary[]> {
+  "use cache";
+
+  const fallback = defaultPosts.map(toSummary);
+  if (!isSanityConfigured) return fallback;
+  try {
+    const { data } = await sanityFetch({ query: POSTS_QUERY });
+    const posts = (data ?? []) as PostSummary[];
+    return posts.length ? posts : fallback;
+  } catch (error) {
+    console.error("[sanity] posts fetch failed, using defaults", error);
+    return fallback;
+  }
+}
+
+/** One article by its web address, or null. */
+export async function getPost(slug: string): Promise<PostDetail | null> {
+  "use cache";
+
+  const fallback = defaultPosts.find((p) => p.slug === slug) ?? null;
+  if (!isSanityConfigured) return fallback;
+  try {
+    const { data } = await sanityFetch({ query: POST_BY_SLUG_QUERY, params: { slug } });
+    if (data) return data as PostDetail;
+    // Not in Sanity: show the starter article only while Sanity has no articles at all (so a deleted article stays gone).
+    const { data: all } = await sanityFetch({ query: POSTS_QUERY });
+    return ((all ?? []) as unknown[]).length ? null : fallback;
+  } catch (error) {
+    console.error(`[sanity] post (${slug}) fetch failed, using defaults`, error);
+    return fallback;
   }
 }

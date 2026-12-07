@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ContactSection from "@/components/contact/ContactSection";
+import HelpSection from "@/components/contact/HelpSection";
 import JsonLd from "@/components/common/JsonLd";
 import { absoluteUrl, siteUrl } from "@/lib/seo";
 import { getContactPage, getSiteSettings } from "@/sanity/lib/fetch";
@@ -64,6 +65,7 @@ export default async function ContactPage() {
     <>
       <JsonLd data={structuredData} />
       <ContactSection data={page.contact} />
+      <HelpSection data={page.contact.help} />
     </>
   );
 }

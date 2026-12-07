@@ -35,6 +35,7 @@ export const contactData: ContactPageData = {
     form: {
       nameLabel: "Full Name",
       emailLabel: "Email",
+      phoneLabel: "Phone Number",
       serviceLabel: "What Service Do You Need?",
       servicePlaceholder: "Select a Service",
       messageLabel: "Message",
@@ -43,10 +44,29 @@ export const contactData: ContactPageData = {
       successMessage: "Thanks! I'll reply within one working day.",
       errorMessage: "Something went wrong. Please try again.",
       invalidMessage: "Please fix the highlighted fields.",
+      namePlaceholder: "Your full name",
+      emailPlaceholder: "you@example.com",
+      phonePlaceholder: "+91 98765 43210",
+      messagePlaceholder: "Tell me a little about what you need help with.",
       nameError: "Please enter your name.",
       emailError: "Please enter a valid email.",
+      phoneError: "Please enter a valid phone number.",
       serviceError: "Please choose a service.",
       messageError: "Please write a short message.",
+    },
+    help: {
+      heading: { lead: "We’re Here", accent: "To Help!" },
+      cards: [
+        { image: decor("/images/contact/help-email.png", 170, 134), label: "Email", value: "hello@farukhkhan.com", href: "mailto:hello@farukhkhan.com" },
+        {
+          image: decor("/images/contact/help-whatsapp.png", 174, 130),
+          label: "WhatsApp",
+          value: "If you have any questions regarding our Product, Connect on WhatsApp Chat.",
+          href: "https://wa.me/919226067563",
+        },
+        { image: decor("/images/contact/help-location.png", 111, 128), label: "Location", value: "Hisar, Haryana" },
+        { image: decor("/images/contact/help-phone.png", 96, 96), label: "Phone Number", value: "+91 92260 67563", href: "tel:+919226067563" },
+      ],
     },
   },
 };

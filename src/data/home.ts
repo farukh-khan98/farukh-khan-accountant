@@ -167,25 +167,25 @@ export const homeData: HomePageData = {
   blog: {
     readMoreLabel: "Read More →",
     heading: { lead: "Notes From", accent: "The Ledger" },
-    description: "Short, practical articles on tax and bookkeeping. Coming soon.",
-    cta: { label: "Explore More", href: "#insights" },
+    description: "Short, practical articles on tax and bookkeeping.",
+    cta: { label: "Explore More", href: "/insights" },
     posts: [
       {
         tag: "GST",
         title: "GSTR-2B Vs Books: A 15-Minute Monthly ITC Check",
-        href: "#",
+        href: "/insights/gstr-2b-vs-books-15-minute-monthly-itc-check",
         image: { src: "/images/home/blog-1.png", alt: "ITC check checklist", width: 314, height: 289 },
       },
       {
         tag: "TDS",
         title: "TDS Due Dates Every Small Business Should Put In The Calendar",
-        href: "#",
+        href: "/insights",
         image: { src: "/images/home/blog-2.png", alt: "Calendar with TDS due date", width: 314, height: 289 },
       },
       {
         tag: "Bookkeeping",
         title: "Five Bookkeeping Habits That Make Year-End Painless",
-        href: "#",
+        href: "/insights",
         image: { src: "/images/home/blog-3.png", alt: "Bookkeeping checklist", width: 314, height: 289 },
       },
     ],
@@ -246,9 +246,8 @@ export const homeData: HomePageData = {
     nav: [
       { label: "About", href: "/about" },
       { label: "Expertise", href: "/expertise" },
-      { label: "Experience", href: "/#experience" },
       { label: "Free tools", href: "/tools" },
-      { label: "Insights", href: "/#insights" },
+      { label: "Insights", href: "/insights" },
       { label: "Contact Us", href: "/contact" },
     ],
     cvLabel: "Download CV",

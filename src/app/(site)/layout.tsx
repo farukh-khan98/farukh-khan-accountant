@@ -1,6 +1,7 @@
 import CtaBand from "@/components/common/CtaBand";
 import Footer from "@/components/common/Footer";
 import Header from "@/components/common/Header";
+import WhatsAppButton from "@/components/common/WhatsAppButton";
 import ScrollReveal from "@/components/common/ScrollReveal";
 import { getSiteSettings } from "@/sanity/lib/fetch";
 
@@ -13,6 +14,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <main>{children}</main>
       <ScrollReveal />
       <CtaBand data={site.ctaBand} />
+      <WhatsAppButton />
       <Footer copyright={site.copyright} wordmark={site.footerWordmark} />
     </>
   );
