@@ -63,15 +63,17 @@ const components: PortableTextComponents = {
       const t = value as { leftHeading?: string; rightHeading?: string; rows?: Array<{ _key?: string; left?: string; right?: string }> };
       if (!t.rows?.length) return null;
       return (
-        <div className="my-1.5 overflow-hidden rounded-2xl bg-[linear-gradient(180deg,#eaf0ff,#e3ebff)]">
-          <div className="grid grid-cols-2 gap-4 bg-[linear-gradient(90deg,#1256ff,#0088ff)] px-4 py-3.5 text-[16px] leading-6 font-bold text-white lg:gap-10 lg:px-[22px] lg:py-[18px] lg:text-[18px]">
-            <span>{t.leftHeading}</span>
-            <span>{t.rightHeading}</span>
+        // Figma: gradient header (Britti 20/30 bold), #E7EEFF body (Inter Tight 16/24), a blurred divider line between the two columns
+        <div className="my-1.5 overflow-hidden rounded-2xl bg-[#e7eeff]">
+          <div className="grid grid-cols-[calc(57.1%-16px)_1fr] bg-[linear-gradient(180deg,#1256ff_0%,#0088ff_100%)] px-4 py-[13px] text-[16px] leading-6 font-bold text-white lg:grid-cols-[calc(57.1%-22px)_1fr] lg:px-[22px] lg:text-[20px] lg:leading-[30px]">
+            <span className="font-heading">{t.leftHeading}</span>
+            <span className="font-heading">{t.rightHeading}</span>
           </div>
-          <div className="flex flex-col gap-5 px-4 py-6 lg:gap-[30px] lg:px-[22px] lg:py-[28px]">
+          <div className="relative flex flex-col gap-5 px-4 py-6 lg:gap-[30px] lg:px-[22px] lg:py-[27px]">
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-[47.7%] w-[44px] -translate-x-1/2 bg-[url(/images/insights/table-divider.png)] bg-[length:100%_100%] bg-no-repeat lg:w-[60px]" />
             {t.rows.map((r, i) => (
-              <div key={r._key ?? i} className="grid grid-cols-2 gap-4 text-[14px] leading-[22px] text-[#565b6b] lg:gap-10 lg:text-[16px]">
-                <span>{r.left}</span>
+              <div key={r._key ?? i} className="relative grid grid-cols-[calc(57.1%-16px)_1fr] text-[14px] leading-[22px] text-[#565b6b] lg:grid-cols-[calc(57.1%-22px)_1fr] lg:text-[16px] lg:leading-6">
+                <span className="max-w-[76%]">{r.left}</span>
                 <span>{r.right}</span>
               </div>
             ))}

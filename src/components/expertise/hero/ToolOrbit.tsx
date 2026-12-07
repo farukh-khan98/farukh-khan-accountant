@@ -8,10 +8,10 @@ const SLOTS = 24;
 function Logo({ logo, size }: { logo: ToolLogo; size: string }) {
   return (
     <span
-      className="relative grid place-items-center rounded-full border border-white bg-white shadow-[0_3px_6px_rgb(48_89_90/0.10),0_10px_10px_rgb(48_89_90/0.09),0_23px_14px_rgb(48_89_90/0.05)]"
+      className="relative grid place-items-center overflow-hidden rounded-full border border-white bg-white shadow-[0_3px_6px_rgb(48_89_90/0.10),0_10px_10px_rgb(48_89_90/0.09),0_23px_14px_rgb(48_89_90/0.05)]"
       style={{ width: size, height: size }}
     >
-      <CmsImage image={logo.image} sizes="120px" className="h-auto max-h-[68%] w-auto max-w-[68%] object-contain" />
+      <CmsImage image={logo.image} sizes="120px" className="size-full object-contain" />
     </span>
   );
 }

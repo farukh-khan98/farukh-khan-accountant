@@ -68,7 +68,7 @@ export const contactSection = defineType({
               name: "card",
               type: "object",
               fields: [
-                defineField({ name: "image", title: "Illustration", type: "mediaImage" }),
+                defineField({ name: "image", title: "Illustration", type: "mediaImage", description: "Upload at 2x size (shown at half its pixel width) so it stays sharp on retina screens." }),
                 defineField({ name: "label", type: "string", description: "Small grey title, e.g. Email." }),
                 defineField({ name: "value", type: "text", rows: 3, description: "The main text, e.g. the email address or a sentence." }),
                 defineField({ name: "href", title: "Link (optional)", type: "string", description: "Makes the whole card clickable: mailto:you@site.com, tel:+91..., or https://wa.me/91..." }),

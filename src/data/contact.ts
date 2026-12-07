@@ -57,15 +57,15 @@ export const contactData: ContactPageData = {
     help: {
       heading: { lead: "We’re Here", accent: "To Help!" },
       cards: [
-        { image: decor("/images/contact/help-email.png", 170, 134), label: "Email", value: "hello@farukhkhan.com", href: "mailto:hello@farukhkhan.com" },
+        { image: decor("/images/contact/help-email.png", 340, 268), label: "Email", value: "hello@farukhkhan.com", href: "mailto:hello@farukhkhan.com" },
         {
-          image: decor("/images/contact/help-whatsapp.png", 174, 130),
+          image: decor("/images/contact/help-whatsapp.png", 348, 260),
           label: "WhatsApp",
           value: "If you have any questions regarding our Product, Connect on WhatsApp Chat.",
           href: "https://wa.me/919226067563",
         },
-        { image: decor("/images/contact/help-location.png", 111, 128), label: "Location", value: "Hisar, Haryana" },
-        { image: decor("/images/contact/help-phone.png", 96, 96), label: "Phone Number", value: "+91 92260 67563", href: "tel:+919226067563" },
+        { image: decor("/images/contact/help-location.png", 222, 256), label: "Location", value: "Hisar, Haryana" },
+        { image: decor("/images/contact/help-phone.png", 192, 192), label: "Phone Number", value: "+91 92260 67563", href: "tel:+919226067563" },
       ],
     },
   },
