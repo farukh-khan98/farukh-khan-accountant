@@ -6,7 +6,7 @@ import type { BlogData } from "@/types/home";
 import BlogCard from "./BlogCard";
 import { reveal } from "@/components/common/helper";
 
-/** Figma: 1440x680 — centered heading, 3 cards (350x436, 24 gap) with side arrows, Explore More. */
+/** Figma: 1440x680 — centered heading, 3 cards in view (350x436, 24 gap) with side arrows to slide to more, Explore More. */
 export default function BlogSection({ data }: { data: BlogData }) {
   return (
     <section id="insights" className="defer-render relative mt-[var(--section-gap)] -mb-16 scroll-mt-24 pb-16">
@@ -20,7 +20,7 @@ export default function BlogSection({ data }: { data: BlogData }) {
           <ScrollSlider
             highlight="center"
             arrows="sides"
-            trackClassName="-mx-[var(--page-x)] scroll-pl-[var(--page-x)] gap-6 px-[var(--page-x)] pt-1 pb-10 xl:mx-0 xl:scroll-pl-0 xl:justify-center xl:px-0 xl:pb-14"
+            trackClassName="-mx-[var(--page-x)] scroll-pl-[var(--page-x)] gap-6 px-[var(--page-x)] pt-1 pb-10 xl:mx-0 xl:scroll-pl-0 xl:[justify-content:safe_center] xl:px-0 xl:pb-14"
           >
             {data.posts.map((p) => (
               <BlogCard key={p.title} post={p} readMoreLabel={data.readMoreLabel} />

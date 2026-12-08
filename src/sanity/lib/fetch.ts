@@ -41,11 +41,11 @@ export async function getHomePage(): Promise<HomePageData> {
   try {
     const [{ data: doc }, posts] = await Promise.all([sanityFetch({ query: HOME_QUERY }), getPosts()]);
     const merged = mergeDefaults(homeData, doc);
-    // The "Notes from the ledger" cards always show the newest articles.
+    // The "Notes from the ledger" slider always shows the newest articles: three at a time, the rest behind the arrows.
     if (posts.length) {
       merged.blog = {
         ...merged.blog,
-        posts: posts.slice(0, 3).map((p) => ({ tag: p.category, title: p.title, href: `/insights/${p.slug}`, image: p.image })),
+        posts: posts.slice(0, 9).map((p) => ({ tag: p.category, title: p.title, href: `/insights/${p.slug}`, image: p.image })),
       };
     }
     return merged;
