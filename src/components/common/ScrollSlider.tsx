@@ -5,7 +5,8 @@ import { BlogArrowLeftIcon, BlogArrowRightIcon, SliderArrowLeftIcon, SliderArrow
 import { cn } from "./helper";
 
 interface ScrollSliderProps {
-  /** Cards. The highlighted one's wrapper gets `data-active="true"`; style it with `group-data-[active=true]:`. */
+  /** Cards. The highlighted one's wrapper gets `data-active="true"`; style it with `group-data-[active=true]:`.
+   *  Cards to its left get `data-before="true"`. */
   children: ReactNode[];
   /** Which visible card is highlighted: the first, or the middle one. */
   highlight?: "first" | "center";
@@ -26,6 +27,7 @@ export default function ScrollSlider({
   const track = useRef<HTMLDivElement>(null);
   const pending = useRef<number | null>(null);
   const pendingTimer = useRef<number | undefined>(undefined);
+  const lastLeft = useRef(0);
   const [active, setActive] = useState(highlight === "center" ? 1 : 0);
   const [edge, setEdge] = useState({ start: true, end: false, scrollable: true });
 
@@ -37,8 +39,14 @@ export default function ScrollSlider({
     const pad = parseFloat(getComputedStyle(el).paddingLeft) || 0;
     const left = el.scrollLeft;
     const viewW = el.clientWidth - pad * 2;
-    const first = cards.findIndex((c) => c.offsetLeft - pad >= left - 8);
-    const firstIdx = first === -1 ? cards.length - 1 : first;
+    // Going back, the card sliding into view takes over at once rather than after it has arrived, so a card that was
+    // hidden as "passed" shows again without a wait.
+    const back = highlight === "first" && left < lastLeft.current;
+    lastLeft.current = left;
+    const first = back
+      ? cards.findLastIndex((c) => c.offsetLeft - pad <= left + 8)
+      : cards.findIndex((c) => c.offsetLeft - pad >= left - 8);
+    const firstIdx = first === -1 ? (back ? 0 : cards.length - 1) : first;
     const cw = cards[0].offsetWidth + (parseFloat(getComputedStyle(el).columnGap) || 0);
     const visible = Math.max(1, Math.floor((viewW + 8) / cw));
     const idx = highlight === "center" ? Math.min(cards.length - 1, firstIdx + Math.floor(visible / 2)) : firstIdx;
@@ -46,11 +54,34 @@ export default function ScrollSlider({
     setEdge({ start: left <= 4, end: left + el.clientWidth >= el.scrollWidth - 4, scrollable: el.scrollWidth > el.clientWidth + 4 });
   }, [highlight]);
 
+  /**
+   * With the first card highlighted, adds just enough room after the last card for the final step to stop with a card
+   * exactly in the first spot, instead of leaving one half cut off at the left.
+   */
+  const alignEnd = useCallback(() => {
+    const el = track.current;
+    if (!el || highlight !== "first") return;
+    const cards = Array.from(el.children) as HTMLElement[];
+    const last = cards.at(-1);
+    if (!last) return;
+    const pad = parseFloat(getComputedStyle(el).paddingLeft) || 0;
+    const max = el.scrollWidth - (parseFloat(last.style.marginRight) || 0) - el.clientWidth;
+    const stop = max > 0 ? cards.map((c) => c.offsetLeft - pad).find((x) => x >= max - 1) : undefined;
+    const room = stop === undefined ? "" : `${Math.max(0, stop - max)}px`;
+    if (last.style.marginRight !== room) last.style.marginRight = room;
+  }, [highlight]);
+
   useEffect(() => {
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, [update]);
+    const el = track.current;
+    if (!el) return;
+    // also runs when the track first gets a size (its section may not be laid out until scrolled near)
+    const observer = new ResizeObserver(() => {
+      alignEnd();
+      update();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [alignEnd, update]);
 
   /** Moves exactly one card: finds the first (partially) visible card and scrolls to its neighbour. */
   const scrollBy = (dir: 1 | -1) => {
@@ -115,7 +146,7 @@ export default function ScrollSlider({
         )}
       >
         {children.map((child, i) => (
-          <div key={i} data-active={i === active} className="group flex shrink-0 snap-start">
+          <div key={i} data-active={i === active} data-before={i < active} className="group flex shrink-0 snap-start">
             {child}
           </div>
         ))}
