@@ -144,6 +144,8 @@ export default function ScrollReveal() {
     for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"))) {
       const { top, bottom } = el.getBoundingClientRect();
       if (top <= window.innerHeight * 0.92 || bottom <= 0) continue; // already on screen (or above): leave it alone
+      // cards waiting off to the side in a sliding row stay visible, so they never pop in mid-slide
+      if (el.parentElement?.hasAttribute("data-slider") && window.matchMedia("(max-width: 768px)").matches) continue;
       const anims = prepare(el);
       all.push(...anims);
       const target = el.dataset.reveal === "image" && el.parentElement ? el.parentElement : el;

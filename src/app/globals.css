@@ -276,6 +276,27 @@ body {
   transform: rotate(var(--r, 0deg));
 }
 
+/* Process steps up to 768px: a row that only the animation moves (overflow hidden, so no swiping). With reduced motion
+   nothing moves, so the cards stay stacked and all of them can be read. The end spacer lets the last card reach the
+   first card's spot; the padding leaves room for the highlighted card's ring and shadow. */
+@media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .step-slider {
+    --step-w: min(84%, 340px);
+    display: flex;
+    gap: 12px;
+    overflow: hidden;
+    margin-inline: calc(var(--page-x) * -1);
+    padding: 20px var(--page-x) 32px;
+  }
+  .step-slider > li {
+    flex: 0 0 var(--step-w);
+  }
+  .step-slider::after {
+    content: "";
+    flex: 0 0 calc(100% - var(--step-w) - 12px);
+  }
+}
+
 .step-card::before {
   content: "";
   position: absolute;
@@ -425,6 +446,17 @@ body {
   to {
     opacity: 1;
     transform: none;
+  }
+}
+/* Free tools hero: the chart is drawn in from the left */
+@keyframes fk-chart-in {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
   }
 }
 @keyframes fk-toast-in {

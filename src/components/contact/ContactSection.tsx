@@ -51,7 +51,7 @@ export default function ContactSection({ data }: { data: ContactData }) {
               ))}
             </ul>
           </div>
-          <div {...reveal("right", 100)}>
+          <div id="contact-form" {...reveal("right", 100)} className="scroll-mt-24 lg:scroll-mt-[161px]">
             <ContactForm serviceOptions={data.serviceOptions} copy={data.form} />
           </div>
         </div>

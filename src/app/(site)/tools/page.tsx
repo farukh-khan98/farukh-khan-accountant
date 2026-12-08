@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import JsonLd from "@/components/common/JsonLd";
 import ToolsHub from "@/components/tools/hub/ToolsHub";
+import ToolsHero from "@/components/tools/hub/ToolsHero";
 import ToolCta from "@/components/tools/shell/ToolCta";
 import ToolDisclaimer from "@/components/tools/shell/ToolDisclaimer";
 import ToolFaq from "@/components/tools/shell/ToolFaq";
-import ToolHero from "@/components/tools/shell/ToolHero";
 import { absoluteUrl, siteUrl } from "@/lib/seo";
 import { getSiteSettings, getToolsHub, getToolsList } from "@/sanity/lib/fetch";
 
@@ -74,14 +74,9 @@ export default async function ToolsHubPage() {
   return (
     <>
       <JsonLd data={structuredData} />
-      <ToolHero
-        heading={hub.heading}
-        lead={hub.intro}
-        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Free Tools" }]}
-        chips={hub.trustChips}
-      />
+      <ToolsHero heading={hub.heading} lead={hub.intro} chips={hub.trustChips} />
 
-      <section className="relative bg-canvas pb-16">
+      <section className="relative bg-white pt-10 pb-16 lg:pt-[58px]">
         <div className="container-x">
           <ToolsHub groups={hub.groups} tools={tools} />
         </div>

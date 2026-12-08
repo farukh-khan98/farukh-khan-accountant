@@ -17,6 +17,8 @@ export interface CtaBandData {
 
 /** Full-width blue call-to-action band (Figma: "Let's Build Financial Clarity Together."). Shared across pages. */
 export default function CtaBand({ data }: { data: CtaBandData }) {
+  // "Book a Call" pointing at the contact page lands on its form (and scrolls up to it when already there)
+  const primaryHref = data.primary.href === "/contact" ? "/contact#contact-form" : data.primary.href;
   return (
     <section className="print-hide relative overflow-hidden bg-[linear-gradient(180deg,#1256ff_0%,#0088ff_100%)] py-14 text-center text-white lg:py-[56px]">
       <CmsImage image={data.ringLeft} parallax={0.12} className="pointer-events-none absolute -left-20 top-1/2 hidden -translate-y-1/2 sm:block lg:-left-[105px]" />
@@ -29,7 +31,7 @@ export default function CtaBand({ data }: { data: CtaBandData }) {
           </p>
         </div>
         <div {...reveal("up", 150)} className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-          <Button href={data.primary.href} variant="white" size="md">
+          <Button href={primaryHref} variant="white" size="md">
             {data.primary.label}
           </Button>
           <Button href={data.secondary.href} variant="outline" size="md" icon={<CmsImage image={{ ...data.secondaryIcon, alt: "" }} className="h-[27px] w-[26px] object-contain" />}>

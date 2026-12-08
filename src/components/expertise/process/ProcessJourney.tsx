@@ -23,7 +23,7 @@ const REACH = [0.366, 0.624, 0.8999];
 const END = REACH[2];
 /** Share of the timeline spent drawing; the rest is a short hold on the finished picture. */
 const DRAW = 0.93;
-const DURATION = 8500;
+const DURATION = 5000;
 const SAMPLES = 160;
 
 interface ProcessJourneyProps {
@@ -36,10 +36,11 @@ interface ProcessJourneyProps {
 
 /**
  * The process art. A solid white line fills the dotted wave from left to right while an icon rides its tip; every time
- * the line reaches a stop dot the icon becomes the next step's icon (paper, then 2, 3 and 4) and the dot lights up.
- * It is driven by scrolling: the line draws as you scroll the art up the screen and un-draws if you scroll back (Web
- * Animations API, so no markup is changed and server rendering stays safe). Without JS or with reduced motion you
- * simply see the finished picture.
+ * the line reaches a stop dot the icon becomes the next step's icon (paper, then 2, 3 and 4), the dot lights up and the
+ * highlight moves to the next step card (card 1 from the start).
+ * It plays once all the step cards are on screen, and is rewound after the section leaves the screen so it plays again
+ * next time. Up to 768px the cards are a row that slides itself to the highlighted one (Web Animations API, so no markup is changed and server rendering stays safe). Without JS or with reduced
+ * motion you simply see the finished picture.
  */
 export default function ProcessJourney({
   paper,
@@ -57,7 +58,7 @@ export default function ProcessJourney({
   useEffect(() => {
     const box = frame.current;
     const art = svg.current;
-    /** Phones show the art larger than the screen; slide it so the traveller (x in art units) stays in view. */
+    /** Small screens show the art larger than the screen; slide it so the traveller (x in art units) stays in view. */
     const pan = (x: number) => {
       if (!box || !art) return;
       const w = art.getBoundingClientRect().width;
@@ -172,41 +173,121 @@ export default function ProcessJourney({
       ]);
     });
 
-    // The animation is scrubbed by scrolling: the line draws as the art travels up the screen, and un-draws if you scroll back.
-    // (A little easing keeps it smooth when the wheel jumps.)
-    let target = 0;
-    let current = 0;
-    let raf = 0;
-    const clamp = (n: number) => Math.min(1, Math.max(0, n));
-    const measure = () => {
-      const top = root.getBoundingClientRect().top;
-      const vh = window.innerHeight;
-      const start = vh * 0.9; // art just coming into view
-      const end = vh * 0.3; // art high on the screen: finished
-      target = clamp((start - top) / (start - end));
+    // 5. the step cards: the highlight (colour and ring, no movement) moves on each time the line reaches a dot.
+    const section = root.closest("section");
+    const list = section?.querySelector("ol");
+    const cards = Array.from(list?.querySelectorAll(".step-card") ?? []);
+    const rest = {
+      backgroundColor: "#ffffff",
+      boxShadow: "0 0 0 0px rgb(77 139 255 / 0), 0 17px 23px 0px rgb(8 46 142 / 0.16)",
     };
-    const tick = () => {
-      current += (target - current) * 0.16;
-      if (Math.abs(target - current) < 0.0008) current = target;
+    const lit = {
+      backgroundColor: "#e7eeff",
+      boxShadow: "0 0 0 4px rgb(77 139 255 / 1), 0 26px 44px 0px rgb(0 10 50 / 0.45)",
+    };
+    const FADE = 0.03;
+    cards.slice(0, at.length + 1).forEach((card, k) => {
+      const from = k > 0 ? at[k - 1] : 0;
+      const to = k < at.length ? at[k] : null;
+      make(card, [
+        ...(k === 0
+          ? [{ offset: 0, ...lit }]
+          : [
+              { offset: 0, ...rest },
+              { offset: from, ...rest },
+              { offset: from + FADE, ...lit },
+            ]),
+        ...(to === null
+          ? [{ offset: 1, ...lit }]
+          : [
+              { offset: to, ...lit },
+              { offset: to + FADE, ...rest },
+              { offset: 1, ...rest },
+            ]),
+      ]);
+    });
+
+    // Playback: starts when every card is on screen, runs on its own, rewinds once the whole section part is gone.
+    let started = 0; // timestamp of the first frame; 0 = waiting
+    let playing = false;
+    let raf = 0;
+    // Sliding row (up to 768px): the highlighted card slides into the first card's spot and the one before it moves off
+    // to the left. The position is worked out from the same clock as the line, on every frame, so they cannot drift.
+    let progress = 0;
+    const SLIDE = 0.07; // share of the timeline one slide takes
+    const follow = (current: number) => {
+      if (!list || list.scrollWidth <= list.clientWidth + 1) return;
+      const lefts = (cards as HTMLElement[]).map((c) => c.offsetLeft - (cards[0] as HTMLElement).offsetLeft);
+      let left = 0;
+      at.forEach((t, k) => {
+        if (lefts[k + 1] === undefined) return;
+        const p = Math.min(1, Math.max(0, (current - t) / SLIDE));
+        left += (lefts[k + 1] - lefts[k]) * p * p * (3 - 2 * p); // eased in and out
+      });
+      list.scrollLeft = left;
+    };
+    const show = (current: number) => {
+      progress = current;
+      follow(current);
       const f = Math.min(1, current / DRAW) * stops;
       const i = Math.min(stops - 1, Math.floor(f));
       pan(pts[i][0] + (pts[i + 1][0] - pts[i][0]) * (f - i));
       anims.forEach((a) => {
         a.currentTime = current * DURATION;
       });
-      raf = current === target ? 0 : requestAnimationFrame(tick);
     };
-    const onScroll = () => {
-      measure();
-      if (!raf) raf = requestAnimationFrame(tick);
+    const tick = (now: number) => {
+      started ||= now;
+      const current = Math.min(1, (now - started) / DURATION);
+      show(current);
+      raf = current < 1 ? requestAnimationFrame(tick) : 0;
     };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
+    const check = () => {
+      const vh = window.innerHeight;
+      const artBox = root.getBoundingClientRect();
+      // in the sliding row only the first card has to be seen (the row also has spare padding around it)
+      const slider = list && list.scrollWidth > list.clientWidth + 1;
+      const cardsBox = ((slider ? cards[0] : list) ?? root).getBoundingClientRect();
+      if (!artBox.height || !cardsBox.height) return; // page is hidden
+      if (playing) {
+        if (artBox.top > vh || cardsBox.bottom < 0) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+          started = 0;
+          playing = false;
+          show(0);
+        }
+        return;
+      }
+      const seen = Math.min(cardsBox.bottom, vh) - Math.max(cardsBox.top, 0);
+      let ready: boolean;
+      if (slider && cardsBox.bottom - artBox.top <= vh) {
+        // the line and the card fit together: wait until both are really on screen
+        ready = artBox.top >= -artBox.height * 0.1 && seen >= cardsBox.height * 0.9;
+      } else if (!slider && cardsBox.height <= vh) {
+        ready = seen >= cardsBox.height * 0.95 && artBox.top >= -artBox.height * 0.35;
+      } else {
+        // a very short screen (phone held sideways): start when the line is near the top
+        ready = artBox.top <= vh * 0.2 && artBox.bottom > 0;
+      }
+      if (ready) {
+        playing = true;
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    show(0);
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    // after a resize or rotation the row is put back on the highlighted card
+    const onResize = () => {
+      follow(progress);
+      check();
+    };
+    window.addEventListener("resize", onResize, { passive: true });
 
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", onResize);
       if (raf) cancelAnimationFrame(raf);
       anims.forEach((a) => a.cancel());
     };
@@ -216,11 +297,11 @@ export default function ProcessJourney({
   const endPt = DOTS[2];
 
   return (
-    <div ref={frame} className="max-md:overflow-hidden max-md:pt-7">
+    <div ref={frame} className="max-[769px]:overflow-hidden max-[769px]:pt-7">
       <svg
         ref={svg}
         viewBox="0 0 1440 290"
-        className="block h-auto w-full overflow-visible max-md:w-[260%] max-md:max-w-none"
+        className="block h-auto w-full overflow-visible max-[769px]:w-[975px] max-[769px]:max-w-none"
         fill="none"
         aria-hidden
       >
