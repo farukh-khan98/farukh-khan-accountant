@@ -1,4 +1,5 @@
 import { SparkleIcon } from "@/components/common/Icons";
+import { after } from "@/components/common/helper";
 import type { HeroData } from "@/types/home";
 
 const glass = "glass-card";
@@ -15,7 +16,8 @@ export default function HeroGlassCards({ survey, chat }: Pick<HeroData, "survey"
     <div className="grid gap-4 max-md:order-3 max-md:mx-auto max-md:w-full max-md:max-w-[587px] md:block md:[container-type:inline-size]">
       {/* Survey — Figma 314x170 @ (-40, 360) of the 587x649 card */}
       <div
-        className={`${glass} ${floatA} rounded-[18px] p-3 md:absolute md:left-[-6.8%] md:top-[55.5%] md:w-[53.5%] md:rounded-[3.05cqw] md:p-[1.86cqw]`}
+        style={after(800)}
+        className={`intro intro-pop ${glass} ${floatA} rounded-[18px] p-3 md:absolute md:left-[-6.8%] md:top-[55.5%] md:w-[53.5%] md:rounded-[3.05cqw] md:p-[1.86cqw]`}
       >
         <p className="text-center text-[15.45px] leading-[23px] text-white md:text-[2.63cqw] md:leading-[3.95cqw]">{survey.title}</p>
         <ul className="mt-3 flex flex-col gap-1.5 rounded-[11px] bg-[#f4f4f4]/80 p-2.5 md:mt-[1.86cqw] md:gap-[0.93cqw] md:rounded-[1.86cqw] md:p-[1.55cqw]">
@@ -37,7 +39,8 @@ export default function HeroGlassCards({ survey, chat }: Pick<HeroData, "survey"
 
       {/* Chat — Figma 316x153 @ (312, 493) */}
       <div
-        className={`${glass} ${floatB} rounded-[18px] p-2.5 md:absolute md:left-[53.1%] md:top-[76%] md:w-[53.8%] md:rounded-[2.9cqw] md:p-[1.55cqw]`}
+        style={after(1000)}
+        className={`intro intro-pop ${glass} ${floatB} rounded-[18px] p-2.5 md:absolute md:left-[53.1%] md:top-[76%] md:w-[53.8%] md:rounded-[2.9cqw] md:p-[1.55cqw]`}
       >
         <p className="flex items-center gap-2 text-[15px] leading-6 text-white md:gap-[1.55cqw] md:text-[2.63cqw] md:leading-[3.95cqw]">
           <SparkleIcon className="h-5 w-auto md:h-[4cqw]" />

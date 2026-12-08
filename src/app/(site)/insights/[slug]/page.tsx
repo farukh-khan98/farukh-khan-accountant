@@ -5,7 +5,7 @@ import { FigmaCalendarIcon, FigmaClockIcon } from "@/components/insights/Insight
 import JsonLd from "@/components/common/JsonLd";
 import MediaImage from "@/components/common/MediaImage";
 import SectionHeading from "@/components/common/SectionHeading";
-import { reveal } from "@/components/common/helper";
+import { after, reveal } from "@/components/common/helper";
 import ArticleBody from "@/components/insights/ArticleBody";
 import ArticleSidebar, { MobileToc, ShareButtons, ShareIconButton } from "@/components/insights/ArticleSidebar";
 import NewsletterBox from "@/components/insights/NewsletterBox";
@@ -112,8 +112,8 @@ async function Article({ params }: { params: PageProps<"/insights/[slug]">["para
         <div className="mx-auto grid max-w-[1138px] gap-8 lg:grid-cols-[minmax(0,744px)_minmax(0,364px)] lg:justify-between lg:gap-x-8">
           <div className="min-w-0">
             <header>
-              <h1 className="font-heading text-[32px] leading-[40px] font-semibold text-ink-black lg:text-[54px] lg:leading-[68px]">{post.title}</h1>
-              <div className="mt-5 flex items-center gap-5 text-[18px] leading-[27px] text-ink-black lg:mt-6">
+              <h1 className="intro font-heading text-[32px] leading-[40px] font-semibold text-ink-black lg:text-[54px] lg:leading-[68px]">{post.title}</h1>
+              <div style={after(200)} className="intro mt-5 flex items-center gap-5 text-[18px] leading-[27px] text-ink-black lg:mt-6">
                 <span className="flex items-center gap-2.5">
                   <FigmaCalendarIcon />
                   <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
@@ -129,7 +129,7 @@ async function Article({ params }: { params: PageProps<"/insights/[slug]">["para
             </header>
 
             {post.image?.src ? (
-              <div {...reveal("image")} className="relative mt-5 lg:mt-6">
+              <div {...reveal("image")} className="intro-rise relative mt-5 lg:mt-6">
                 <MediaImage image={post.image} aspect="744 / 488" priority sizes="(min-width: 1024px) 744px, 92vw" className="rounded-2xl" />
                 <span className="absolute top-3.5 left-3.5 rounded-full bg-white px-5 py-px text-[18px] leading-[27px] font-medium text-[#111]/80 shadow-sm lg:top-5 lg:left-5">{post.category}</span>
               </div>

@@ -32,14 +32,14 @@ export default function Header({ logo, logoLabel, nav, cvLabel, cvHref }: Header
   return (
     <header className="absolute inset-x-0 top-0 z-50 pt-5 lg:pt-6">
       <div className="container-x flex items-center justify-between">
-        <Link href="/" prefetch={false} aria-label={logoLabel} onClick={() => setOpen(false)} className="shrink-0 lg:-mt-1">
+        <Link href="/" prefetch={false} aria-label={logoLabel} onClick={() => setOpen(false)} className="intro intro-down shrink-0 lg:-mt-1">
           <CmsImage image={logo} priority className="h-9 w-auto lg:h-[41px]" />
         </Link>
 
         {/* Desktop nav pill: 660x67, bg #010101, pad 8/8/8/24 */}
         <nav
           aria-label="Primary"
-          className="hidden items-center gap-5 rounded-full bg-ink-black py-2 pr-2 pl-6 lg:flex xl:gap-[30px]"
+          className="intro intro-down hidden items-center gap-5 rounded-full bg-ink-black py-2 pr-2 pl-6 lg:flex xl:gap-[30px]"
         >
           <ul className="flex items-center gap-4 xl:gap-5">
             {nav.map((l) => {
@@ -68,7 +68,7 @@ export default function Header({ logo, logoLabel, nav, cvLabel, cvHref }: Header
 
         <button
           type="button"
-          className="grid size-11 place-items-center rounded-full bg-ink-black text-white lg:hidden"
+          className="intro intro-down grid size-11 place-items-center rounded-full bg-ink-black text-white lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? "Close menu" : "Open menu"}

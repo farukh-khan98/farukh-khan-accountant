@@ -7,6 +7,12 @@ import type { ContactPageData } from "@/types/contact";
 const decor = (src: string, width: number, height: number) => ({ src, alt: "", width, height });
 
 export const contactData: ContactPageData = {
+  thankYou: {
+    heading: { lead: "Thanks for", accent: "Submitting" },
+    description:
+      "Your inquiry has been submitted. We’ll review the details and contact you at the email address you provided to discuss the next steps.",
+    buttonLabel: "Back To Homepage",
+  },
   seo: {
     title: "Contact Farukh Khan | Accountant in Hisar, Haryana",
     description:

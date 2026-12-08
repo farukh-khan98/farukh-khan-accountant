@@ -21,6 +21,17 @@ export const contactPage = defineType({
       ],
     }),
     defineField({ name: "contact", title: "Contact content", type: "contactSection", group: "content" }),
+    defineField({
+      name: "thankYou",
+      title: "Thank you page (after the form is sent)",
+      type: "object",
+      group: "content",
+      fields: [
+        defineField({ name: "heading", type: "accentHeading" }),
+        defineField({ name: "description", type: "text", rows: 3 }),
+        defineField({ name: "buttonLabel", title: "Back to homepage button text", type: "string" }),
+      ],
+    }),
   ],
   preview: { prepare: () => ({ title: "Contact page" }) },
 });

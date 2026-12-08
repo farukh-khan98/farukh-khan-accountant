@@ -28,15 +28,17 @@ export default function ServicesSection({ data }: { data: ServicesData }) {
             </div>
           </div>
 
-          <ScrollSlider
-            highlight="first"
-            className="min-w-0 lg:-mr-[var(--page-x)]"
-            trackClassName="-mt-4 -ml-8 gap-6 scroll-pl-8 pt-4 pb-14 pl-8 -mr-[var(--page-x)] pr-[var(--page-x)]"
-          >
-            {data.items.map((item) => (
-              <ServiceCard key={item.title} item={item} />
-            ))}
-          </ScrollSlider>
+          <div {...reveal("right", 150)} className="min-w-0">
+            <ScrollSlider
+              highlight="first"
+              className="min-w-0 lg:-mr-[var(--page-x)]"
+              trackClassName="-mt-4 -ml-8 gap-6 scroll-pl-8 pt-4 pb-14 pl-8 -mr-[var(--page-x)] pr-[var(--page-x)]"
+            >
+              {data.items.map((item) => (
+                <ServiceCard key={item.title} item={item} />
+              ))}
+            </ScrollSlider>
+          </div>
         </div>
       </Container>
     </section>

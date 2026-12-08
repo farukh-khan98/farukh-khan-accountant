@@ -1,6 +1,7 @@
 import Button from "@/components/common/Button";
 import CmsImage from "@/components/common/CmsImage";
 import SectionHeading from "@/components/common/SectionHeading";
+import { after } from "@/components/common/helper";
 import type { ExpertiseHeroData } from "@/types/expertise";
 import ToolOrbit, { ToolMarquee } from "./ToolOrbit";
 import UsedToolsCard from "./UsedToolsCard";
@@ -25,12 +26,14 @@ export default function ExpertiseHero({ data }: { data: ExpertiseHeroData }) {
 
         <div className="relative z-10 mx-auto flex max-w-[1440px] flex-col items-center px-5 pt-[104px] pb-12 text-center lg:pt-[13.5cqw] lg:pb-[5.6cqw]">
           <SectionHeading heading={data.heading} as="h1" size="h1" className="max-w-[806px]" />
-          <p className="text-lead-lg mt-5 max-w-[806px]">{data.description}</p>
-          <Button href={data.cta.href} arrow className="mt-8 lg:mt-[2.8cqw]">
-            {data.cta.label}
-          </Button>
+          <p className="intro text-lead-lg mt-5 max-w-[806px]" style={after(450)}>{data.description}</p>
+          <div className="intro mt-8 lg:mt-[2.8cqw]" style={after(600)}>
+            <Button href={data.cta.href} arrow>
+              {data.cta.label}
+            </Button>
+          </div>
           <ToolMarquee logos={data.logos} />
-          <div className="mt-8 w-full lg:mt-[6.8cqw]">
+          <div className="intro mt-8 w-full lg:mt-[6.8cqw]" style={after(750)}>
             <UsedToolsCard title={data.usedTools.title} chips={data.usedTools.chips} />
           </div>
         </div>

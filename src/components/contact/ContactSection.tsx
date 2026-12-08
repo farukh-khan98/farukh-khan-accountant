@@ -4,17 +4,17 @@ import { EmailIcon, LinkedinIcon, LocationIcon } from "@/components/common/Icons
 import SectionHeading from "@/components/common/SectionHeading";
 import type { ContactData, ContactDetail } from "@/types/home";
 import ContactForm from "./ContactForm";
-import { reveal } from "@/components/common/helper";
+import { after, cn, reveal } from "@/components/common/helper";
 
 const icons = { email: EmailIcon, linkedin: LinkedinIcon, location: LocationIcon } as const;
 
-function DetailRow({ item, last }: { item: ContactDetail; last: boolean }) {
+function DetailRow({ item, last, order }: { item: ContactDetail; last: boolean; order: number }) {
   const Icon = icons[item.type];
   const value = (
     <span className="font-heading text-[20px] leading-5 font-semibold text-ink-black break-words">{item.value}</span>
   );
   return (
-    <li className={last ? "" : "border-b border-black/10 pb-5"}>
+    <li style={after(550 + order * 120)} className={cn("intro", !last && "border-b border-black/10 pb-5")}>
       <div className="flex items-center gap-5">
         <Icon className="size-[50px] shrink-0" />
         <div className="flex min-w-0 flex-col gap-1.5">
@@ -43,15 +43,15 @@ export default function ContactSection({ data }: { data: ContactData }) {
           <div className="flex flex-col gap-10 lg:sticky lg:top-28 lg:self-start">
             <div className="flex flex-col items-center gap-3.5 text-center lg:items-start lg:text-left">
               <SectionHeading heading={data.heading} as="h1" intro />
-              <p {...reveal("up", 250)} className="text-lead">{data.description}</p>
+              <p style={after(400)} className="intro text-lead">{data.description}</p>
             </div>
-            <ul {...reveal("up", 150)} className="flex flex-col gap-5">
+            <ul className="flex flex-col gap-5">
               {data.details.map((d, i) => (
-                <DetailRow key={d.type} item={d} last={i === data.details.length - 1} />
+                <DetailRow key={d.type} order={i} item={d} last={i === data.details.length - 1} />
               ))}
             </ul>
           </div>
-          <div id="contact-form" {...reveal("right", 100)} className="scroll-mt-24 lg:scroll-mt-[161px]">
+          <div id="contact-form" {...reveal("right", 100)} style={after(250)} className="intro intro-right scroll-mt-24 lg:scroll-mt-[161px]">
             <ContactForm serviceOptions={data.serviceOptions} copy={data.form} />
           </div>
         </div>

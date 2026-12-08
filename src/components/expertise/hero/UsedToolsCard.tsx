@@ -27,8 +27,8 @@ export default function UsedToolsCard({ title, chips }: { title: string; chips: 
             return (
               <li
                 key={chip.label}
-                className="chip-bob absolute rounded-[5.3px] bg-white px-[20px] py-[6.6px] font-heading text-[11.85px] leading-[1.35] whitespace-nowrap text-ink-black shadow-[0_5px_5px_rgb(0_0_0/0.18)]"
-                style={{ left: s.x, top: s.y, "--r": `${s.r}deg`, animationDelay: `${(i % 4) * -1.3}s` } as CSSProperties}
+                className="intro intro-pop chip-bob absolute rounded-[5.3px] bg-white px-[20px] py-[6.6px] font-heading text-[11.85px] leading-[1.35] whitespace-nowrap text-ink-black shadow-[0_5px_5px_rgb(0_0_0/0.18)]"
+                style={{ left: s.x, top: s.y, "--r": `${s.r}deg`, "--bob": `${(i % 4) * -1.3}s`, "--d": `${1000 + i * 90}ms` } as CSSProperties}
               >
                 {chip.label}
               </li>

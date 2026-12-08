@@ -1,3 +1,4 @@
+import { after } from "@/components/common/helper";
 import type { Stat } from "@/types/home";
 
 /**
@@ -10,7 +11,8 @@ export default function HeroStats({ stats }: { stats: Stat[] }) {
       {stats.map((s, i) => (
         <div
           key={s.label}
-          className={`py-[7px] sm:min-w-[73px] ${i > 0 ? "sm:border-l sm:border-black/25 sm:pl-[25px] lg:border-l-0 lg:pl-0 xl:border-l xl:pl-[25px]" : ""}`}
+          style={after(750 + i * 100)}
+          className={`intro py-[7px] sm:min-w-[73px] ${i > 0 ? "sm:border-l sm:border-black/25 sm:pl-[25px] lg:border-l-0 lg:pl-0 xl:border-l xl:pl-[25px]" : ""}`}
         >
           <dt className="font-heading whitespace-nowrap text-[24px] leading-6 font-semibold text-navy italic">{s.value}</dt>
           <dd className="mt-[7.5px] max-w-[117px] text-[12.71px] leading-[14px] text-ink-black">{s.label}</dd>

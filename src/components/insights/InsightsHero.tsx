@@ -1,7 +1,7 @@
 import Button from "@/components/common/Button";
 import CmsImage from "@/components/common/CmsImage";
 import SectionHeading from "@/components/common/SectionHeading";
-import { reveal } from "@/components/common/helper";
+import { after } from "@/components/common/helper";
 import type { InsightsPageData } from "@/types/insights";
 
 /** Figma: 1440x622 hero on a faint texture. 68px heading (806 wide), 20px intro, one button. */
@@ -14,10 +14,10 @@ export default function InsightsHero({ data }: { data: InsightsPageData["hero"] 
       <div className="container-x relative">
         <div className="mx-auto flex max-w-[806px] flex-col items-center pt-[120px] pb-20 text-center lg:pt-[177px] lg:pb-[116px]">
           <SectionHeading heading={data.heading} as="h1" size="h1" intro breakAfterLead />
-          <p {...reveal("up", 250)} className="text-lead-lg mt-5 max-w-[800px] text-ink-black">
+          <p style={after(450)} className="intro text-lead-lg mt-5 max-w-[800px] text-ink-black">
             {data.description}
           </p>
-          <div {...reveal("up", 350)} className="mt-8 lg:mt-[32px]">
+          <div style={after(600)} className="intro mt-8 lg:mt-[32px]">
             <Button href={data.cta.href} arrow>
               {data.cta.label}
             </Button>

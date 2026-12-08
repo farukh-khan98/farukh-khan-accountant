@@ -13,7 +13,8 @@ import { useEffect, useRef } from "react";
  * ever changed: React's hydration check never sees a difference. Content is fully visible until this runs,
  * so search engines, no-JS visitors and people who ask for reduced motion always get the plain page.
  * Elements already on screen when the page opens are left alone (nothing flickers, and the hero photo, the
- * LCP element, is never delayed). It re-scans after every client-side navigation.
+ * LCP element, is never delayed); only the decorative chart wipe plays there too. It re-scans after every
+ * client-side navigation.
  */
 
 const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
@@ -64,6 +65,13 @@ function recipeFor(el: HTMLElement): Recipe {
         easing: EASE,
       };
     }
+    case "draw":
+      // wiped open from the left, at an even pace, so chart lines look like they are being drawn
+      return {
+        frames: [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }],
+        duration: 2200,
+        easing: "cubic-bezier(0.45, 0.05, 0.35, 1)",
+      };
     case "image":
       // wiped open from the top
       return {
@@ -119,7 +127,7 @@ export default function ScrollReveal() {
     const all: Animation[] = [];
 
     // ---- reveal ----
-    // A fully clipped element (the photo wipe) never counts as "intersecting", so those are watched through their parent.
+    // A fully clipped element (the photo wipe) never counts as "intersecting", so it is watched through their parent.
     const watched = new Map<Element, Animation[]>();
     const io = new IntersectionObserver(
       (entries) => {
@@ -141,7 +149,53 @@ export default function ScrollReveal() {
       { threshold: 0.15, rootMargin: "0px 0px -8% 0px" },
     );
 
+    // A chart wipe ("draw") has its lines near the bottom of a tall box, so it waits until most of the box is on screen,
+    // plays even if the page opened there, and rewinds once out of view so it is seen again on the way back.
+    // It also waits for its picture: a wipe over a still-downloading image shows nothing, then the chart just pops in.
+    const drawers: IntersectionObserver[] = [];
+    const teardown = new AbortController();
+    const drawWhenSeen = (el: HTMLElement) => {
+      const box = el.parentElement ?? el;
+      const [anim] = prepare(el);
+      all.push(anim);
+      const height = box.getBoundingClientRect().height;
+      const needed = height ? Math.min(0.6, (window.innerHeight * 0.6) / height) : 0.6; // short windows can't show 60%
+      const img = el.querySelector("img");
+      let loaded = !img || img.complete;
+      let seen = false;
+      const start = () => {
+        if (loaded && seen && anim.playState === "paused") anim.play();
+      };
+      if (img && !loaded) {
+        const done = () => {
+          loaded = true;
+          start();
+        };
+        img.addEventListener("load", done, { once: true, signal: teardown.signal });
+        img.addEventListener("error", done, { once: true, signal: teardown.signal });
+      }
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) {
+            seen = false;
+            anim.pause();
+            anim.currentTime = 0;
+          } else if (entry.intersectionRatio >= needed - 0.01) {
+            seen = true;
+            start();
+          }
+        },
+        { threshold: [0, needed] },
+      );
+      observer.observe(box);
+      drawers.push(observer);
+    };
+
     for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"))) {
+      if (el.dataset.reveal === "draw") {
+        drawWhenSeen(el);
+        continue;
+      }
       const { top, bottom } = el.getBoundingClientRect();
       if (top <= window.innerHeight * 0.92 || bottom <= 0) continue; // already on screen (or above): leave it alone
       // cards waiting off to the side in a sliding row stay visible, so they never pop in mid-slide
@@ -204,6 +258,8 @@ export default function ScrollReveal() {
 
     return () => {
       io.disconnect();
+      drawers.forEach((observer) => observer.disconnect());
+      teardown.abort();
       vis.disconnect();
       window.removeEventListener("scroll", frame);
       window.removeEventListener("resize", frame);

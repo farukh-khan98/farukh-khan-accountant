@@ -6,6 +6,8 @@ interface CmsImageProps {
   image: Media;
   className?: string;
   priority?: boolean;
+  /** Download straight away instead of waiting until scrolled near, keeping the usual (low) priority. */
+  eager?: boolean;
   sizes?: string;
   style?: CSSProperties;
   /** Override the compression quality (1-100) for artwork that must stay crisp. */
@@ -19,7 +21,7 @@ interface CmsImageProps {
  * Images without alt text are decorative: they load at low priority and lower quality so they never
  * compete with the content the visitor is waiting for (the hero photo).
  */
-export default function CmsImage({ image, className, priority, sizes, style, parallax, quality }: CmsImageProps) {
+export default function CmsImage({ image, className, priority, eager, sizes, style, parallax, quality }: CmsImageProps) {
   const decorative = !image.alt;
   return (
     <Image
@@ -27,7 +29,7 @@ export default function CmsImage({ image, className, priority, sizes, style, par
       alt={image.alt}
       width={image.width}
       height={image.height}
-      loading={priority ? "eager" : undefined}
+      loading={priority || eager ? "eager" : undefined}
       sizes={sizes ?? `${Math.min(image.width, 1200)}px`}
       quality={quality ?? (decorative ? 50 : 75)}
       fetchPriority={priority ? "high" : decorative ? "low" : undefined}

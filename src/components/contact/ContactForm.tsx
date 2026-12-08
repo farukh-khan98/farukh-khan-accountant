@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { submitContact, type ContactState } from "@/app/actions/contact";
 import Button from "@/components/common/Button";
 import { cn } from "@/components/common/helper";
@@ -50,6 +51,14 @@ export default function ContactForm({ serviceOptions, copy }: { serviceOptions: 
       setLocalStamp(Date.now());
     }
   };
+  // a successful send opens the thank you page; the ref stops it opening again when someone comes back to the form
+  const router = useRouter();
+  const thanked = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (state.status !== "success" || state.stamp === thanked.current) return;
+    thanked.current = state.stamp;
+    router.push("/contact/thank-you");
+  }, [state, router]);
   // a successful send clears the form
   const [doneStamp, setDoneStamp] = useState<number | undefined>();
   if (state.status === "success" && state.stamp !== doneStamp) {
@@ -57,9 +66,9 @@ export default function ContactForm({ serviceOptions, copy }: { serviceOptions: 
     setValues({ name: "", email: "", phone: "", service: "", message: "" });
     setLocal({});
   }
-  // each submit returns a new stamp: its result shows as a toast that hides itself after 3s
+  // each submit returns a new stamp: a problem shows as a toast that hides itself after 3s
   const browserToast = localStamp !== undefined && localStamp !== closed && hasLocal;
-  const toast = browserToast ? ({ status: "invalid", stamp: localStamp } as ContactState) : state.status !== "idle" && state.stamp !== closed ? state : null;
+  const toast = browserToast ? ({ status: "invalid", stamp: localStamp } as ContactState) : state.status !== "idle" && state.status !== "success" && state.stamp !== closed ? state : null;
 
   return (
     <form
@@ -92,8 +101,8 @@ export default function ContactForm({ serviceOptions, copy }: { serviceOptions: 
       {toast ? (
         <Toast
           key={toast.stamp}
-          message={toast.status === "success" ? copy.successMessage : toast.status === "invalid" ? copy.invalidMessage : copy.errorMessage}
-          tone={toast.status === "success" ? "success" : "error"}
+          message={toast.status === "invalid" ? copy.invalidMessage : copy.errorMessage}
+          tone="error"
           onClose={() => setClosed(toast.stamp)}
         />
       ) : null}

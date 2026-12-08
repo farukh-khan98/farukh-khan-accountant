@@ -43,6 +43,7 @@ export const HOME_QUERY = defineQuery(`*[_id == "homePage"][0]{
 
 export const CONTACT_QUERY = defineQuery(`*[_id == "contactPage"][0]{
   seo,
+  thankYou,
   contact{
     heading, description, details, serviceOptions, form,
     "bgImage": bgImage${MEDIA},

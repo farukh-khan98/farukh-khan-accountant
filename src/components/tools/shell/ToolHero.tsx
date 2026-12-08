@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Container from "@/components/common/Container";
 import SectionHeading from "@/components/common/SectionHeading";
+import { after } from "@/components/common/helper";
 import type { AccentHeading } from "@/types/common";
 
 interface ToolHeroProps {
@@ -27,7 +28,7 @@ export default function ToolHero({
         className="pointer-events-none absolute top-0 right-0 h-[420px] w-[72%] max-w-[920px] bg-[radial-gradient(ellipse_at_top_right,rgb(18_86_255/0.09),transparent_68%)]"
       />
       <Container className="relative">
-        <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-sm text-muted">
+        <nav aria-label="Breadcrumb" className="intro intro-down mb-5 flex flex-wrap items-center gap-2 text-sm text-muted">
           {breadcrumbs.map((crumb, i) => (
             <span key={crumb.label} className="inline-flex items-center gap-2">
               {i > 0 ? <span aria-hidden>/</span> : null}
@@ -44,7 +45,7 @@ export default function ToolHero({
 
         <div className="max-w-[820px]">
           {badge ? (
-            <span className="mb-3 inline-flex items-center rounded-full bg-[#e7eeff] px-3.5 py-1 text-xs font-semibold tracking-wide text-brand uppercase">
+            <span style={after(150)} className="intro mb-3 inline-flex items-center rounded-full bg-[#e7eeff] px-3.5 py-1 text-xs font-semibold tracking-wide text-brand uppercase">
               {badge}
             </span>
           ) : null}
@@ -54,12 +55,13 @@ export default function ToolHero({
             size="h1"
             className={compactTitle ? "!text-[clamp(2rem,3.75vw,3.375rem)]" : undefined}
           />
-          <p className="text-lead mt-4 max-w-[700px]">{lead}</p>
+          <p style={after(450)} className="intro text-lead mt-4 max-w-[700px]">{lead}</p>
           <ul className="mt-6 flex flex-wrap gap-2.5" aria-label="Tool guarantees">
-            {chips.map((chip) => (
+            {chips.map((chip, i) => (
               <li
                 key={chip}
-                className="rounded-full border border-[#e6e6e6] bg-white/90 px-4 py-1.5 text-[13px] font-medium text-ink-black shadow-[0_4px_12px_rgb(15_23_42/0.04)]"
+                style={after(600 + i * 90)}
+                className="intro intro-pop rounded-full border border-[#e6e6e6] bg-white/90 px-4 py-1.5 text-[13px] font-medium text-ink-black shadow-[0_4px_12px_rgb(15_23_42/0.04)]"
               >
                 {chip}
               </li>

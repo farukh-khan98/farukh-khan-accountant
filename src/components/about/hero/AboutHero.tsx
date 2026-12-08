@@ -3,6 +3,7 @@ import CmsImage from "@/components/common/CmsImage";
 import Container from "@/components/common/Container";
 import MediaImage from "@/components/common/MediaImage";
 import SectionHeading from "@/components/common/SectionHeading";
+import { after } from "@/components/common/helper";
 import type { AboutHeroData } from "@/types/about";
 import { CurrentCard, ExperienceCard } from "./HeroInfoCards";
 
@@ -32,7 +33,7 @@ export default function AboutHero({ data }: { data: AboutHeroData }) {
           />
 
           {/* Portrait with its blue glow. Everything inside is sized as a share of the portrait. */}
-          <div className="relative w-[min(100%,420px)] [container-type:inline-size] lg:absolute lg:top-[12.1cqw] lg:left-[25.4cqw] lg:w-[49.27cqw]">
+          <div className="intro-rise relative w-[min(100%,420px)] [container-type:inline-size] lg:absolute lg:top-[12.1cqw] lg:left-[25.4cqw] lg:w-[49.27cqw]">
             <span
               aria-hidden
               className="absolute top-[8.2%] -left-[0.8%] h-[79%] w-[101.1%] rounded-full bg-[linear-gradient(115deg,#153689,#0088ff)] opacity-[.54] blur-[19.2cqw]"
@@ -55,16 +56,18 @@ export default function AboutHero({ data }: { data: AboutHeroData }) {
           </div>
 
           <div className="grid w-full max-w-[420px] gap-4 sm:max-w-[460px] lg:contents">
-            <ExperienceCard data={data.experience} className="float-slow lg:absolute lg:top-[30.56cqw] lg:left-[60.65cqw] lg:w-[15.4cqw]" />
-            <CurrentCard data={data.current} className="float-slower lg:absolute lg:top-[43.31cqw] lg:left-[18.87cqw] lg:w-[25.65cqw]" />
+            <ExperienceCard data={data.experience} style={after(750)} className="intro intro-pop float-slow lg:absolute lg:top-[30.56cqw] lg:left-[60.65cqw] lg:w-[15.4cqw]" />
+            <CurrentCard data={data.current} style={after(950)} className="intro intro-pop float-slower lg:absolute lg:top-[43.31cqw] lg:left-[18.87cqw] lg:w-[25.65cqw]" />
           </div>
-          <CmsImage image={data.arrow} className="pointer-events-none hidden lg:absolute lg:top-[41.05cqw] lg:left-[13.55cqw] lg:block lg:w-[4.35cqw]" />
+          <CmsImage image={data.arrow} style={after(1150)} className="intro intro-pop pointer-events-none hidden lg:absolute lg:top-[41.05cqw] lg:left-[13.55cqw] lg:block lg:w-[4.35cqw]" />
 
           <div className="flex max-w-[460px] flex-col items-center lg:absolute lg:top-[43.55cqw] lg:left-[71.29cqw] lg:w-[28.7cqw] lg:max-w-none lg:items-start">
-            <p className="text-[17px] leading-[1.5] text-body lg:text-[clamp(14px,1.45cqw,18px)]">{data.description}</p>
-            <Button href={data.cta.href} arrow className="mt-8 lg:mt-[clamp(1.5rem,3.2cqw,2.5rem)]">
-              {data.cta.label}
-            </Button>
+            <p style={after(500)} className="intro text-[17px] leading-[1.5] text-body lg:text-[clamp(14px,1.45cqw,18px)]">{data.description}</p>
+            <div className="intro mt-8 lg:mt-[clamp(1.5rem,3.2cqw,2.5rem)]" style={after(650)}>
+              <Button href={data.cta.href} arrow>
+                {data.cta.label}
+              </Button>
+            </div>
           </div>
         </div>
       </Container>
