@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 30,
     qualities: [50, 65, 75],
-    remotePatterns: [new URL("https://cdn.sanity.io/images/**")],
+    remotePatterns: [new URL("https://cdn.sanity.io/images/**"), new URL("https://i.ytimg.com/vi/**")],
   },
   async headers() {
     return [

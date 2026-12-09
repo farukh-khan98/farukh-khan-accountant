@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { clip, inferTopics, parseApiItems, parseFeed, slugify } from "./youtubeFeed";
+
+const FEED = `<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/">
+<title>Accounting With Farukh</title>
+<entry><id>yt:video:5y1KHeUsnA8</id><yt:videoId>5y1KHeUsnA8</yt:videoId><title>Tally &amp; GST: ITC &#39;mismatch&#39;</title><published>2026-12-09T10:00:00+00:00</published>
+<media:group><media:title>x</media:title><media:description>Line one
+Line two &lt;b&gt;</media:description></media:group></entry>
+<entry><yt:videoId>bad</yt:videoId><title>broken</title></entry>
+</feed>`;
+
+describe("parseFeed", () => {
+  it("reads valid entries, decodes text and skips broken ones", () => {
+    const v = parseFeed(FEED);
+    expect(v).toHaveLength(1);
+    expect(v[0]).toEqual({ youtubeId: "5y1KHeUsnA8", title: "Tally & GST: ITC 'mismatch'", description: "Line one\nLine two <b>", publishedAt: "2026-12-09T10:00:00+00:00" });
+  });
+  it("returns nothing for an error page", () => {
+    expect(parseFeed("<html><title>Error 503</title></html>")).toEqual([]);
+  });
+});
+
+describe("parseApiItems", () => {
+  it("keeps real videos and drops private or deleted ones", () => {
+    const items = [
+      { snippet: { resourceId: { videoId: "5y1KHeUsnA8" }, title: "A", description: "d", publishedAt: "2026-12-09T00:00:00Z" } },
+      { snippet: { resourceId: { videoId: "aaaaaaaaaaa" }, title: "Private video" } },
+      { snippet: { resourceId: { videoId: "nope" }, title: "B" } },
+    ];
+    expect(parseApiItems({ items }).map((x) => x.youtubeId)).toEqual(["5y1KHeUsnA8"]);
+    expect(parseApiItems(null)).toEqual([]);
+  });
+});
+
+describe("helpers", () => {
+  it("infers topics", () => {
+    expect(inferTopics("Tally Prime: GST voucher entry")).toEqual(["Tally", "GST", "Accounting"]);
+    expect(inferTopics("Namaste")).toEqual([]);
+  });
+  it("makes web addresses", () => {
+    expect(slugify("Tally Prime: Sample Video!")).toBe("tally-prime-sample-video");
+    expect(slugify("टैली")).toBe("");
+  });
+  it("clips on a word edge", () => {
+    expect(clip("short", 10)).toBe("short");
+    expect(clip("one two three four", 12)).toBe("one two…");
+  });
+});

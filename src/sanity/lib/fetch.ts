@@ -15,7 +15,9 @@ import type { ContactPageData } from "@/types/contact";
 import type { ExpertisePageData } from "@/types/expertise";
 import type { HomePageData, SiteSettings } from "@/types/home";
 import type { InsightsPageData, PostDetail, PostSummary } from "@/types/insights";
+import type { VideoDetail, VideoSeries, VideoSummary } from "@/types/videos";
 import type { ComplianceDateEntry, TaxConfig, ToolDoc, ToolsHubData } from "@/types/tools";
+import { cacheTag } from "next/cache";
 import { isSanityConfigured } from "../env";
 import { sanityFetch } from "./live";
 import { mergeDefaults } from "./merge";
@@ -31,7 +33,11 @@ import {
   TAX_CONFIG_QUERY,
   TOOLS_HUB_QUERY,
   TOOLS_LIST_QUERY,
-  TOOL_BY_SLUG_QUERY, EXPERTISE_QUERY } from "./queries";
+  TOOL_BY_SLUG_QUERY,
+  VIDEOS_QUERY,
+  VIDEO_BY_SLUG_QUERY,
+  VIDEO_SERIES_QUERY,
+  EXPERTISE_QUERY } from "./queries";
 
 /** Homepage content: Sanity first, falling back field-by-field to `src/data/home.ts`. */
 export async function getHomePage(): Promise<HomePageData> {
@@ -246,5 +252,54 @@ export async function getPost(slug: string): Promise<PostDetail | null> {
   } catch (error) {
     console.error(`[sanity] post (${slug}) fetch failed, using defaults`, error);
     return fallback;
+  }
+}
+
+/**
+ * Videos, featured first then newest first. There are no starter videos: until the first one is published in Sanity the
+ * list is empty and the pages show a friendly "coming soon" message. Tagged "videos" so the secured webhook
+ * (`/api/revalidate`) can refresh every Videos page the moment the automation adds an entry.
+ */
+export async function getVideos(): Promise<VideoSummary[]> {
+  "use cache";
+  cacheTag("videos");
+
+  if (!isSanityConfigured) return [];
+  try {
+    const { data } = await sanityFetch({ query: VIDEOS_QUERY });
+    return (data ?? []) as VideoSummary[];
+  } catch (error) {
+    console.error("[sanity] videos fetch failed, showing none", error);
+    return [];
+  }
+}
+
+/** One video by its web address, or null. */
+export async function getVideo(slug: string): Promise<VideoDetail | null> {
+  "use cache";
+  cacheTag("videos");
+
+  if (!isSanityConfigured) return null;
+  try {
+    const { data } = await sanityFetch({ query: VIDEO_BY_SLUG_QUERY, params: { slug } });
+    return (data ?? null) as VideoDetail | null;
+  } catch (error) {
+    console.error(`[sanity] video (${slug}) fetch failed`, error);
+    return null;
+  }
+}
+
+/** Series that have a web address, in the order set in Sanity. */
+export async function getVideoSeries(): Promise<VideoSeries[]> {
+  "use cache";
+  cacheTag("videos");
+
+  if (!isSanityConfigured) return [];
+  try {
+    const { data } = await sanityFetch({ query: VIDEO_SERIES_QUERY });
+    return (data ?? []) as VideoSeries[];
+  } catch (error) {
+    console.error("[sanity] videoSeries fetch failed, showing none", error);
+    return [];
   }
 }

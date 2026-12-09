@@ -13,6 +13,8 @@ import { siteSettings } from "./documents/siteSettings";
 import { taxConfig } from "./documents/taxConfig";
 import { toolDocument } from "./documents/tool";
 import { toolsHub } from "./documents/toolsHub";
+import { videoDocument } from "./documents/video";
+import { videoSeries } from "./documents/videoSeries";
 import { accentHeading, cta, mediaImage } from "./objects/shared";
 import { aboutSection } from "./sections/about";
 import { aboutPageSections } from "./sections/aboutPage";
@@ -41,6 +43,8 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   toolDocument,
   taxConfig,
   complianceDate,
+  videoDocument,
+  videoSeries,
   // shared objects
   accentHeading,
   cta,

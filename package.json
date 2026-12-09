@@ -17,6 +17,7 @@
     "seed:insights": "node --env-file=.env.local scripts/seed-insights.ts",
     "seed:articles": "node --env-file=.env.local scripts/seed-articles.ts",
     "seed:tools": "node --env-file=.env.local scripts/seed-tools.ts",
+    "sync:videos": "node --env-file=.env.local scripts/sync-videos.ts",
     "test": "vitest run",
     "check:ci": "node .github/scripts/workflow-hygiene.mjs && node .github/scripts/dependency-hygiene.mjs && node .github/scripts/install-scripts.mjs && node .github/scripts/unchecked-errors.mjs"
   },

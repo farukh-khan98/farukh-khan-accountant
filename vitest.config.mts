@@ -8,6 +8,6 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["src/lib/tools/**/*.test.ts"],
+    include: ["src/lib/**/*.test.ts"],
   },
 });

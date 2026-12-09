@@ -190,3 +190,34 @@ export const POST_BY_SLUG_QUERY = defineQuery(`*[_type == "post" && slug.current
     }
   }
 }`);
+
+/** Card fields for a video. The picture comes from YouTube, so there is no image to resolve. */
+const VIDEO_SUMMARY = `{
+  youtubeId,
+  title,
+  "slug": slug.current,
+  "description": coalesce(description, ""),
+  publishedAt,
+  "level": coalesce(level, "basic"),
+  "topics": coalesce(topics, []),
+  "featured": coalesce(featured, false),
+  durationSeconds,
+  episode,
+  "series": series->{ title, "slug": slug.current }
+}`;
+
+export const VIDEOS_QUERY = defineQuery(`*[_type == "video" && defined(slug.current) && defined(youtubeId)] | order(featured desc, publishedAt desc)[0...300]${VIDEO_SUMMARY}`);
+
+export const VIDEO_BY_SLUG_QUERY = defineQuery(`*[_type == "video" && slug.current == $slug][0]{
+  ...${VIDEO_SUMMARY},
+  summary, transcript, dayType, seo
+}`);
+
+export const VIDEO_SERIES_QUERY = defineQuery(`*[_type == "videoSeries" && defined(slug.current)] | order(order asc, title asc){
+  title,
+  "slug": slug.current,
+  description,
+  "level": coalesce(level, "basic"),
+  "order": coalesce(order, 100),
+  "count": count(*[_type == "video" && references(^._id)])
+}`);
