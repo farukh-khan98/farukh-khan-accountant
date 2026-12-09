@@ -3,16 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import JsonLd from "@/components/common/JsonLd";
-import SectionHeading from "@/components/common/SectionHeading";
 import { after, reveal } from "@/components/common/helper";
-import { FigmaCalendarIcon, FigmaClockIcon } from "@/components/insights/InsightIcons";
-import VideoCard from "@/components/videos/VideoCard";
+import MediaImage from "@/components/common/MediaImage";
+import ChannelAvatar from "@/components/videos/ChannelAvatar";
+import { ExternalPlayIcon, ShortsIcon } from "@/components/videos/PlayIcon";
+import ShareButton from "@/components/videos/ShareButton";
+import VideoDescription from "@/components/videos/VideoDescription";
+import VideoRow from "@/components/videos/VideoRow";
 import VideoPlayer from "@/components/videos/VideoPlayer";
-import { videosData } from "@/data/videos";
 import { formatDate } from "@/lib/insights";
 import { absoluteUrl, siteUrl } from "@/lib/seo";
-import { embedUrl, formatDuration, inSeriesOrder, isoDuration, isYoutubeId, levelLabel, relatedVideos, thumbnailUrl, watchUrl } from "@/lib/videos";
-import { getVideo, getVideos } from "@/sanity/lib/fetch";
+import { embedUrl, formatDuration, inSeriesOrder, onlyShorts, onlyVideos, isoDuration, isYoutubeId, levelLabel, relatedVideos, thumbnailUrl, watchUrl } from "@/lib/videos";
+import { getVideo, getVideos, getVideosPage } from "@/sanity/lib/fetch";
 
 /** At least one path is needed to build the route; with no videos yet it is a placeholder that shows "not found". */
 export async function generateStaticParams() {
@@ -59,12 +61,15 @@ export default function VideoPage({ params }: PageProps<"/videos/[slug]">) {
 
 async function Video({ params }: { params: PageProps<"/videos/[slug]">["params"] }) {
   const { slug } = await params;
-  const [video, videos] = await Promise.all([getVideo(slug), getVideos()]);
+  const [video, videos, page] = await Promise.all([getVideo(slug), getVideos(), getVideosPage()]);
   if (!video || !isYoutubeId(video.youtubeId)) notFound();
 
-  const { detail, list } = videosData;
+  const { detail, channel } = page;
   const url = absoluteUrl(`/videos/${video.slug}`);
-  const related = relatedVideos(video, videos, 3);
+  const isShort = video.format === "short";
+  // "Up next" keeps to the same kind (Shorts with Shorts), unless there is nothing else of that kind yet
+  const sameKind = isShort ? onlyShorts(videos) : onlyVideos(videos);
+  const related = relatedVideos(video, sameKind.length > 1 ? sameKind : videos, 10);
   const episodes = video.series ? inSeriesOrder(videos.filter((v) => v.series?.slug === video.series?.slug)) : [];
   const length = formatDuration(video.durationSeconds);
   const points = (video.summary ?? "").split("\n").map((l) => l.replace(/^[\s•\-*]+/, "").trim()).filter(Boolean);
@@ -102,114 +107,141 @@ async function Video({ params }: { params: PageProps<"/videos/[slug]">["params"]
     ],
   };
 
+  const pill = "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#f2f2f2] px-4 text-[14px] font-medium text-ink-black transition-colors hover:bg-[#e5e5e5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+
   return (
     <>
       <JsonLd data={structuredData} />
-      <article className="container-x pt-[104px] lg:pt-[174px]">
-        <div className="mx-auto max-w-[900px]">
-          <Link href="/videos" prefetch={false} className="intro inline-flex text-[16px] leading-6 font-medium text-brand-sky-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-            ← {detail.backLabel}
-          </Link>
-          <header className="mt-4">
-            <h1 style={after(100)} className="intro font-heading text-[32px] leading-[40px] font-semibold text-ink-black lg:text-[54px] lg:leading-[68px]">
+      <div className="container-x pt-[88px] pb-[var(--section-gap)] lg:pt-[120px]">
+        <div className="mx-auto grid max-w-[1400px] gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_402px]">
+          <article className="min-w-0">
+            {isShort ? (
+              <div className="intro-rise mx-auto max-w-[400px] max-sm:-mx-5">
+                <VideoPlayer youtubeId={video.youtubeId} title={video.title} playLabel={detail.playLabel} shape="tall" sizes="400px" className="sm:rounded-xl" />
+              </div>
+            ) : (
+              <div className="intro-rise max-sm:-mx-5">
+                <VideoPlayer youtubeId={video.youtubeId} title={video.title} playLabel={detail.playLabel} className="sm:rounded-xl" />
+              </div>
+            )}
+
+            <h1 style={after(120)} className="intro font-heading mt-3 text-[18px] leading-[26px] font-bold text-ink-black sm:text-[20px] sm:leading-7">
               {video.title}
             </h1>
-            <div style={after(250)} className="intro mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[18px] leading-[27px] text-ink-black lg:mt-6">
-              <span className="flex items-center gap-2.5">
-                <FigmaCalendarIcon />
-                <time dateTime={video.publishedAt}>{formatDate(video.publishedAt)}</time>
-              </span>
-              {length ? (
-                <span className="flex items-center gap-2.5">
-                  <FigmaClockIcon />
-                  {length}
-                </span>
-              ) : null}
-              <span className="rounded-full bg-[#eef3ff] px-4 py-px text-[16px] leading-[27px] font-medium text-brand">{levelLabel(video.level)}</span>
-              {video.topics.map((t) => (
-                <span key={t} className="rounded-full border border-[#e6e6e6] px-4 py-px text-[16px] leading-[27px] text-[#111]/80">{t}</span>
-              ))}
+
+            <div style={after(200)} className="intro mt-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex items-center gap-3">
+                <ChannelAvatar avatar={channel.avatar} className="size-10" />
+                <div className="min-w-0 leading-5">
+                  <p className="truncate text-[16px] font-semibold text-ink-black">{channel.name}</p>
+                  <p className="truncate text-[12px] text-[#606060]">{channel.handle}</p>
+                </div>
+                <a href={`${channel.url}?sub_confirmation=1`} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex h-9 shrink-0 items-center rounded-full bg-ink-black px-4 text-[14px] font-medium text-white transition-colors hover:bg-[#272727] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:ml-3">
+                  {channel.subscribeLabel}
+                  <span className="sr-only"> (opens YouTube in a new tab)</span>
+                </a>
+              </div>
+              <div className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+                <ShareButton path={`/videos/${video.slug}`} title={video.title} label={detail.shareLabel} copiedLabel={detail.copiedLabel} className={pill} iconClassName="size-[18px]" />
+                {isShort ? (
+                  <Link href={`/videos/shorts#${video.slug}`} prefetch={false} className={pill}>
+                    <ShortsIcon className="size-[18px]" />
+                    {detail.shortsLabel}
+                  </Link>
+                ) : null}
+                <a href={watchUrl(video.youtubeId)} target="_blank" rel="noopener noreferrer" className={pill}>
+                  <ExternalPlayIcon className="size-[18px]" />
+                  {detail.watchOnYoutube}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </div>
             </div>
-          </header>
 
-          <div {...reveal("image")} className="intro-rise mt-5 lg:mt-6">
-            <VideoPlayer youtubeId={video.youtubeId} title={video.title} playLabel={detail.playLabel} />
-            <p className="mt-3 text-[14px] leading-5 text-[#555]">
-              {detail.privacyNote}{" "}
-              <a href={watchUrl(video.youtubeId)} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-sky-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-                {detail.watchOnYoutube}
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </p>
-          </div>
+            <div style={after(280)} className="intro mt-4">
+              <VideoDescription
+                moreLabel={detail.moreLabel}
+                lessLabel={detail.lessLabel}
+                expandable={points.length > 0 || Boolean(video.transcript) || (video.description?.length ?? 0) > 180}
+                meta={
+                  <p className="flex flex-wrap gap-x-2">
+                    <span>{formatDate(video.publishedAt)}</span>
+                    <span>{levelLabel(video.level)}</span>
+                    {length ? <span>{length}</span> : null}
+                    {video.topics.map((t) => (
+                      <span key={t} className="text-brand">#{t.replace(/\s+/g, "")}</span>
+                    ))}
+                  </p>
+                }
+                preview={video.description ? <p className="whitespace-pre-line">{video.description}</p> : <p>{detail.privacyNote}</p>}
+              >
+                {points.length ? (
+                  <section aria-labelledby="video-points" className="mt-4">
+                    <h2 id="video-points" className="font-heading text-[16px] leading-6 font-semibold">{detail.summaryLabel}</h2>
+                    <ul className="mt-1 list-disc space-y-1 pl-5 marker:text-brand">
+                      {points.map((p, i) => (
+                        <li key={i}>{p}</li>
+                      ))}
+                    </ul>
+                  </section>
+                ) : null}
+                {video.transcript ? (
+                  <section aria-labelledby="video-transcript" className="mt-4">
+                    <h2 id="video-transcript" className="font-heading text-[16px] leading-6 font-semibold">{detail.transcriptLabel}</h2>
+                    <p className="mt-1 whitespace-pre-line">{video.transcript}</p>
+                  </section>
+                ) : null}
+                {video.description ? <p className="mt-4 text-[#606060]">{detail.privacyNote}</p> : null}
+              </VideoDescription>
+            </div>
+          </article>
 
-          <div className="mt-6 flex flex-col gap-6 lg:mt-8 lg:gap-8">
-            {video.description ? <p {...reveal("up")} className="text-lead whitespace-pre-line text-ink-black">{video.description}</p> : null}
-
-            {points.length ? (
-              <section {...reveal("up")} aria-labelledby="video-points" className="rounded-2xl border border-[#e6e6e6] bg-[#f6f9ff] p-5 lg:p-7">
-                <h2 id="video-points" className="font-heading text-[22px] leading-7 font-semibold text-ink-black">{detail.summaryLabel}</h2>
-                <ul className="mt-3 list-disc space-y-2 pl-5 text-[18px] leading-[27px] text-ink-black marker:text-brand">
-                  {points.map((p, i) => (
-                    <li key={i}>{p}</li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-
-            {video.transcript ? (
-              <details {...reveal("up")} className="group rounded-2xl border border-[#e6e6e6] bg-white p-5 lg:p-7">
-                <summary className="cursor-pointer font-heading text-[22px] leading-7 font-semibold text-ink-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">{detail.transcriptLabel}</summary>
-                <p className="mt-4 whitespace-pre-line text-[18px] leading-[27px] text-ink-black">{video.transcript}</p>
-              </details>
-            ) : null}
-
+          <aside aria-label={detail.upNextLabel} className="min-w-0">
             {video.series && episodes.length > 1 ? (
-              <section {...reveal("up")} aria-labelledby="video-series" className="rounded-2xl border border-[#e6e6e6] bg-white p-5 lg:p-7">
-                <p className="text-[14px] leading-5 font-medium tracking-wide text-brand-sky-text uppercase">{detail.seriesLabel}</p>
-                <h2 id="video-series" className="font-heading mt-1 text-[22px] leading-7 font-semibold text-ink-black">
-                  <Link href={`/videos/series/${video.series.slug}`} prefetch={false} className="hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{video.series.title}</Link>
-                </h2>
-                <ol className="mt-4 divide-y divide-[#e6e6e6]">
+              <section aria-labelledby="video-series" className="mb-6 overflow-hidden rounded-xl border border-[#e5e5e5]">
+                <div className="bg-[#f2f2f2] px-4 py-3">
+                  <h2 id="video-series" className="font-heading text-[18px] leading-6 font-bold text-ink-black">
+                    <Link href={`/videos/series/${video.series.slug}`} prefetch={false} className="hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{video.series.title}</Link>
+                  </h2>
+                  <p className="text-[12px] leading-4 text-[#606060]">
+                    {channel.name} · {episodes.findIndex((e) => e.slug === video.slug) + 1}/{episodes.length}
+                  </p>
+                </div>
+                <ol className="max-h-[360px] overflow-y-auto py-1">
                   {episodes.map((e, i) => (
                     <li key={e.slug}>
                       <Link
                         href={`/videos/${e.slug}`}
                         prefetch={false}
                         aria-current={e.slug === video.slug ? "page" : undefined}
-                        className={`flex gap-3 py-3 text-[17px] leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${e.slug === video.slug ? "font-semibold text-brand" : "text-ink-black hover:text-brand"}`}
+                        className={`flex items-center gap-2 px-3 py-1.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${e.slug === video.slug ? "bg-[#e8eefc]" : "hover:bg-[#f2f2f2]"}`}
                       >
-                        <span className="w-7 shrink-0 text-[#777]">{e.episode ?? i + 1}.</span>
-                        <span>{e.title}</span>
+                        <span className="w-5 shrink-0 text-center text-[12px] text-[#606060]">{e.slug === video.slug ? "▶" : i + 1}</span>
+                        <span className="relative w-[100px] shrink-0 overflow-hidden rounded-md">
+                          <MediaImage image={{ src: thumbnailUrl(e.youtubeId), alt: "", width: 480, height: 360 }} aspect="16 / 9" sizes="100px" />
+                        </span>
+                        <span className="line-clamp-2 text-[14px] leading-5 font-semibold text-ink-black">{e.title}</span>
                       </Link>
                     </li>
                   ))}
                 </ol>
               </section>
             ) : null}
-          </div>
-        </div>
-      </article>
 
-      {related.length ? (
-        <section className="container-x mt-[var(--section-gap)] pb-[var(--section-gap)]">
-          <div className="mx-auto flex max-w-[575px] flex-col items-center gap-4 text-center">
-            <SectionHeading heading={detail.relatedHeading} />
-            <p {...reveal("up", 250)} className="text-lead">
-              {detail.relatedDescription}
-            </p>
-          </div>
-          <ul className="mx-auto mt-10 grid max-w-[1098px] grid-cols-1 justify-center gap-6 sm:grid-cols-2 lg:mt-[41px] lg:grid-cols-[repeat(3,minmax(0,350px))]">
-            {related.map((v, i) => (
-              <li key={v.slug} {...reveal("card", i * 120)}>
-                <VideoCard video={v} watchLabel={list.watchLabel} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : (
-        <div className="pb-[var(--section-gap)]" />
-      )}
+            {related.length ? (
+              <section aria-labelledby="video-next">
+                <h2 id="video-next" className="font-heading mb-3 text-[18px] leading-6 font-bold text-ink-black">{detail.upNextLabel}</h2>
+                <ul className="flex flex-col gap-6 sm:gap-3">
+                  {related.map((v, i) => (
+                    <li key={v.slug} {...reveal("card", Math.min(i, 5) * 60)}>
+                      <VideoRow video={v} channelName={channel.name} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </aside>
+        </div>
+      </div>
     </>
   );
 }

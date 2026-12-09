@@ -64,6 +64,12 @@ export function relatedVideos(current: Pick<VideoSummary, "slug" | "series" | "t
   return out.slice(0, limit);
 }
 
+/** YouTube Shorts only (vertical). */
+export const onlyShorts = (videos: VideoSummary[]) => videos.filter((v) => v.format === "short");
+
+/** Ordinary (wide) videos only. */
+export const onlyVideos = (videos: VideoSummary[]) => videos.filter((v) => v.format !== "short");
+
 /** Episodes in watching order: by episode number, then oldest first. */
 export const inSeriesOrder = (videos: VideoSummary[]) =>
   [...videos].sort((a, b) => (a.episode ?? Infinity) - (b.episode ?? Infinity) || a.publishedAt.localeCompare(b.publishedAt));

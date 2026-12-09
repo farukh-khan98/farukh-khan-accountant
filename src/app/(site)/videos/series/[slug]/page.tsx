@@ -3,12 +3,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import JsonLd from "@/components/common/JsonLd";
 import { reveal } from "@/components/common/helper";
-import InsightsHero from "@/components/insights/InsightsHero";
 import VideoCard from "@/components/videos/VideoCard";
-import { videosData } from "@/data/videos";
+import VideosHeader from "@/components/videos/VideosHeader";
 import { absoluteUrl, siteUrl } from "@/lib/seo";
 import { inSeriesOrder, levelLabel } from "@/lib/videos";
-import { getSiteSettings, getVideoSeries, getVideos } from "@/sanity/lib/fetch";
+import { getSiteSettings, getVideoSeries, getVideos, getVideosPage } from "@/sanity/lib/fetch";
 
 /** At least one path is needed to build the route; with no series yet it is a placeholder that shows "not found". */
 export async function generateStaticParams() {
@@ -47,11 +46,11 @@ export default function SeriesPage({ params }: PageProps<"/videos/series/[slug]"
 
 async function Series({ params }: { params: PageProps<"/videos/series/[slug]">["params"] }) {
   const { slug } = await params;
-  const [allSeries, videos] = await Promise.all([getVideoSeries(), getVideos()]);
+  const [allSeries, videos, page] = await Promise.all([getVideoSeries(), getVideos(), getVideosPage()]);
   const series = allSeries.find((s) => s.slug === slug);
   if (!series) notFound();
 
-  const { hero, list } = videosData;
+  const { hero, list, detail, channel } = page;
   const episodes = inSeriesOrder(videos.filter((v) => v.series?.slug === series.slug));
   const url = absoluteUrl(`/videos/series/${series.slug}`);
 
@@ -82,21 +81,14 @@ async function Series({ params }: { params: PageProps<"/videos/series/[slug]">["
   return (
     <>
       <JsonLd data={structuredData} />
-      <InsightsHero
-        data={{
-          texture: hero.texture,
-          heading: { lead: series.title, accent: `${levelLabel(series.level)} series` },
-          description: series.description || hero.description,
-          cta: { label: "Watch Episodes", href: "#episodes" },
-        }}
-      />
+      <VideosHeader heading={{ lead: series.title, accent: `${levelLabel(series.level)} series` }} description={series.description || hero.description} backHref="/videos" backLabel={detail.backLabel} />
       <section id="episodes" className="container-x scroll-mt-24 pb-[var(--section-gap)]">
-        <div className="mx-auto max-w-[1098px] pt-4 lg:pt-6">
+        <div className="mx-auto max-w-[1280px] pt-8 lg:pt-10">
           {episodes.length ? (
-            <ol className="grid grid-cols-1 justify-center gap-6 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,350px))]">
+            <ol className="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {episodes.map((v, i) => (
-                <li key={v.slug} {...reveal("card", (i % 3) * 120)}>
-                  <VideoCard video={v} watchLabel={list.watchLabel} />
+                <li key={v.slug} {...reveal("card", (i % 4) * 100)}>
+                  <VideoCard video={v} watchLabel={list.watchLabel} channel={channel} />
                 </li>
               ))}
             </ol>

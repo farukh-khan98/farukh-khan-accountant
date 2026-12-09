@@ -191,6 +191,16 @@ export const POST_BY_SLUG_QUERY = defineQuery(`*[_type == "post" && slug.current
   }
 }`);
 
+export const VIDEOS_PAGE_QUERY = defineQuery(`*[_id == "videosPage"][0]{
+  seo,
+  channel{ name, handle, url, subscribeLabel, tagline, bannerTopics, videosLabel, "photo": photo${MEDIA}, "avatar": avatar${MEDIA} },
+  hero{ description },
+  tabs,
+  shorts,
+  list,
+  detail
+}`);
+
 /** Card fields for a video. The picture comes from YouTube, so there is no image to resolve. */
 const VIDEO_SUMMARY = `{
   youtubeId,
@@ -198,6 +208,7 @@ const VIDEO_SUMMARY = `{
   "slug": slug.current,
   "description": coalesce(description, ""),
   publishedAt,
+  "format": coalesce(format, "video"),
   "level": coalesce(level, "basic"),
   "topics": coalesce(topics, []),
   "featured": coalesce(featured, false),

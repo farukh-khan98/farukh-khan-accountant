@@ -40,6 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/tools"), changeFrequency: "weekly", priority: 0.9 },
     // the Videos page is listed once there is a video to show
     ...(videos.length ? [{ url: absoluteUrl("/videos"), changeFrequency: "daily" as const, priority: 0.7 }] : []),
+    ...(videos.some((v) => v.format === "short") ? [{ url: absoluteUrl("/videos/shorts"), changeFrequency: "daily" as const, priority: 0.5 }] : []),
     ...toolEntries,
     ...postEntries,
     ...seriesEntries,

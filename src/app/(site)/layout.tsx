@@ -15,7 +15,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <ScrollReveal />
       <CtaBand data={site.ctaBand} />
       <WhatsAppButton />
-      <Footer copyright={site.copyright} wordmark={site.footerWordmark} />
+      <Footer copyright={site.copyright} wordmark={site.footerWordmark} nav={site.nav} />
     </>
   );
 }

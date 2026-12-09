@@ -73,6 +73,7 @@ for (const v of videos.reverse()) {
     _id: `video-${v.youtubeId}`,
     _type: "video",
     youtubeId: v.youtubeId,
+    format: v.format,
     title: clip(v.title, 120),
     slug: { _type: "slug", current: slug },
     description: clip(v.description || v.title, 500),
@@ -81,7 +82,7 @@ for (const v of videos.reverse()) {
     topics: inferTopics(`${v.title} ${v.description}`),
     featured: false,
   };
-  console.log(`${dry ? "[dry] would add" : "adding"}: ${doc.title}  (/videos/${slug}, topics: ${doc.topics.join(", ") || "none"})`);
+  console.log(`${dry ? "[dry] would add" : "adding"} ${doc.format}: ${doc.title}  (/videos/${slug}, topics: ${doc.topics.join(", ") || "none"})`);
   if (!dry) await client.createIfNotExists(doc);
   added += 1;
 }

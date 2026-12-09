@@ -6,6 +6,7 @@ const SINGLETONS = [
   { id: "expertisePage", type: "expertisePage", title: "Expertise page" },
   { id: "contactPage", type: "contactPage", title: "Contact page" },
   { id: "insightsPage", type: "insightsPage", title: "Insights page (wording)" },
+  { id: "videosPage", type: "videosPage", title: "Videos page (wording)" },
   { id: "siteSettings", type: "siteSettings", title: "Site settings" },
   { id: "toolsHub", type: "toolsHub", title: "Tools hub (/tools)" },
   { id: "taxConfig", type: "taxConfig", title: "Tax rates & rules" },

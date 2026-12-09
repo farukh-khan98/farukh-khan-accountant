@@ -1,5 +1,8 @@
 export type VideoLevel = "basic" | "intermediate" | "advanced";
 
+/** "short" = YouTube Short (vertical), "video" = an ordinary wide video */
+export type VideoFormat = "video" | "short";
+
 /** The series a video belongs to, as shown on a card. */
 export interface VideoSeriesRef {
   title: string;
@@ -14,6 +17,7 @@ export interface VideoSummary {
   description: string;
   /** ISO date */
   publishedAt: string;
+  format: VideoFormat;
   level: VideoLevel;
   topics: string[];
   featured: boolean;

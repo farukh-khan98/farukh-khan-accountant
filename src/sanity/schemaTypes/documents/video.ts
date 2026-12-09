@@ -21,6 +21,22 @@ export const videoDocument = defineType({
       description: "The 11 characters after v= in the YouTube link (youtube.com/watch?v=THIS). Never paste the whole link.",
       validation: (r) => r.required().regex(/^[A-Za-z0-9_-]{11}$/, { name: "YouTube video ID" }).error("A YouTube video ID is exactly 11 letters, digits, - or _."),
     }),
+    defineField({
+      name: "format",
+      title: "Type",
+      type: "string",
+      group: "content",
+      options: {
+        list: [
+          { title: "Video (wide, shown in the Videos grid)", value: "video" },
+          { title: "Short (vertical, shown under Shorts)", value: "short" },
+        ],
+        layout: "radio",
+      },
+      initialValue: "video",
+      description: "The automation sets this from YouTube (a Short's link is youtube.com/shorts/...). Change it if it guessed wrong.",
+      validation: (r) => r.required(),
+    }),
     defineField({ name: "title", type: "string", group: "content", validation: (r) => r.required().max(120) }),
     defineField({
       name: "slug",
@@ -104,7 +120,7 @@ export const videoDocument = defineType({
   ],
   orderings: [{ title: "Newest first", name: "dateDesc", by: [{ field: "publishedAt", direction: "desc" }] }],
   preview: {
-    select: { title: "title", level: "level", series: "series.title", date: "publishedAt" },
-    prepare: ({ title, level, series, date }) => ({ title, subtitle: [series, level, date ? String(date).slice(0, 10) : "no date"].filter(Boolean).join(" · ") }),
+    select: { title: "title", format: "format", level: "level", series: "series.title", date: "publishedAt" },
+    prepare: ({ title, format, level, series, date }) => ({ title, subtitle: [format === "short" ? "Short" : "Video", series, level, date ? String(date).slice(0, 10) : "no date"].filter(Boolean).join(" · ") }),
   },
 });

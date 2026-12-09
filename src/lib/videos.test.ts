@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { VideoSummary } from "@/types/videos";
-import { embedUrl, filterVideos, formatDuration, inSeriesOrder, isoDuration, isYoutubeId, relatedVideos, thumbnailUrl, topicsOf } from "./videos";
+import { embedUrl, filterVideos, onlyShorts, onlyVideos, formatDuration, inSeriesOrder, isoDuration, isYoutubeId, relatedVideos, thumbnailUrl, topicsOf } from "./videos";
 
 const v = (slug: string, extra: Partial<VideoSummary> = {}): VideoSummary => ({
   youtubeId: "dQw4w9WgXcQ",
@@ -8,6 +8,7 @@ const v = (slug: string, extra: Partial<VideoSummary> = {}): VideoSummary => ({
   slug,
   description: "",
   publishedAt: "2026-12-01T00:00:00Z",
+  format: "video",
   level: "basic",
   topics: [],
   featured: false,
@@ -64,5 +65,10 @@ describe("browsing", () => {
     const all = [cur, v("n1"), v("t1", { topics: ["GST"] }), v("s1", { series: { title: "S", slug: "s" } }), v("n2")];
     expect(relatedVideos(cur, all, 3).map((x) => x.slug)).toEqual(["s1", "t1", "n1"]);
     expect(relatedVideos(cur, [cur], 3)).toEqual([]);
+  });
+  it("splits Shorts from ordinary videos", () => {
+    const all = [v("a"), v("b", { format: "short" }), v("c")];
+    expect(onlyShorts(all).map((x) => x.slug)).toEqual(["b"]);
+    expect(onlyVideos(all).map((x) => x.slug)).toEqual(["a", "c"]);
   });
 });

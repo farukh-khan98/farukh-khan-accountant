@@ -248,6 +248,7 @@ export const homeData: HomePageData = {
       { label: "Expertise", href: "/expertise" },
       { label: "Free tools", href: "/tools" },
       { label: "Insights", href: "/insights" },
+      { label: "Videos", href: "/videos" },
       { label: "Contact Us", href: "/contact" },
     ],
     cvLabel: "Download CV",

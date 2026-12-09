@@ -15,6 +15,7 @@ import { toolDocument } from "./documents/tool";
 import { toolsHub } from "./documents/toolsHub";
 import { videoDocument } from "./documents/video";
 import { videoSeries } from "./documents/videoSeries";
+import { videosPage } from "./documents/videosPage";
 import { accentHeading, cta, mediaImage } from "./objects/shared";
 import { aboutSection } from "./sections/about";
 import { aboutPageSections } from "./sections/aboutPage";
@@ -45,6 +46,7 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   complianceDate,
   videoDocument,
   videoSeries,
+  videosPage,
   // shared objects
   accentHeading,
   cta,

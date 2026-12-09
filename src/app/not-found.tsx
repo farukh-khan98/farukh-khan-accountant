@@ -34,7 +34,7 @@ export default async function NotFound() {
           }
         />
       </main>
-      <Footer copyright={site.copyright} wordmark={site.footerWordmark} />
+      <Footer copyright={site.copyright} wordmark={site.footerWordmark} nav={site.nav} />
     </>
   );
 }

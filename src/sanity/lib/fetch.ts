@@ -3,6 +3,7 @@ import { contactData } from "@/data/contact";
 import { expertiseData } from "@/data/expertise";
 import { homeData } from "@/data/home";
 import { defaultPosts, insightsData } from "@/data/insights";
+import { videosData, type VideosPageData } from "@/data/videos";
 import {
   defaultComplianceDates,
   defaultTaxConfig,
@@ -27,6 +28,7 @@ import {
   COMPLIANCE_DATES_QUERY,
   HOME_QUERY,
   INSIGHTS_PAGE_QUERY,
+  VIDEOS_PAGE_QUERY,
   POSTS_QUERY,
   POST_BY_SLUG_QUERY,
   SITE_QUERY,
@@ -203,6 +205,20 @@ const toSummary = (p: PostDetail): PostSummary => ({
   publishedAt: p.publishedAt,
   readTime: p.readTime,
 });
+
+/** Videos-page wording (channel header, Shorts, labels): Sanity first, falling back field-by-field to `src/data/videos.ts`. */
+export async function getVideosPage(): Promise<VideosPageData> {
+  "use cache";
+
+  if (!isSanityConfigured) return videosData;
+  try {
+    const { data: doc } = await sanityFetch({ query: VIDEOS_PAGE_QUERY });
+    return mergeDefaults(videosData, doc);
+  } catch (error) {
+    console.error("[sanity] videosPage fetch failed, using defaults", error);
+    return videosData;
+  }
+}
 
 /** Insights-page wording: Sanity first, falling back field-by-field to `src/data/insights.ts`. */
 export async function getInsightsPage(): Promise<InsightsPageData> {
