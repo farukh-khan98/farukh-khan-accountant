@@ -6,7 +6,8 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "workers_dev": true,
   "routes": [
-    { "pattern": "farukhkhan.com", "custom_domain": true }
+    { "pattern": "farukhkhan.com", "custom_domain": true },
+    { "pattern": "www.farukhkhan.com", "custom_domain": true }
   ],
   "assets": {
     "binding": "ASSETS",
