@@ -9,7 +9,7 @@ import StorySection from "@/components/about/story/StorySection";
 import SkillsTicker from "@/components/about/ticker/SkillsTicker";
 import TrustSection from "@/components/about/trust/TrustSection";
 import JsonLd from "@/components/common/JsonLd";
-import { absoluteUrl, siteUrl } from "@/lib/seo";
+import { absoluteUrl, siteUrl, defaultOgImage } from "@/lib/seo";
 import { getAboutPage, getSiteSettings } from "@/sanity/lib/fetch";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { title, description } = about.seo;
   const image = site.seo.ogImage?.src
     ? [{ url: site.seo.ogImage.src, width: site.seo.ogImage.width, height: site.seo.ogImage.height, alt: site.seo.ogImage.alt || title }]
-    : undefined; // falls back to src/app/opengraph-image.tsx
+    : defaultOgImage;
 
   // A page-level openGraph/twitter replaces the layout's, so the shared parts are repeated here.
   return {

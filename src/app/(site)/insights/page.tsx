@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import JsonLd from "@/components/common/JsonLd";
 import InsightsHero from "@/components/insights/InsightsHero";
 import PostBrowser from "@/components/insights/PostBrowser";
-import { absoluteUrl, siteUrl } from "@/lib/seo";
+import { absoluteUrl, siteUrl, defaultOgImage } from "@/lib/seo";
 import { getInsightsPage, getPosts, getSiteSettings } from "@/sanity/lib/fetch";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { title, description } = page.seo;
   const image = site.seo.ogImage?.src
     ? [{ url: site.seo.ogImage.src, width: site.seo.ogImage.width, height: site.seo.ogImage.height, alt: site.seo.ogImage.alt || title }]
-    : undefined; // falls back to src/app/opengraph-image.tsx
+    : defaultOgImage;
 
   // A page-level openGraph/twitter replaces the layout's, so the shared parts are repeated here.
   return {

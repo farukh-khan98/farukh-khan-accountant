@@ -11,7 +11,7 @@ import ArticleSidebar, { MobileToc, ShareButtons, ShareIconButton } from "@/comp
 import NewsletterBox from "@/components/insights/NewsletterBox";
 import PostCard from "@/components/insights/PostCard";
 import { buildToc, formatDate, INTRO_ID } from "@/lib/insights";
-import { absoluteUrl, siteUrl } from "@/lib/seo";
+import { absoluteUrl, siteUrl, defaultOgImage } from "@/lib/seo";
 import { getInsightsPage, getPost, getPosts, getSiteSettings } from "@/sanity/lib/fetch";
 
 export async function generateStaticParams() {
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/insights/[slug]">
   const title = post.seo?.title || post.title;
   const description = post.seo?.description || post.excerpt || undefined;
   const path = `/insights/${post.slug}`;
-  const cover = post.image?.src ? [{ url: social(post.image.src), width: 1200, height: 630, alt: post.image.alt || post.title }] : site.seo.ogImage?.src ? [{ url: site.seo.ogImage.src }] : undefined;
+  const cover = post.image?.src ? [{ url: social(post.image.src), width: 1200, height: 630, alt: post.image.alt || post.title }] : site.seo.ogImage?.src ? [{ url: site.seo.ogImage.src }] : defaultOgImage;
 
   return {
     title,

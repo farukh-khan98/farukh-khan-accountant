@@ -5,7 +5,7 @@ import ToolsHero from "@/components/tools/hub/ToolsHero";
 import ToolCta from "@/components/tools/shell/ToolCta";
 import ToolDisclaimer from "@/components/tools/shell/ToolDisclaimer";
 import ToolFaq from "@/components/tools/shell/ToolFaq";
-import { absoluteUrl, siteUrl } from "@/lib/seo";
+import { absoluteUrl, siteUrl, defaultOgImage } from "@/lib/seo";
 import { getSiteSettings, getToolsHub, getToolsList } from "@/sanity/lib/fetch";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { title, description } = hub.seo;
   const image = site.seo.ogImage?.src
     ? [{ url: site.seo.ogImage.src, width: site.seo.ogImage.width, height: site.seo.ogImage.height, alt: site.seo.ogImage.alt || title }]
-    : undefined;
+    : defaultOgImage;
 
   return {
     title: { absolute: title },

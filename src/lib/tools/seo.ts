@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { absoluteUrl } from "@/lib/seo";
+import { absoluteUrl, defaultOgImage } from "@/lib/seo";
 import type { ToolDoc } from "@/types/tools";
 
 export function buildToolMetadata(tool: ToolDoc, ogImage?: { src: string; width: number; height: number; alt?: string } | null): Metadata {
@@ -7,7 +7,7 @@ export function buildToolMetadata(tool: ToolDoc, ogImage?: { src: string; width:
   const { title, description } = tool.seo;
   const image = ogImage?.src
     ? [{ url: ogImage.src, width: ogImage.width, height: ogImage.height, alt: ogImage.alt || title }]
-    : undefined;
+    : defaultOgImage;
 
   return {
     title: { absolute: title },
