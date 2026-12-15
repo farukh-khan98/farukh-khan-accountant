@@ -42,4 +42,4 @@ npm run deploy          # build and deploy to Cloudflare
 Settings live in `wrangler.jsonc`. Set the secrets once with `npx wrangler secret put <NAME>` for:
 `SANITY_API_WRITE_TOKEN` and `RESEND_API_KEY`. Plain values (`NEXT_PUBLIC_SANITY_PROJECT_ID`,
 `NEXT_PUBLIC_SANITY_DATASET`, `NEXT_PUBLIC_SANITY_API_VERSION`, `NEXT_PUBLIC_SITE_URL`, `CONTACT_TO_EMAIL`) go in a
-`.env.production` file at build time, because `NEXT_PUBLIC_*` values are baked in during the build.
+`.env.production` file (committed, public values only), because `NEXT_PUBLIC_*` values are baked in during the build.
