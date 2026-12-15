@@ -1,0 +1,46 @@
+import { defaultTools } from "@/data/tools";
+import { absoluteUrl } from "@/lib/seo";
+import { getContactPage, getPosts, getSiteSettings } from "@/sanity/lib/fetch";
+
+export const dynamic = "force-dynamic";
+
+/** /llms.txt: a short, Markdown guide to the site for AI assistants (llmstxt.org format). */
+export async function GET() {
+  const [site, posts, contact] = await Promise.all([getSiteSettings(), getPosts(), getContactPage()]);
+  const details = contact.contact.details.map((d) => `- ${d.label}: ${d.value}`).join("\n");
+  const tools = defaultTools
+    .filter((t) => t.status !== "hidden")
+    .map((t) => `- [${t.title}](${absoluteUrl(`/tools/${t.slug}`)}): ${t.shortDescription}`)
+    .join("\n");
+  const articles = posts.map((p) => `- [${p.title}](${absoluteUrl(`/insights/${p.slug}`)})${p.excerpt ? `: ${p.excerpt}` : ""}`).join("\n");
+
+  const body = `# Farukh Khan
+
+> ${site.siteDescription}
+
+Farukh Khan is an accountant based in ${site.seo.locality}, ${site.seo.region}, ${site.seo.country}, offering income tax (ITR), GST, TDS, bookkeeping and accounting services. This site has service information, free calculators and plain-language articles on Indian tax and compliance. Figures in the calculators are estimates, not professional advice.
+
+## Main pages
+- [Home](${absoluteUrl("/")}): overview of services and experience
+- [About](${absoluteUrl("/about")}): background and approach
+- [Expertise](${absoluteUrl("/expertise")}): services, process and FAQs
+- [Free tools](${absoluteUrl("/tools")}): calculators and utilities
+- [Insights](${absoluteUrl("/insights")}): articles
+- [Contact](${absoluteUrl("/contact")}): send a message or call
+
+## Contact
+${details}
+${site.seo.phone ? `- Phone: ${site.seo.phone}\n` : ""}- WhatsApp: https://wa.me/917876408306
+
+## Free tools
+${tools}
+
+## Articles
+${articles}
+
+## Optional
+- [Full text of all articles](${absoluteUrl("/llms-full.txt")})
+- [Sitemap](${absoluteUrl("/sitemap.xml")})
+`;
+  return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+}

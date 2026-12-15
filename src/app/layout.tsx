@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { GoogleTagManagerNoScript, GoogleTagManagerScript } from "@/components/common/GoogleTagManager";
 import MagneticButtons from "@/components/common/MagneticButtons";
 import { siteUrl } from "@/lib/seo";
 import { getSiteSettings } from "@/sanity/lib/fetch";
@@ -74,9 +75,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <link rel="preconnect" href="https://cdn.sanity.io" crossOrigin="" />
       </head>
       <body className="min-h-screen overflow-x-hidden">
+        <GoogleTagManagerNoScript />
         {children}
         <MagneticButtons />
         <SanityLive />
+        <GoogleTagManagerScript />
       </body>
     </html>
   );
