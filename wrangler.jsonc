@@ -26,7 +26,8 @@
     "NEXT_PUBLIC_SANITY_PROJECT_ID": "8cv9t1ef",
     "NEXT_PUBLIC_SANITY_DATASET": "production",
     "NEXT_PUBLIC_SANITY_API_VERSION": "2025-01-01",
-    "CONTACT_TO_EMAIL": "farukh.innovaft@gmail.com"
+    "CONTACT_TO_EMAIL": "farukh.innovaft@gmail.com",
+    "CONTACT_FROM_EMAIL": "Farukh Khan Website <noreply@farukhkhan.com>"
   },
   "observability": {
     "enabled": true
