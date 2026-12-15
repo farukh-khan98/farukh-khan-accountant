@@ -35,7 +35,6 @@ import {
 
 /** Homepage content: Sanity first, falling back field-by-field to `src/data/home.ts`. */
 export async function getHomePage(): Promise<HomePageData> {
-  "use cache";
 
   if (!isSanityConfigured) return homeData;
   try {
@@ -57,7 +56,6 @@ export async function getHomePage(): Promise<HomePageData> {
 
 /** About-page content: Sanity first, falling back field-by-field to `src/data/about.ts`. */
 export async function getAboutPage(): Promise<AboutPageData> {
-  "use cache";
 
   if (!isSanityConfigured) return aboutData;
   try {
@@ -71,7 +69,6 @@ export async function getAboutPage(): Promise<AboutPageData> {
 
 /** Expertise-page content: Sanity first, falling back field-by-field to `src/data/expertise.ts`. */
 export async function getExpertisePage(): Promise<ExpertisePageData> {
-  "use cache";
 
   if (!isSanityConfigured) return expertiseData;
   try {
@@ -85,7 +82,6 @@ export async function getExpertisePage(): Promise<ExpertisePageData> {
 
 /** Contact-page content: Sanity first, falling back field-by-field to `src/data/contact.ts`. */
 export async function getContactPage(): Promise<ContactPageData> {
-  "use cache";
 
   if (!isSanityConfigured) return contactData;
   try {
@@ -99,7 +95,6 @@ export async function getContactPage(): Promise<ContactPageData> {
 
 /** Site-wide settings (header CV link, CTA band, footer). */
 export async function getSiteSettings(): Promise<SiteSettings> {
-  "use cache";
 
   if (!isSanityConfigured) return homeData.site;
   try {
@@ -113,7 +108,6 @@ export async function getSiteSettings(): Promise<SiteSettings> {
 
 /** Tools hub (/tools): Sanity first, falling back to `defaultToolsHub`. */
 export async function getToolsHub(): Promise<ToolsHubData> {
-  "use cache";
 
   if (!isSanityConfigured) return defaultToolsHub;
   try {
@@ -127,7 +121,6 @@ export async function getToolsHub(): Promise<ToolsHubData> {
 
 /** All live tools: merges Sanity tool docs onto defaults by slug. */
 export async function getToolsList(): Promise<ToolDoc[]> {
-  "use cache";
 
   if (!isSanityConfigured) return defaultTools;
   try {
@@ -146,7 +139,6 @@ export async function getToolsList(): Promise<ToolDoc[]> {
 
 /** Single tool page data by slug. */
 export async function getTool(slug: string): Promise<ToolDoc> {
-  "use cache";
 
   const fallback = getToolBySlug(slug) ?? defaultTools[0];
   if (!isSanityConfigured) return fallback;
@@ -161,7 +153,6 @@ export async function getTool(slug: string): Promise<ToolDoc> {
 
 /** Central tax configuration singleton (rates, slabs, thresholds, rules). */
 export async function getTaxConfig(): Promise<TaxConfig> {
-  "use cache";
 
   if (!isSanityConfigured) return defaultTaxConfig;
   try {
@@ -175,7 +166,6 @@ export async function getTaxConfig(): Promise<TaxConfig> {
 
 /** Statutory compliance due dates from Sanity, falling back to defaults. */
 export async function getComplianceDates(): Promise<ComplianceDateEntry[]> {
-  "use cache";
 
   if (!isSanityConfigured) return defaultComplianceDates;
   try {
@@ -200,7 +190,6 @@ const toSummary = (p: PostDetail): PostSummary => ({
 
 /** Insights-page wording: Sanity first, falling back field-by-field to `src/data/insights.ts`. */
 export async function getInsightsPage(): Promise<InsightsPageData> {
-  "use cache";
 
   if (!isSanityConfigured) return insightsData;
   try {
@@ -217,7 +206,6 @@ export async function getInsightsPage(): Promise<InsightsPageData> {
  * `src/data/insights.ts` are shown, so the pages are never empty.
  */
 export async function getPosts(): Promise<PostSummary[]> {
-  "use cache";
 
   const fallback = defaultPosts.map(toSummary);
   if (!isSanityConfigured) return fallback;
@@ -233,7 +221,6 @@ export async function getPosts(): Promise<PostSummary[]> {
 
 /** One article by its web address, or null. */
 export async function getPost(slug: string): Promise<PostDetail | null> {
-  "use cache";
 
   const fallback = defaultPosts.find((p) => p.slug === slug) ?? null;
   if (!isSanityConfigured) return fallback;

@@ -3,10 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node scripts/clean-next-trace.mjs && node scripts/guard.mjs && next dev",
+    "dev": "rm -rf .open-next && node scripts/clean-next-trace.mjs && node scripts/guard.mjs && next dev",
     "build": "node scripts/clean-next-trace.mjs && node scripts/guard.mjs && next build && node scripts/clean-next-trace.mjs",
     "start": "node scripts/clean-next-trace.mjs && node scripts/guard.mjs && next start",
     "lint": "eslint",
+    "cf:build": "rm -rf .open-next && node scripts/guard.mjs && opennextjs-cloudflare build",
+    "preview": "npm run cf:build && opennextjs-cloudflare preview",
+    "deploy": "npm run cf:build && opennextjs-cloudflare deploy",
+    "postdeploy": "rm -rf .open-next",
     "typecheck": "next typegen && tsc --noEmit",
     "preinstall": "node scripts/guard.mjs",
     "guard": "node scripts/clean-next-trace.mjs && node scripts/guard.mjs .",
@@ -35,6 +39,7 @@
     "write-excel-file": "4.1.1"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.21.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/papaparse": "5.5.2",
@@ -44,7 +49,8 @@
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "vitest": "4.1.12"
+    "vitest": "4.1.12",
+    "wrangler": "4.173.1"
   },
   "overrides": {
     "tar": "^8.0.5",

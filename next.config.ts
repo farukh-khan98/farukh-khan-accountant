@@ -8,8 +8,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  cacheComponents: false,
   poweredByHeader: false,
   experimental: {
     // Put the (small) stylesheet in the HTML so it never blocks the first paint.

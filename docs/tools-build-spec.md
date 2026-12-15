@@ -28,8 +28,8 @@ Read sections 1 to 5 fully before writing code. Then build in the order of secti
 
 ### 1.1 Stack
 - Next.js 16.4 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS 4 (CSS-first config in `src/app/globals.css`), npm.
-- Sanity v6 for all content via `next-sanity` (`sanityFetch` and `<SanityLive />`, so published changes show without a redeploy). Embedded Studio at `/studio`, hosted Studio at `https://farukh-khan-cms.sanity.studio/`.
-- Hosting: Vercel. Source: GitHub `rakeshinnovaft/fk-dev`, branch `main`.
+- Sanity v6 for all content via `next-sanity` (`sanityFetch` and `<SanityLive />`, so published changes show without a redeploy). Studio is hosted only (not embedded in the site), at `https://farukh-khan-accountant.sanity.studio/`.
+- Hosting: Cloudflare Workers (OpenNext). Source: GitHub `farukh-khan98/farukh-khan-accountant`, branch `main`.
 
 ### 1.2 Repository layout (relevant parts)
 ```

@@ -261,7 +261,7 @@ export const homeData: HomePageData = {
       description:
         "Whether you need expert accounting support, tax guidance, or professional collaboration, I'm here to help.",
       primary: { label: "Book a Call", href: "/contact" },
-      secondary: { label: "WhatsApp", href: "https://wa.me/" },
+      secondary: { label: "WhatsApp", href: "https://wa.me/917876408306" },
       secondaryIcon: { src: "/images/icons/whatsapp.svg", alt: "WhatsApp", width: 26, height: 27 },
     },
   },

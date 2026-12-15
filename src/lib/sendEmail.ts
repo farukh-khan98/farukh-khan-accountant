@@ -16,7 +16,7 @@ export async function sendOwnerEmail(opts: { subject: string; html: string; text
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         from: process.env.CONTACT_FROM_EMAIL || "Farukh Khan Website <onboarding@resend.dev>",
-        to: [process.env.CONTACT_TO_EMAIL || "rakesholla.innovaft@gmail.com"],
+        to: [process.env.CONTACT_TO_EMAIL || "farukh.innovaft@gmail.com"],
         ...(opts.replyTo ? { reply_to: opts.replyTo } : {}),
         subject: opts.subject,
         html: opts.html,

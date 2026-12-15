@@ -1,0 +1,2 @@
+# Local values for `npm run preview` (copy to .dev.vars). Production values are Worker secrets (see README).
+NEXTJS_ENV=development

@@ -23,7 +23,7 @@ export const contactData: ContactPageData = {
     heading: { lead: "Let's Talk", accent: "Numbers." },
     description: "For roles, collaborations or finance questions, send a message. I reply within one working day.",
     details: [
-      { type: "email", label: "Email", value: "hello@farukhkhan.com", href: "mailto:hello@farukhkhan.com" },
+      { type: "email", label: "Email", value: "farukh.innovaft@gmail.com", href: "mailto:farukh.innovaft@gmail.com" },
       { type: "linkedin", label: "LinkedIn", value: "linkedin.com/in/farukhkhan", href: "https://linkedin.com/in/farukhkhan" },
       { type: "location", label: "Location", value: "Hisar, Haryana" },
     ],
@@ -63,15 +63,15 @@ export const contactData: ContactPageData = {
     help: {
       heading: { lead: "We’re Here", accent: "To Help!" },
       cards: [
-        { image: decor("/images/contact/help-email.png", 340, 268), label: "Email", value: "hello@farukhkhan.com", href: "mailto:hello@farukhkhan.com" },
+        { image: decor("/images/contact/help-email.png", 340, 268), label: "Email", value: "farukh.innovaft@gmail.com", href: "mailto:farukh.innovaft@gmail.com" },
         {
           image: decor("/images/contact/help-whatsapp.png", 348, 260),
           label: "WhatsApp",
           value: "If you have any questions regarding our Product, Connect on WhatsApp Chat.",
-          href: "https://wa.me/919226067563",
+          href: "https://wa.me/917876408306",
         },
         { image: decor("/images/contact/help-location.png", 222, 256), label: "Location", value: "Hisar, Haryana" },
-        { image: decor("/images/contact/help-phone.png", 192, 192), label: "Phone Number", value: "+91 92260 67563", href: "tel:+919226067563" },
+        { image: decor("/images/contact/help-phone.png", 192, 192), label: "Phone Number", value: "+91 78764 08306", href: "tel:+917876408306" },
       ],
     },
   },

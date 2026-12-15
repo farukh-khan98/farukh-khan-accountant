@@ -16,12 +16,12 @@ the site's job is to be fast, crawlable, clearly about "accountant in Hisar", an
 2. Same name, address and phone everywhere (website, Google profile, directories).
 
 ## The day the domain is bought
-1. Vercel > Settings > Domains: add the domain and set it as primary.
-2. Vercel > Environment Variables: `NEXT_PUBLIC_SITE_URL=https://yourdomain.com`, then redeploy.
+1. Cloudflare > Workers & Pages > farukh-khan-accountant > Settings > Domains & Routes: add the custom domain.
+2. Put `NEXT_PUBLIC_SITE_URL=https://yourdomain.com` in `.env.production`, then run `npm run deploy`.
    (Canonicals, sitemap, robots and structured data all follow this one setting.)
 3. Add the domain to Resend and verify DNS, then set `CONTACT_FROM_EMAIL` to an address on it.
 4. Google Search Console: add the domain property, verify by DNS, submit `https://yourdomain.com/sitemap.xml`.
-5. Redirect the old *.vercel.app address to the new domain (Vercel does this when the domain is primary).
+5. Redirect the old *.workers.dev address to the new domain (Cloudflare redirect rule), or disable workers.dev.
 6. Bing Webmaster Tools: import from Search Console.
 
 ## Off-site work (biggest ranking levers)

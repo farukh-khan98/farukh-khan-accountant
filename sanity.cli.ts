@@ -1,8 +1,8 @@
 import { defineCliConfig } from "sanity/cli";
 
 export default defineCliConfig({
-  api: { projectId: "ck4bd83a", dataset: "production" },
-  // Hosted Studio address: https://farukh-khan-cms.sanity.studio
-  studioHost: "farukh-khan-cms",
-  deployment: { appId: "byh6rjhphbencskatyac8xbx" },
+  api: { projectId: "8cv9t1ef", dataset: "production" },
+  // Hosted Studio address: https://farukh-khan-accountant.sanity.studio
+  studioHost: "farukh-khan-accountant",
+  deployment: { appId: "bswed54ih88d60eupbwt29wh" },
 });
