@@ -9,7 +9,8 @@ export default {
     incrementalCache: staticAssetsIncrementalCache,
     enableCacheInterception: true,
   }),
+  // .next/cache is cleared first so every build fetches fresh Sanity content (a restored build cache served stale titles).
   // The repo's dev-guard (run first by `npm run cf:build`) scans the folder it is started in, so the inner
   // build skips it: the adapter writes .open-next/.build/*.mjs before building, which the guard would flag.
-  buildCommand: "./node_modules/.bin/next build && node scripts/clean-next-trace.mjs",
+  buildCommand: "rm -rf .next/cache && ./node_modules/.bin/next build && node scripts/clean-next-trace.mjs",
 };
