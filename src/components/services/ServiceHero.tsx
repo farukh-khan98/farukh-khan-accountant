@@ -32,16 +32,16 @@ const spots = [
 export default function ServiceHero({ s }: { s: ServicePageData }) {
   const { hero } = s;
   return (
-    <section id="top" className="relative overflow-hidden bg-[#f6f6f6]">
+    <section id="top" className="relative overflow-x-clip overflow-y-hidden bg-[#f6f6f6]">
       {/* stage: soft glows */}
       <span aria-hidden className="svc-glow pointer-events-none absolute -top-40 -left-40 size-[560px] rounded-full bg-[radial-gradient(circle,#cfdcff,transparent_68%)] opacity-60" />
       <span aria-hidden className="svc-glow pointer-events-none absolute -right-32 bottom-[-180px] size-[620px] rounded-full bg-[radial-gradient(circle,#bfe6ff,transparent_68%)] opacity-60 [animation-delay:-3s]" />
       <span aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgb(18_86_255/0.05)_0_1px,transparent_1px)] [background-size:90px_100%] [mask-image:linear-gradient(180deg,#000,transparent_70%)]" />
 
       <div className="container-x relative">
-        <div className="grid items-center gap-10 pt-[104px] pb-12 sm:gap-12 sm:pt-[112px] lg:grid-cols-[1.02fr_.98fr] lg:gap-6 lg:pt-[150px] lg:pb-[92px]">
+        <div className="grid grid-cols-1 items-center gap-10 pt-[104px] pb-12 sm:gap-12 sm:pt-[112px] lg:grid-cols-[1.02fr_.98fr] lg:gap-6 lg:pt-[150px] lg:pb-[92px]">
           {/* text */}
-          <div className="flex flex-col items-start text-left">
+          <div className="flex min-w-0 flex-col items-start text-left">
             <nav aria-label="Breadcrumb" style={after(0)} className="intro mb-5 text-[15px] leading-6 text-muted">
               <ol className="flex flex-wrap items-center gap-2">
                 <li><Link href="/" className="hover:text-brand">Home</Link></li>
@@ -60,8 +60,8 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
             <SectionHeading heading={hero.heading} as="h1" size="h1" intro className="max-w-[640px]" />
             <p style={after(450)} className="intro text-lead-lg mt-5 max-w-[580px]">{hero.description}</p>
 
-            <div style={after(600)} className="intro mt-7 flex w-full flex-col gap-3 sm:mt-8 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 lg:mt-9">
-              <Button href={`/contact?service=${encodeURIComponent(s.contactService)}`} arrow className="w-full justify-between sm:w-auto sm:justify-center">
+            <div style={after(600)} className="intro mt-7 flex w-full min-w-0 flex-col gap-3 sm:mt-8 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 lg:mt-9">
+              <Button href={`/contact?service=${encodeURIComponent(s.contactService)}`} arrow className="w-full min-w-0 justify-between sm:w-auto sm:justify-center">
                 Get help with this
               </Button>
               <a
@@ -74,10 +74,10 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
               </a>
             </div>
 
-            <dl className="mt-8 grid w-full max-w-[560px] grid-cols-3 gap-3 sm:mt-10 sm:gap-4 lg:mt-12">
+            <dl className="mt-8 grid w-full max-w-[560px] grid-cols-3 gap-2.5 sm:mt-10 sm:gap-4 lg:mt-12">
               {hero.stats.map((st, i) => (
                 <div key={st.label} style={after(750 + i * 110)} className={cn("intro min-w-0 border-l-2 border-brand/25 pl-3 sm:pl-4")}>
-                  <dt className="font-heading text-[17px] leading-[22px] font-bold text-brand sm:text-[24px] sm:leading-7">{st.value}</dt>
+                  <dt className="font-heading text-[16px] leading-[21px] font-bold [overflow-wrap:anywhere] text-brand sm:text-[24px] sm:leading-7">{st.value}</dt>
                   <dd className="mt-1 text-[13px] leading-[18px] text-muted sm:text-[15px] sm:leading-5">{st.label}</dd>
                 </div>
               ))}
@@ -85,7 +85,7 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
           </div>
 
           {/* picture */}
-          <div className="relative mx-auto w-full max-w-[520px] px-3 sm:px-0 lg:max-w-none">
+          <div className="relative mx-auto w-full min-w-0 max-w-[520px] px-3 sm:px-0 lg:max-w-none">
             <div className="relative mx-auto aspect-square w-[80%] sm:w-[86%] lg:w-[84%]">
               {/* rings + orbiting dot */}
               <span aria-hidden className="svc-spin absolute -inset-[6%] rounded-full border-2 border-dashed border-brand/30" />
