@@ -252,7 +252,7 @@ export const homeData: HomePageData = {
     ],
     cvLabel: "Download CV",
     footerWordmark: { src: "/images/logos/wordmark.svg", alt: "Farukh Khan", width: 1382, height: 338 },
-    cvHref: "#",
+    cvHref: "/farukh-khan-cv.pdf",
     copyright: "© 2026 · farukhkhan.com",
     ctaBand: {
       ringLeft: decor("/images/home/band-ring-left.svg", 328, 329),

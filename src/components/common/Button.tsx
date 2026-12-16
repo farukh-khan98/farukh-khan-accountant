@@ -72,6 +72,14 @@ export default function Button({
     </>
   );
 
+  // A file (like the CV PDF) is downloaded with a plain link, not routed like a page.
+  if (href && /\.pdf$/i.test(href)) {
+    return (
+      <a href={href} download className={classes} {...magnetic}>
+        {content}
+      </a>
+    );
+  }
   if (href) {
     return (
       <Link href={href} prefetch={false} className={classes} {...magnetic}>
