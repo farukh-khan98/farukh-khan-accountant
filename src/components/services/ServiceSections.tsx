@@ -20,7 +20,7 @@ export function ServiceOverview({ s }: { s: ServicePageData }) {
     <section id="overview" className="relative mt-[var(--section-gap)] scroll-mt-24">
       <Container>
         <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_.9fr] lg:gap-16">
-          <div>
+          <div className="text-center lg:text-left">
             <SectionHeading heading={o.heading} />
             <div className="mt-5 space-y-4">
               {o.paragraphs.map((p, i) => (
@@ -79,8 +79,10 @@ export function ServiceDocuments({ s, tools }: { s: ServicePageData; tools: Tool
       <Container>
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
           <div>
-            <SectionHeading heading={d.heading} />
-            <p {...reveal("up", 200)} className="text-lead mt-4">{d.description}</p>
+            <div className="text-center lg:text-left">
+              <SectionHeading heading={d.heading} />
+              <p {...reveal("up", 200)} className="text-lead mt-4">{d.description}</p>
+            </div>
             <ul className="mt-6 space-y-3.5">
               {d.items.map((it, i) => (
                 <li key={it} {...reveal("left", i * 90)} className="flex gap-3 text-[17px] leading-[26px] text-ink-black/85"><Check />{it}</li>

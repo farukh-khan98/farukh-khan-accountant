@@ -41,9 +41,9 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
       <div className="container-x relative">
         <div className="grid grid-cols-1 items-center gap-10 pt-[104px] pb-12 sm:gap-12 sm:pt-[112px] lg:grid-cols-[1.02fr_.98fr] lg:gap-6 lg:pt-[150px] lg:pb-[92px]">
           {/* text */}
-          <div className="flex min-w-0 flex-col items-start text-left">
+          <div className="flex min-w-0 flex-col items-center text-center lg:items-start lg:text-left">
             <nav aria-label="Breadcrumb" style={after(0)} className="intro mb-5 text-[15px] leading-6 text-muted">
-              <ol className="flex flex-wrap items-center gap-2">
+              <ol className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
                 <li><Link href="/" className="hover:text-brand">Home</Link></li>
                 <li aria-hidden>/</li>
                 <li><Link href="/services" className="hover:text-brand">Services</Link></li>
@@ -60,7 +60,7 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
             <SectionHeading heading={hero.heading} as="h1" size="h1" intro className="max-w-[640px]" />
             <p style={after(450)} className="intro text-lead-lg mt-5 max-w-[580px]">{hero.description}</p>
 
-            <div style={after(600)} className="intro mt-7 flex w-full min-w-0 flex-col gap-3 sm:mt-8 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 lg:mt-9">
+            <div style={after(600)} className="intro mt-7 flex w-full min-w-0 flex-col gap-3 sm:mt-8 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-4 lg:mt-9 lg:justify-start">
               <Button href={`/contact?service=${encodeURIComponent(s.contactService)}`} arrow className="w-full min-w-0 justify-between sm:w-auto sm:justify-center">
                 Get help with this
               </Button>
@@ -76,7 +76,7 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
 
             <dl className="mt-8 grid w-full max-w-[560px] grid-cols-3 gap-2.5 sm:mt-10 sm:gap-4 lg:mt-12">
               {hero.stats.map((st, i) => (
-                <div key={st.label} style={after(750 + i * 110)} className={cn("intro min-w-0 border-l-2 border-brand/25 pl-3 sm:pl-4")}>
+                <div key={st.label} style={after(750 + i * 110)} className={cn("intro min-w-0 border-brand/25 px-1 not-first:border-l sm:border-l-2 sm:px-0 sm:pl-4 sm:text-left")}>
                   <dt className="font-heading text-[16px] leading-[21px] font-bold [overflow-wrap:anywhere] text-brand sm:text-[24px] sm:leading-7">{st.value}</dt>
                   <dd className="mt-1 text-[13px] leading-[18px] text-muted sm:text-[15px] sm:leading-5">{st.label}</dd>
                 </div>
