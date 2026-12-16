@@ -19,13 +19,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: "/expertise" },
-    openGraph: { type: "website", siteName: "Farukh Khan", title, description, locale: "en_IN", url: "/expertise", ...(image ? { images: image } : {}) },
+    alternates: { canonical: "/services" },
+    openGraph: { type: "website", siteName: "Farukh Khan", title, description, locale: "en_IN", url: "/services", ...(image ? { images: image } : {}) },
     twitter: { card: "summary_large_image", title, description, ...(image ? { images: image.map((i) => i.url) } : {}) },
   };
 }
 
-export default async function ExpertisePage() {
+export default async function ServicesPage() {
   const [data, home] = await Promise.all([getExpertisePage(), getHomePage()]);
 
   const structuredData = {
@@ -33,8 +33,8 @@ export default async function ExpertisePage() {
     "@graph": [
       {
         "@type": "WebPage",
-        "@id": `${absoluteUrl("/expertise")}#page`,
-        url: absoluteUrl("/expertise"),
+        "@id": `${absoluteUrl("/services")}#page`,
+        url: absoluteUrl("/services"),
         name: data.seo.title,
         description: data.seo.description,
         inLanguage: "en-IN",
@@ -51,7 +51,7 @@ export default async function ExpertisePage() {
       },
       {
         "@type": "FAQPage",
-        "@id": `${absoluteUrl("/expertise")}#faq`,
+        "@id": `${absoluteUrl("/services")}#faq`,
         mainEntity: data.faq.items.map((q) => ({
           "@type": "Question",
           name: q.question,
@@ -62,7 +62,7 @@ export default async function ExpertisePage() {
         "@type": "BreadcrumbList",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
-          { "@type": "ListItem", position: 2, name: "Expertise", item: absoluteUrl("/expertise") },
+          { "@type": "ListItem", position: 2, name: "Services", item: absoluteUrl("/services") },
         ],
       },
     ],

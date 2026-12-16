@@ -23,8 +23,10 @@ const nextConfig: NextConfig = {
     remotePatterns: [new URL("https://cdn.sanity.io/images/**")],
   },
   async redirects() {
+    // Expertise became Services; keep every old link working.
     // One address only: www.farukhkhan.com goes to farukhkhan.com (keeps the path and query), so Google sees no duplicate site.
     return [
+      { source: "/expertise", destination: "/services", permanent: true },
       { source: "/:path*", has: [{ type: "host", value: "www.farukhkhan.com" }], destination: "https://farukhkhan.com/:path*", permanent: true },
     ];
   },

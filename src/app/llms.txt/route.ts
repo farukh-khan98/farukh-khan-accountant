@@ -1,3 +1,4 @@
+import { servicePages } from "@/data/services";
 import { defaultTools } from "@/data/tools";
 import { absoluteUrl } from "@/lib/seo";
 import { getContactPage, getPosts, getSiteSettings } from "@/sanity/lib/fetch";
@@ -12,6 +13,7 @@ export async function GET() {
     .filter((t) => t.status !== "hidden")
     .map((t) => `- [${t.title}](${absoluteUrl(`/tools/${t.slug}`)}): ${t.shortDescription}`)
     .join("\n");
+  const serviceLinks = servicePages.map((s) => `- [${s.name}](${absoluteUrl(`/services/${s.slug}`)}): ${s.seo.description}`).join("\n");
   const articles = posts.map((p) => `- [${p.title}](${absoluteUrl(`/insights/${p.slug}`)})${p.excerpt ? `: ${p.excerpt}` : ""}`).join("\n");
 
   const body = `# Farukh Khan
@@ -23,7 +25,7 @@ Farukh Khan is an accountant based in ${site.seo.locality}, ${site.seo.region}, 
 ## Main pages
 - [Home](${absoluteUrl("/")}): overview of services and experience
 - [About](${absoluteUrl("/about")}): background and approach
-- [Expertise](${absoluteUrl("/expertise")}): services, process and FAQs
+- [Services](${absoluteUrl("/services")}): all services, process and FAQs
 - [Free tools](${absoluteUrl("/tools")}): calculators and utilities
 - [Insights](${absoluteUrl("/insights")}): articles
 - [Contact](${absoluteUrl("/contact")}): send a message or call
@@ -31,6 +33,9 @@ Farukh Khan is an accountant based in ${site.seo.locality}, ${site.seo.region}, 
 ## Contact
 ${details}
 ${site.seo.phone ? `- Phone: ${site.seo.phone}\n` : ""}- WhatsApp: https://wa.me/917876408306
+
+## Service pages
+${serviceLinks}
 
 ## Free tools
 ${tools}

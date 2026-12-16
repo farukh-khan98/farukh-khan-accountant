@@ -33,6 +33,11 @@ export default function ContactForm({ serviceOptions, copy }: { serviceOptions: 
   const [closed, setClosed] = useState<number | undefined>();
   const [values, setValues] = useState({ name: "", email: "", phone: "", service: "", message: "" });
   const [local, setLocal] = useState<ContactErrors>({});
+  // Service pages link here with ?service=<option>; pick it once on arrival (read in the browser so the page stays prerendered).
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("service");
+    if (wanted && serviceOptions.includes(wanted)) queueMicrotask(() => setValues((o) => (o.service ? o : { ...o, service: wanted })));
+  }, [serviceOptions]);
   const [localStamp, setLocalStamp] = useState<number | undefined>();
   const set = (k: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const v = k === "phone" ? digitsOnly(e.target.value) : e.target.value;

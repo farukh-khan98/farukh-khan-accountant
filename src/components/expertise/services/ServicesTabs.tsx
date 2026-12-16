@@ -6,6 +6,7 @@ import MediaImage from "@/components/common/MediaImage";
 import { BlogArrowLeftIcon, BlogArrowRightIcon } from "@/components/common/Icons";
 import SectionHeading from "@/components/common/SectionHeading";
 import { cn, reveal } from "@/components/common/helper";
+import { servicePages } from "@/data/services";
 import type { ServicesTabsData } from "@/types/expertise";
 
 /** Green tick used in the checklist (Figma uses the ✓ glyph in #5be38a). */
@@ -126,7 +127,7 @@ export default function ServicesTabs({ data }: { data: ServicesTabsData }) {
                 {/* photo + button */}
                 <div className="relative order-1 lg:order-2">
                   <MediaImage image={item.image} aspect="508 / 403" sizes="(min-width: 1024px) 508px, 90vw" className="rounded-[14px] bg-[#d9d9d9]" />
-                  <PhotoLink href={item.ctaHref} label={item.ctaLabel} />
+                  <PhotoLink href={servicePages.find((p) => p.name === item.title) ? `/services/${servicePages.find((p) => p.name === item.title)!.slug}` : item.ctaHref} label={servicePages.some((p) => p.name === item.title) ? "Learn more" : item.ctaLabel} />
                 </div>
               </div>
             </div>

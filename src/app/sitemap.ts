@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { servicePages } from "@/data/services";
 import { defaultTools } from "@/data/tools";
 import { absoluteUrl } from "@/lib/seo";
 import { getPosts } from "@/sanity/lib/fetch";
@@ -24,14 +25,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.85,
     }));
 
+  const serviceEntries: MetadataRoute.Sitemap = servicePages.map((s) => ({ url: absoluteUrl(`/services/${s.slug}`), lastModified, changeFrequency: "monthly", priority: 0.85 }));
+
   return [
     { url: absoluteUrl("/"), lastModified, changeFrequency: "monthly", priority: 1 },
     { url: absoluteUrl("/about"), lastModified, changeFrequency: "monthly", priority: 0.8 },
-    { url: absoluteUrl("/expertise"), lastModified, changeFrequency: "monthly", priority: 0.8 },
+    { url: absoluteUrl("/services"), lastModified, changeFrequency: "monthly", priority: 0.8 },
     { url: absoluteUrl("/contact"), lastModified, changeFrequency: "yearly", priority: 0.7 },
     { url: absoluteUrl("/insights"), lastModified, changeFrequency: "weekly", priority: 0.8 },
     { url: absoluteUrl("/tools"), lastModified, changeFrequency: "weekly", priority: 0.9 },
     { url: absoluteUrl("/privacy-policy"), lastModified, changeFrequency: "yearly", priority: 0.3 },
+    ...serviceEntries,
     ...toolEntries,
     ...postEntries,
   ];

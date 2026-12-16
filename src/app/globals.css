@@ -732,3 +732,30 @@ body {
   counter-increment: post-section;
   content: counter(post-section, decimal-leading-zero) ". ";
 }
+
+/* Service pages: slow rotating rings and an orbiting dot behind the hero picture. `rotate` (not `transform`) so it never fights other motion. */
+@keyframes fk-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes fk-glow {
+  50% {
+    opacity: 0.85;
+    scale: 1.08;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .svc-spin {
+    animation: fk-spin 46s linear infinite;
+  }
+  .svc-spin-rev {
+    animation: fk-spin 70s linear infinite reverse;
+  }
+  .svc-orbit {
+    animation: fk-spin 14s linear infinite;
+  }
+  .svc-glow {
+    animation: fk-glow 6s ease-in-out infinite;
+  }
+}
