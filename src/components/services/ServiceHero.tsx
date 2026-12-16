@@ -46,7 +46,7 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
               <ol className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
                 <li><Link href="/" className="hover:text-brand">Home</Link></li>
                 <li aria-hidden>/</li>
-                <li><Link href="/services" className="hover:text-brand">Services</Link></li>
+                <li><Link href="/services" className="hover:text-brand">{s.labels.breadcrumbServices}</Link></li>
                 <li aria-hidden>/</li>
                 <li aria-current="page" className="font-semibold text-ink-black">{s.name}</li>
               </ol>
@@ -54,7 +54,7 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
 
             <span style={after(120)} className="intro intro-pop mb-5 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-white/80 py-1.5 pr-4 pl-2 text-[15px] leading-6 font-semibold text-brand shadow-[0_6px_18px_-8px_rgb(18_86_255/0.4)] backdrop-blur">
               <span className="grid size-7 place-items-center rounded-full bg-brand text-[13px] text-white">{s.number}</span>
-              Service · Across India
+              {s.labels.heroBadge}
             </span>
 
             <SectionHeading heading={hero.heading} as="h1" size="h1" intro className="max-w-[640px]" />
@@ -62,7 +62,7 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
 
             <div style={after(600)} className="intro mt-7 flex w-full min-w-0 flex-col gap-3 sm:mt-8 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-4 lg:mt-9 lg:justify-start">
               <Button href={`/contact?service=${encodeURIComponent(s.contactService)}`} arrow className="w-full min-w-0 justify-between sm:w-auto sm:justify-center">
-                Get help with this
+                {s.labels.ctaLabel}
               </Button>
               <a
                 href={WHATSAPP}
@@ -70,7 +70,7 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
                 rel="noopener noreferrer"
                 className="inline-flex h-[54px] w-full items-center justify-center gap-2 rounded-full sm:w-auto border border-brand/25 bg-white px-6 text-[18px] font-semibold text-brand transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-10px_rgb(18_86_255/0.5)]"
               >
-                Chat on WhatsApp
+                {s.labels.whatsappLabel}
               </a>
             </div>
 

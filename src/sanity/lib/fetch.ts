@@ -15,7 +15,7 @@ import type { ContactPageData } from "@/types/contact";
 import type { ExpertisePageData } from "@/types/expertise";
 import type { HomePageData, SiteSettings } from "@/types/home";
 import type { InsightsPageData, PostDetail, PostSummary } from "@/types/insights";
-import { servicePages as defaultServicePages } from "@/data/services";
+import { defaultServiceLabels, servicePages as defaultServicePages } from "@/data/services";
 import type { ServicePageData } from "@/types/services";
 import type { ComplianceDateEntry, TaxConfig, ToolDoc, ToolsHubData } from "@/types/tools";
 import { isSanityConfigured } from "../env";
@@ -275,7 +275,7 @@ function blankService(slug: string, n: number): ServicePageData {
     overview: { heading, paragraphs: [], whoForHeading: "Who this is for", whoFor: [] },
     included: { heading, description: "", items: [] },
     documents: { heading, description: "", items: [], note: "" },
-    toolSlugs: [], faq: [],
+    toolSlugs: [], faq: [], labels: defaultServiceLabels(slug),
   };
 }
 

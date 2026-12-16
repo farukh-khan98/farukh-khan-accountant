@@ -85,7 +85,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
         "@id": `${absoluteUrl(path)}#breadcrumb`,
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
-          { "@type": "ListItem", position: 2, name: "Services", item: absoluteUrl("/services") },
+          { "@type": "ListItem", position: 2, name: s.labels.breadcrumbServices, item: absoluteUrl("/services") },
           { "@type": "ListItem", position: 3, name: s.name, item: absoluteUrl(path) },
         ],
       },
@@ -102,10 +102,10 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
       <ServiceDocuments s={s} tools={tools} />
       <NotepadFaq
         data={{
-          heading: { lead: `${s.name} Questions,`, accent: "Answered." },
-          description: `Common questions about ${s.name.toLowerCase()} services.`,
+          heading: s.labels.faqHeading,
+          description: s.labels.faqDescription,
           items: s.faq.map((q) => ({ question: q.question, answer: q.answer })),
-          footerLink: { label: "Ask your own question", href: `/contact?service=${encodeURIComponent(s.contactService)}` },
+          footerLink: { label: s.labels.faqLinkLabel, href: `/contact?service=${encodeURIComponent(s.contactService)}` },
         }}
       />
       <OtherServices current={s.slug} all={servicePages} />

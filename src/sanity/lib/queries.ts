@@ -192,7 +192,7 @@ export const POST_BY_SLUG_QUERY = defineQuery(`*[_type == "post" && slug.current
 }`);
 
 export const SERVICE_PAGES_QUERY = defineQuery(`*[_type == "servicePage" && defined(slug)] | order(order asc){
-  name, slug, order, contactService, toolSlugs, seo,
+  name, slug, number, summary, order, contactService, toolSlugs, seo, labels,
   hero{ heading, description, chips, stats, "image": image${MEDIA} },
   overview, included, documents, faq
 }`);

@@ -92,8 +92,8 @@ export function ServiceDocuments({ s, tools }: { s: ServicePageData; tools: Tool
           </div>
           {tools.length ? (
             <div {...reveal("card", 150)} className="rounded-[28px] bg-[#153689] p-5 sm:p-6 md:p-7 text-white lg:p-9">
-              <h3 className="font-heading text-[24px] leading-8 font-bold">Free tools that help</h3>
-              <p className="mt-2 text-[16px] leading-[25px] text-white/75">Quick, no-login calculators from this site.</p>
+              <h3 className="font-heading text-[24px] leading-8 font-bold">{s.labels.toolsHeading}</h3>
+              <p className="mt-2 text-[16px] leading-[25px] text-white/75">{s.labels.toolsText}</p>
               <ul className="mt-5 space-y-3">
                 {tools.map((t) => (
                   <li key={t.slug}>
@@ -122,15 +122,15 @@ export function OtherServices({ current, all }: { current: string; all: ServiceP
     <section id="other-services" className="mt-[var(--section-gap)] scroll-mt-24">
       <Container>
         <div className="mx-auto flex max-w-[760px] flex-col items-center gap-3.5 text-center">
-          <SectionHeading heading={{ lead: "Explore Other", accent: "Services." }} />
+          <SectionHeading heading={(all.find((x) => x.slug === current) ?? all[0])?.labels.otherHeading ?? { lead: "Explore Other", accent: "Services." }} />
         </div>
         <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {others.map((x, i) => (
             <li key={x.slug} {...reveal("up", i * 90)}>
               <Link href={`/services/${x.slug}`} className="group flex h-full flex-col rounded-[22px] border border-[#e3e9f8] bg-white p-5 transition-[translate,box-shadow] duration-500 ease-out hover:-translate-y-1 hover:shadow-[0_24px_40px_-26px_rgb(18_86_255/0.45)]">
                 <span className="font-heading text-[19px] leading-6 font-bold text-ink-black">{x.name}</span>
-                <span className="mt-2 grow text-[15px] leading-[22px] text-ink-black/70">{x.hero.description.split(",")[0]}.</span>
-                <span className="mt-4 inline-flex items-center gap-1.5 text-[15px] font-semibold text-brand">Learn more <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-1" /></span>
+                <span className="mt-2 grow text-[15px] leading-[22px] text-ink-black/70">{x.summary || `${x.hero.description.split(",")[0]}.`}</span>
+                <span className="mt-4 inline-flex items-center gap-1.5 text-[15px] font-semibold text-brand">{x.labels.learnMoreLabel} <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-1" /></span>
               </Link>
             </li>
           ))}

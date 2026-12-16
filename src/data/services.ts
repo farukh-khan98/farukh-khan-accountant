@@ -1,7 +1,7 @@
 import type { ServicePageData } from "@/types/services";
 
 /** The six service pages (/services/<slug>). Wording is general: dates and limits change, so each page tells visitors to confirm their own case. */
-export const servicePages: ServicePageData[] = [
+const baseServices: Omit<ServicePageData, "labels">[] = [
   {
     "slug": "income-tax-return-filing",
     "contactService": "Income Tax Return (ITR) Filing",
@@ -893,5 +893,22 @@ export const servicePages: ServicePageData[] = [
     ]
   }
 ];
+
+/** Small fixed texts, written per service so each page can change them in Sanity. */
+export const defaultServiceLabels = (name: string): ServicePageData["labels"] => ({
+  breadcrumbServices: "Services",
+  heroBadge: "Service · Across India",
+  ctaLabel: "Get help with this",
+  whatsappLabel: "Chat on WhatsApp",
+  toolsHeading: "Free tools that help",
+  toolsText: "Quick, no-login calculators from this site.",
+  faqHeading: { lead: `${name} Questions,`, accent: "Answered." },
+  faqDescription: `Common questions about ${name.toLowerCase()} services.`,
+  faqLinkLabel: "Ask your own question",
+  otherHeading: { lead: "Explore Other", accent: "Services." },
+  learnMoreLabel: "Learn more",
+});
+
+export const servicePages: ServicePageData[] = baseServices.map((s) => ({ ...s, labels: defaultServiceLabels(s.name) }));
 
 export const getServiceBySlug = (slug: string) => servicePages.find((s) => s.slug === slug);

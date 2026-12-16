@@ -26,6 +26,22 @@ export interface ServicePageData {
   };
   included: { heading: AccentHeading; description: string; items: { title: string; text: string }[] };
   documents: { heading: AccentHeading; description: string; items: string[]; note: string };
+  /** Short line on the "Explore other services" cards (defaults to the start of the hero text) */
+  summary?: string;
+  /** Small fixed texts on the page; all editable */
+  labels: {
+    breadcrumbServices: string;
+    heroBadge: string;
+    ctaLabel: string;
+    whatsappLabel: string;
+    toolsHeading: string;
+    toolsText: string;
+    faqHeading: AccentHeading;
+    faqDescription: string;
+    faqLinkLabel: string;
+    otherHeading: AccentHeading;
+    learnMoreLabel: string;
+  };
   /** Slugs of free tools that help with this service */
   toolSlugs: string[];
   faq: { question: string; answer: string }[];
