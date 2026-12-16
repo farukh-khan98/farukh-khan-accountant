@@ -10,11 +10,8 @@ import { defaultTools } from "@/data/tools";
 import { absoluteUrl, defaultOgImage, siteUrl } from "@/lib/seo";
 import { getExpertisePage, getHomePage, getServicePage, getServicePages, getSiteSettings } from "@/sanity/lib/fetch";
 
-export const dynamicParams = true;
-
-export async function generateStaticParams() {
-  return (await getServicePages()).map((s) => ({ slug: s.slug }));
-}
+/** Rendered on every request so edits published in Sanity show up right away. */
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;

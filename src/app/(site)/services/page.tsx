@@ -8,6 +8,9 @@ import BlogSection from "@/components/homepage/blog/BlogSection";
 import { absoluteUrl, siteUrl, defaultOgImage } from "@/lib/seo";
 import { getExpertisePage, getHomePage, getServicePages, getSiteSettings } from "@/sanity/lib/fetch";
 
+/** Rendered on every request so edits published in Sanity show up right away. */
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(): Promise<Metadata> {
   const [page, site] = await Promise.all([getExpertisePage(), getSiteSettings()]);
   const { title, description } = page.seo;
