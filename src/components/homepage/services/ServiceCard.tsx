@@ -1,5 +1,22 @@
+import Link from "next/link";
 import MediaImage from "@/components/common/MediaImage";
 import type { ServiceItem } from "@/types/home";
+import { servicePages } from "@/data/services";
+
+/** Homepage card titles are short ("GST"); map them to the matching service page. */
+const slugByTitle: Record<string, string> = {
+  "income tax": "income-tax-return-filing",
+  gst: "gst-registration-and-return-filing",
+  tds: "tds-return-filing",
+  bookkeeping: "bookkeeping-services",
+  "accounts payable": "accounts-payable-services",
+  "accounts receivable": "accounts-receivable-services",
+};
+
+function hrefFor(title: string) {
+  const slug = slugByTitle[title.trim().toLowerCase()];
+  return slug && servicePages.some((p) => p.slug === slug) ? `/services/${slug}` : "/services";
+}
 
 /**
  * 292x406 card, 15px padding, image 262x255 (r16), title Britti 20/20, copy Inter 16/24.
@@ -16,7 +33,12 @@ export default function ServiceCard({ item }: { item: ServiceItem }) {
         className="pointer-events-none absolute top-[255px] left-[164px] h-[19px] w-[115px] rounded-full bg-[#0088ff] opacity-0 blur-[20px] transition-opacity duration-300 group-data-[active=true]:opacity-100"
       />
       <MediaImage image={item.image} aspect="262 / 255" sizes="262px" className="relative rounded-2xl" />
-      <h3 className="font-heading relative mt-[19px] text-[20px] leading-5 font-semibold">{item.title}</h3>
+      <h3 className="font-heading mt-[19px] text-[20px] leading-5 font-semibold">
+        <Link href={hrefFor(item.title)} draggable={false} className="after:absolute after:inset-0 after:z-10 after:content-[''] focus-visible:outline-none">
+          {item.title}
+          <span className="sr-only"> — view service details</span>
+        </Link>
+      </h3>
       <p className="relative mt-3 text-[16px] leading-6 opacity-80">{item.text}</p>
     </article>
   );

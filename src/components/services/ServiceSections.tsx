@@ -91,7 +91,7 @@ export function ServiceDocuments({ s, tools }: { s: ServicePageData; tools: Tool
             <p {...reveal("up", 300)} className="mt-6 rounded-2xl bg-[#f3f6ff] px-5 py-4 text-[15px] leading-[23px] text-muted">{d.note}</p>
           </div>
           {tools.length ? (
-            <div {...reveal("card", 150)} className="rounded-[28px] bg-[#153689] p-7 text-white lg:p-9">
+            <div {...reveal("card", 150)} className="rounded-[28px] bg-[#153689] p-5 sm:p-6 md:p-7 text-white lg:p-9">
               <h3 className="font-heading text-[24px] leading-8 font-bold">Free tools that help</h3>
               <p className="mt-2 text-[16px] leading-[25px] text-white/75">Quick, no-login calculators from this site.</p>
               <ul className="mt-5 space-y-3">
