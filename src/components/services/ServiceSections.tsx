@@ -55,15 +55,14 @@ export function ServiceIncluded({ s }: { s: ServicePageData }) {
         </div>
         <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:mt-14 lg:grid-cols-3 lg:gap-6">
           {d.items.map((it, i) => (
-            <li
-              key={it.title}
-              {...reveal("up", (i % 3) * 120)}
-              className="group relative overflow-hidden rounded-[24px] border border-[#e3e9f8] bg-white p-7 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1.5 hover:border-brand/30 hover:shadow-[0_28px_44px_-26px_rgb(18_86_255/0.45)]"
-            >
-              <span aria-hidden className="absolute -right-10 -bottom-10 size-32 rounded-full bg-brand/5 transition-transform duration-500 group-hover:scale-150" />
-              <span className="font-heading relative grid size-12 place-items-center rounded-2xl bg-brand text-[18px] font-bold text-white shadow-[0_10px_20px_-8px_rgb(18_86_255/0.7)]">{String(i + 1).padStart(2, "0")}</span>
-              <h3 className="font-heading relative mt-5 text-[21px] leading-7 font-bold text-ink-black">{it.title}</h3>
-              <p className="relative mt-2 text-[16px] leading-[25px] text-ink-black/75">{it.text}</p>
+            <li key={it.title} {...reveal("up", (i % 3) * 120)} className="h-full">
+              {/* the hover lift lives on this inner box, so it never competes with the scroll-in animation on the <li> */}
+              <div className="group relative h-full overflow-hidden rounded-[24px] border border-[#e3e9f8] bg-white p-6 transition-[translate,box-shadow,border-color] duration-500 ease-out hover:-translate-y-1 hover:border-brand/30 hover:shadow-[0_28px_44px_-26px_rgb(18_86_255/0.45)] sm:p-7">
+                <span aria-hidden className="absolute -right-10 -bottom-10 size-32 rounded-full bg-brand/5 transition-transform duration-700 ease-out group-hover:scale-150" />
+                <span className="font-heading relative grid size-12 place-items-center rounded-2xl bg-brand text-[18px] font-bold text-white shadow-[0_10px_20px_-8px_rgb(18_86_255/0.7)]">{String(i + 1).padStart(2, "0")}</span>
+                <h3 className="font-heading relative mt-5 text-[21px] leading-7 font-bold text-ink-black">{it.title}</h3>
+                <p className="relative mt-2 text-[16px] leading-[25px] text-ink-black/75">{it.text}</p>
+              </div>
             </li>
           ))}
         </ul>
@@ -126,7 +125,7 @@ export function OtherServices({ current, all }: { current: string; all: ServiceP
         <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {others.map((x, i) => (
             <li key={x.slug} {...reveal("up", i * 90)}>
-              <Link href={`/services/${x.slug}`} className="group flex h-full flex-col rounded-[22px] border border-[#e3e9f8] bg-white p-5 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_24px_40px_-26px_rgb(18_86_255/0.45)]">
+              <Link href={`/services/${x.slug}`} className="group flex h-full flex-col rounded-[22px] border border-[#e3e9f8] bg-white p-5 transition-[translate,box-shadow] duration-500 ease-out hover:-translate-y-1 hover:shadow-[0_24px_40px_-26px_rgb(18_86_255/0.45)]">
                 <span className="font-heading text-[14px] font-bold text-brand">{x.number}</span>
                 <span className="font-heading mt-1 text-[19px] leading-6 font-bold text-ink-black">{x.name}</span>
                 <span className="mt-2 grow text-[15px] leading-[22px] text-ink-black/70">{x.hero.description.split(",")[0]}.</span>

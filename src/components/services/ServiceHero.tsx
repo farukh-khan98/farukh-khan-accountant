@@ -39,7 +39,7 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
       <span aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgb(18_86_255/0.05)_0_1px,transparent_1px)] [background-size:90px_100%] [mask-image:linear-gradient(180deg,#000,transparent_70%)]" />
 
       <div className="container-x relative">
-        <div className="grid items-center gap-12 pt-[112px] pb-14 lg:grid-cols-[1.02fr_.98fr] lg:gap-6 lg:pt-[150px] lg:pb-[92px]">
+        <div className="grid items-center gap-10 pt-[104px] pb-12 sm:gap-12 sm:pt-[112px] lg:grid-cols-[1.02fr_.98fr] lg:gap-6 lg:pt-[150px] lg:pb-[92px]">
           {/* text */}
           <div className="flex flex-col items-start text-left">
             <nav aria-label="Breadcrumb" style={after(0)} className="intro mb-5 text-[15px] leading-6 text-muted">
@@ -60,37 +60,37 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
             <SectionHeading heading={hero.heading} as="h1" size="h1" intro className="max-w-[640px]" />
             <p style={after(450)} className="intro text-lead-lg mt-5 max-w-[580px]">{hero.description}</p>
 
-            <div style={after(600)} className="intro mt-8 flex flex-wrap items-center gap-4 lg:mt-9">
-              <Button href={`/contact?service=${encodeURIComponent(s.contactService)}`} arrow>
-                Get help with {s.name}
+            <div style={after(600)} className="intro mt-7 flex w-full flex-col gap-3 sm:mt-8 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 lg:mt-9">
+              <Button href={`/contact?service=${encodeURIComponent(s.contactService)}`} arrow className="w-full justify-between sm:w-auto sm:justify-center">
+                Get help with this
               </Button>
               <a
                 href={WHATSAPP}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-[54px] items-center gap-2 rounded-full border border-brand/25 bg-white px-6 text-[18px] font-semibold text-brand transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-10px_rgb(18_86_255/0.5)]"
+                className="inline-flex h-[54px] w-full items-center justify-center gap-2 rounded-full sm:w-auto border border-brand/25 bg-white px-6 text-[18px] font-semibold text-brand transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-10px_rgb(18_86_255/0.5)]"
               >
                 Chat on WhatsApp
               </a>
             </div>
 
-            <dl className="mt-10 grid w-full max-w-[560px] grid-cols-3 gap-4 lg:mt-12">
+            <dl className="mt-8 grid w-full max-w-[560px] grid-cols-3 gap-3 sm:mt-10 sm:gap-4 lg:mt-12">
               {hero.stats.map((st, i) => (
-                <div key={st.label} style={after(750 + i * 110)} className={cn("intro border-l-2 border-brand/25 pl-4")}>
-                  <dt className="font-heading text-[20px] leading-6 font-bold text-brand sm:text-[24px] sm:leading-7">{st.value}</dt>
-                  <dd className="mt-1 text-[14px] leading-5 text-muted sm:text-[15px]">{st.label}</dd>
+                <div key={st.label} style={after(750 + i * 110)} className={cn("intro min-w-0 border-l-2 border-brand/25 pl-3 sm:pl-4")}>
+                  <dt className="font-heading text-[17px] leading-[22px] font-bold text-brand sm:text-[24px] sm:leading-7">{st.value}</dt>
+                  <dd className="mt-1 text-[13px] leading-[18px] text-muted sm:text-[15px] sm:leading-5">{st.label}</dd>
                 </div>
               ))}
             </dl>
           </div>
 
           {/* picture */}
-          <div className="relative mx-auto w-full max-w-[560px] lg:max-w-none">
-            <div className="relative mx-auto aspect-square w-[88%] lg:w-[84%]">
+          <div className="relative mx-auto w-full max-w-[520px] px-3 sm:px-0 lg:max-w-none">
+            <div className="relative mx-auto aspect-square w-[80%] sm:w-[86%] lg:w-[84%]">
               {/* rings + orbiting dot */}
-              <span aria-hidden className="svc-spin absolute -inset-[7%] rounded-full border-2 border-dashed border-brand/30" />
-              <span aria-hidden className="svc-spin-rev absolute -inset-[17%] rounded-full border border-brand/15" />
-              <span aria-hidden className="svc-orbit absolute -inset-[7%]">
+              <span aria-hidden className="svc-spin absolute -inset-[6%] rounded-full border-2 border-dashed border-brand/30" />
+              <span aria-hidden className="svc-spin-rev absolute -inset-[12%] rounded-full border border-brand/15 lg:-inset-[17%]" />
+              <span aria-hidden className="svc-orbit absolute -inset-[6%]">
                 <span className="absolute top-0 left-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand shadow-[0_0_0_6px_rgb(18_86_255/0.18),0_0_24px_rgb(18_86_255/0.7)]" />
               </span>
 
@@ -112,9 +112,9 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
               ))}
             </div>
             {/* chips (phones/tablets: a tidy row under the picture) */}
-            <ul className="mt-6 flex flex-wrap justify-center gap-2.5 lg:hidden">
+            <ul className="mt-8 flex flex-wrap justify-center gap-2 sm:gap-2.5 lg:hidden">
               {hero.chips.slice(0, 4).map((c, i) => (
-                <li key={c} style={after(800 + i * 100)} className="intro intro-pop flex items-center gap-2 rounded-full border border-white/70 bg-white py-2 pr-4 pl-2.5 text-[14px] leading-5 font-semibold text-ink-black shadow-[0_10px_20px_-12px_rgb(17_24_60/0.35)]">
+                <li key={c} style={after(800 + i * 100)} className="intro intro-pop flex items-center gap-2 rounded-full border border-white/70 bg-white py-1.5 pr-3.5 pl-2 text-[13px] leading-5 font-semibold text-ink-black shadow-[0_10px_20px_-12px_rgb(17_24_60/0.35)]">
                   <Tick />
                   {c}
                 </li>
