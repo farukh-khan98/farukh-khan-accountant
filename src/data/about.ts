@@ -11,7 +11,7 @@ export const aboutData: AboutPageData = {
   seo: {
     title: "About Farukh Khan — Accountant & Finance Lead in Hisar",
     description:
-      "Meet Farukh Khan, an accounting professional in Hisar, Haryana. 8+ years of bookkeeping, GST, income tax and TDS compliance, explained with clarity and handled with care.",
+      "Meet Farukh Khan, an accountant in Hisar, Haryana: 8+ years of bookkeeping, GST, income tax and TDS compliance, handled with care.",
   },
 
   hero: {

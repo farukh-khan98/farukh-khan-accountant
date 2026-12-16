@@ -6,6 +6,8 @@ import { getPosts } from "@/sanity/lib/fetch";
 /** One entry per public page. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = await getPosts();
+  // Pages are rebuilt on every deploy, so the build date is the honest "last updated" for the fixed pages.
+  const lastModified = new Date();
   const postEntries: MetadataRoute.Sitemap = posts.map((p) => ({
     url: absoluteUrl(`/insights/${p.slug}`),
     lastModified: p.publishedAt,
@@ -17,17 +19,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((t) => t.status !== "hidden")
     .map((t) => ({
       url: absoluteUrl(`/tools/${t.slug}`),
+      lastModified,
       changeFrequency: "monthly",
       priority: 0.85,
     }));
 
   return [
-    { url: absoluteUrl("/"), changeFrequency: "monthly", priority: 1 },
-    { url: absoluteUrl("/about"), changeFrequency: "monthly", priority: 0.8 },
-    { url: absoluteUrl("/expertise"), changeFrequency: "monthly", priority: 0.8 },
-    { url: absoluteUrl("/contact"), changeFrequency: "yearly", priority: 0.7 },
-    { url: absoluteUrl("/insights"), changeFrequency: "weekly", priority: 0.8 },
-    { url: absoluteUrl("/tools"), changeFrequency: "weekly", priority: 0.9 },
+    { url: absoluteUrl("/"), lastModified, changeFrequency: "monthly", priority: 1 },
+    { url: absoluteUrl("/about"), lastModified, changeFrequency: "monthly", priority: 0.8 },
+    { url: absoluteUrl("/expertise"), lastModified, changeFrequency: "monthly", priority: 0.8 },
+    { url: absoluteUrl("/contact"), lastModified, changeFrequency: "yearly", priority: 0.7 },
+    { url: absoluteUrl("/insights"), lastModified, changeFrequency: "weekly", priority: 0.8 },
+    { url: absoluteUrl("/tools"), lastModified, changeFrequency: "weekly", priority: 0.9 },
+    { url: absoluteUrl("/privacy-policy"), lastModified, changeFrequency: "yearly", priority: 0.3 },
     ...toolEntries,
     ...postEntries,
   ];

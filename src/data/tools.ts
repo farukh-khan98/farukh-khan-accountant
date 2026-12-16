@@ -7,7 +7,7 @@ export const defaultToolsHub: ToolsHubData = {
   seo: {
     title: "Free Accounting, GST & Tax Tools for India | Farukh Khan",
     description:
-      "Free, ad-free, no-login tools for Indian accountants, CAs, and business owners: GST calculator, TDS & Income Tax calculators, GSTR-2B reconciliation, Excel to Tally XML, bank statement cleaner, and more.",
+      "Free, no-login tools for Indian accountants and businesses: GST, TDS and income tax calculators, GSTR-2B reconciliation, Excel to Tally XML and more.",
   },
   heading: { lead: "Free Tools For", accent: "Accountants & Businesses" },
   intro:

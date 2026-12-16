@@ -11,9 +11,9 @@ const logo = (src: string, alt: string, width: number, height: number) => ({ ima
 
 export const expertiseData: ExpertisePageData = {
   seo: {
-    title: "Accounting, GST, TDS & Income Tax Services in Hisar | Farukh Khan",
+    title: "Accounting, GST, TDS & ITR Services in Hisar",
     description:
-      "End-to-end accounting and tax services from Farukh Khan, Hisar: income tax (ITR) filing, GST returns, TDS, bookkeeping, accounts payable and receivable, handled accurately and on time.",
+      "Income tax (ITR) filing, GST returns, TDS, bookkeeping and accounts payable & receivable in Hisar, handled accurately and on time.",
   },
 
   hero: {

@@ -234,13 +234,13 @@ export const homeData: HomePageData = {
       locality: "Hisar",
       region: "Haryana",
       country: "IN",
-      phone: "",
+      phone: "+917876408306",
       sameAs: ["https://linkedin.com/in/farukhkhan"],
       areaServed: ["Hisar", "Haryana", "India"],
     },
-    siteTitle: "Farukh Khan — Accountant in Hisar | GST, Income Tax, TDS & Bookkeeping",
+    siteTitle: "Farukh Khan | Accountant in Hisar – GST, ITR & TDS",
     siteDescription:
-      "Farukh Khan is an accountant in Hisar, Haryana, handling GST return filing, income tax (ITR) filing, TDS returns, bookkeeping and MIS reporting for businesses and individuals — accurate and on time.",
+      "Farukh Khan, accountant in Hisar, Haryana: GST returns, income tax (ITR), TDS, bookkeeping and MIS reporting. Accurate and on time.",
     logo: { src: "/images/logos/logo.svg", alt: "Farukh Khan", width: 169, height: 42 },
     logoAlt: "Farukh Khan — home",
     nav: [

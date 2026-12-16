@@ -181,6 +181,11 @@ export interface SeoSettings {
   region: string;
   country: string;
   phone: string;
+  streetAddress?: string;
+  postalCode?: string;
+  openingHours?: string[];
+  priceRange?: string;
+  mapUrl?: string;
   sameAs: string[];
   areaServed: string[];
 }

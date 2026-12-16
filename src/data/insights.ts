@@ -11,9 +11,9 @@ const img = (src: string, alt: string, width = 1200, height = 1105) => ({ src, a
 
 export const insightsData: InsightsPageData = {
   seo: {
-    title: "Insights: Practical GST, TDS, Income Tax & Bookkeeping Articles | Farukh Khan",
+    title: "GST, TDS & Income Tax Articles | Farukh Khan",
     description:
-      "Short, practical articles on GST, TDS, income tax and bookkeeping for Indian business owners, written by Farukh Khan, an accountant in Hisar, Haryana.",
+      "Short, practical articles on GST, TDS, income tax and bookkeeping for Indian business owners, by Farukh Khan, accountant in Hisar.",
   },
   hero: {
     texture: decor("/images/insights/hero-bg.jpg", 1536, 1024),

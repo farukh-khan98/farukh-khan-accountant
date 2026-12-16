@@ -59,6 +59,8 @@ export async function generateMetadata(): Promise<Metadata> {
       description: site.siteDescription,
       ...(ogImage ? { images: ogImage.map((i) => i.url) } : {}),
     },
+    // Google Search Console HTML-tag verification (set NEXT_PUBLIC_GSC_VERIFICATION; DNS verification needs nothing here).
+    ...(process.env.NEXT_PUBLIC_GSC_VERIFICATION ? { verification: { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION } } : {}),
     robots: {
       index: true,
       follow: true,

@@ -22,6 +22,12 @@ const nextConfig: NextConfig = {
     qualities: [50, 65, 75],
     remotePatterns: [new URL("https://cdn.sanity.io/images/**")],
   },
+  async redirects() {
+    // One address only: www.farukhkhan.com goes to farukhkhan.com (keeps the path and query), so Google sees no duplicate site.
+    return [
+      { source: "/:path*", has: [{ type: "host", value: "www.farukhkhan.com" }], destination: "https://farukhkhan.com/:path*", permanent: true },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
