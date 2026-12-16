@@ -128,8 +128,7 @@ export function OtherServices({ current, all }: { current: string; all: ServiceP
           {others.map((x, i) => (
             <li key={x.slug} {...reveal("up", i * 90)}>
               <Link href={`/services/${x.slug}`} className="group flex h-full flex-col rounded-[22px] border border-[#e3e9f8] bg-white p-5 transition-[translate,box-shadow] duration-500 ease-out hover:-translate-y-1 hover:shadow-[0_24px_40px_-26px_rgb(18_86_255/0.45)]">
-                <span className="font-heading text-[14px] font-bold text-brand">{x.number}</span>
-                <span className="font-heading mt-1 text-[19px] leading-6 font-bold text-ink-black">{x.name}</span>
+                <span className="font-heading text-[19px] leading-6 font-bold text-ink-black">{x.name}</span>
                 <span className="mt-2 grow text-[15px] leading-[22px] text-ink-black/70">{x.hero.description.split(",")[0]}.</span>
                 <span className="mt-4 inline-flex items-center gap-1.5 text-[15px] font-semibold text-brand">Learn more <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-1" /></span>
               </Link>
