@@ -3,18 +3,17 @@ import type { ServicePageData } from "@/types/services";
 /** The six service pages (/services/<slug>). Wording is general: dates and limits change, so each page tells visitors to confirm their own case. */
 export const servicePages: ServicePageData[] = [
   {
-    "slug": "income-tax-return-filing-hisar",
+    "slug": "income-tax-return-filing",
     "contactService": "Income Tax Return (ITR) Filing",
     "name": "Income Tax",
     "number": "01",
     "seo": {
-      "title": "Income Tax Return (ITR) Filing in Hisar | Farukh Khan",
-      "description": "ITR filing in Hisar for salaried people, professionals and businesses: tax computation, AIS and 26AS checks, advance tax and notices. Talk to Farukh Khan.",
+      "title": "Income Tax Return (ITR) Filing | Farukh Khan",
+      "description": "ITR filing for salaried people, professionals and businesses: tax computation, AIS and 26AS checks, advance tax and notices. Talk to Farukh Khan.",
       "keywords": [
-        "ITR filing in Hisar",
-        "income tax return filing Hisar",
-        "income tax consultant Hisar",
-        "ITR filing Haryana",
+        "ITR filing",
+        "income tax return filing",
+        "income tax consultant",
         "tax computation",
         "advance tax",
         "AIS 26AS reconciliation",
@@ -27,7 +26,7 @@ export const servicePages: ServicePageData[] = [
         "lead": "Income Tax Returns,",
         "accent": "Filed Right First Time."
       },
-      "description": "Clear tax computation, reconciled records and on-time ITR filing for individuals, professionals and businesses in Hisar and across India.",
+      "description": "Clear tax computation, reconciled records and on-time ITR filing for individuals, professionals and businesses across India.",
       "chips": [
         "ITR Filing",
         "Tax Computation",
@@ -145,29 +144,29 @@ export const servicePages: ServicePageData[] = [
         "answer": "Do not ignore it. Send me the notice and your return, and I will explain what it means, what the department is asking, and the reply and deadline."
       },
       {
-        "question": "Do you file returns for people outside Hisar?",
-        "answer": "Yes. Income tax filing is online, so documents can be shared by email or WhatsApp. Clients in Hisar can also meet in person."
+        "question": "Can you file my return if I am not in your city?",
+        "answer": "Yes. Income tax filing is online, so documents can be shared by email or WhatsApp, wherever you are in India. Meetings in person are possible for clients in Hisar."
       }
     ]
   },
   {
-    "slug": "gst-registration-and-return-filing-hisar",
+    "slug": "gst-registration-and-return-filing",
     "contactService": "GST Registration & Filing",
     "name": "GST",
     "number": "02",
     "seo": {
-      "title": "GST Registration & Return Filing in Hisar | Farukh Khan",
-      "description": "GST registration, GSTR-1 and GSTR-3B filing, GSTR-2B and ITC reconciliation, e-invoice and e-way bill help in Hisar. Accurate and on time.",
+      "title": "GST Registration & Return Filing | Farukh Khan",
+      "description": "GST registration, GSTR-1 and GSTR-3B filing, GSTR-2B and ITC reconciliation, e-invoice and e-way bill help. Accurate and on time.",
       "keywords": [
-        "GST registration in Hisar",
-        "GST return filing Hisar",
-        "GST consultant Hisar",
+        "GST registration",
+        "GST return filing",
+        "GST consultant",
         "GSTR-1 GSTR-3B filing",
         "GSTR-2B reconciliation",
         "input tax credit",
         "e-invoice",
         "e-way bill",
-        "GST filing Haryana"
+        "GST filing"
       ]
     },
     "hero": {
@@ -192,8 +191,8 @@ export const servicePages: ServicePageData[] = [
           "label": "ITC reconciled"
         },
         {
-          "value": "Hisar",
-          "label": "Based, serving India"
+          "value": "Pan-India",
+          "label": "Online service"
         }
       ],
       "image": {
@@ -300,23 +299,23 @@ export const servicePages: ServicePageData[] = [
     ]
   },
   {
-    "slug": "tds-return-filing-hisar",
+    "slug": "tds-return-filing",
     "contactService": "TDS Filing & Compliance",
     "name": "TDS",
     "number": "03",
     "seo": {
-      "title": "TDS Return Filing & Compliance in Hisar | Farukh Khan",
-      "description": "TDS section and rate checks, on-time challan deposit, quarterly TDS returns and Form 16/16A for businesses in Hisar. Avoid notices and interest.",
+      "title": "TDS Return Filing & Compliance | Farukh Khan",
+      "description": "TDS section and rate checks, on-time challan deposit, quarterly TDS returns and Form 16/16A for businesses across India. Avoid notices and interest.",
       "keywords": [
-        "TDS return filing in Hisar",
-        "TDS consultant Hisar",
+        "TDS return filing",
+        "TDS consultant",
         "TDS compliance",
         "quarterly TDS return",
         "Form 16 Form 16A",
         "TDS rates",
         "TDS section finder",
         "TDS notice",
-        "TDS filing Haryana"
+        "TDS filing"
       ]
     },
     "hero": {
@@ -449,23 +448,23 @@ export const servicePages: ServicePageData[] = [
     ]
   },
   {
-    "slug": "bookkeeping-services-hisar",
+    "slug": "bookkeeping-services",
     "contactService": "Accounting & Bookkeeping",
     "name": "Bookkeeping",
     "number": "04",
     "seo": {
-      "title": "Bookkeeping & Accounting Services in Hisar | Farukh Khan",
-      "description": "Daily voucher entries, bank reconciliation, month-end closing and P&L / balance sheet for businesses in Hisar. Tally and Zoho Books. Accurate books you can trust.",
+      "title": "Bookkeeping & Accounting Services | Farukh Khan",
+      "description": "Daily voucher entries, bank reconciliation, month-end closing and P&L / balance sheet for businesses across India. Tally and Zoho Books. Accurate books you can trust.",
       "keywords": [
-        "bookkeeping services in Hisar",
-        "accounting services Hisar",
-        "accountant in Hisar",
+        "bookkeeping services",
+        "accounting services",
+        "accountant for tax and accounting",
         "Tally bookkeeping",
         "bank reconciliation",
         "month-end closing",
         "profit and loss balance sheet",
         "MIS reporting",
-        "outsourced accounting Haryana"
+        "outsourced accounting"
       ]
     },
     "hero": {
@@ -598,21 +597,21 @@ export const servicePages: ServicePageData[] = [
     ]
   },
   {
-    "slug": "accounts-payable-services-hisar",
+    "slug": "accounts-payable-services",
     "contactService": "Accounting & Bookkeeping",
     "name": "Accounts Payable",
     "number": "05",
     "seo": {
-      "title": "Accounts Payable Services in Hisar | Farukh Khan",
-      "description": "Vendor bill processing, payment runs, TDS on payments and vendor ledger reconciliation for businesses in Hisar. Pay on time, keep suppliers happy.",
+      "title": "Accounts Payable Services | Farukh Khan",
+      "description": "Vendor bill processing, payment runs, TDS on payments and vendor ledger reconciliation for businesses across India. Pay on time, keep suppliers happy.",
       "keywords": [
-        "accounts payable services Hisar",
+        "accounts payable services",
         "vendor bill processing",
         "vendor reconciliation",
         "payment runs",
         "TDS on vendor payments",
         "outsourced accounts payable",
-        "accountant in Hisar",
+        "accountant for tax and accounting",
         "creditors management"
       ]
     },
@@ -746,21 +745,21 @@ export const servicePages: ServicePageData[] = [
     ]
   },
   {
-    "slug": "accounts-receivable-services-hisar",
+    "slug": "accounts-receivable-services",
     "contactService": "Accounting & Bookkeeping",
     "name": "Accounts Receivable",
     "number": "06",
     "seo": {
-      "title": "Accounts Receivable Services in Hisar | Farukh Khan",
-      "description": "Invoicing, collection follow-ups, ageing reports and customer reconciliation for businesses in Hisar. Get paid faster and see who owes what.",
+      "title": "Accounts Receivable Services | Farukh Khan",
+      "description": "Invoicing, collection follow-ups, ageing reports and customer reconciliation for businesses across India. Get paid faster and see who owes what.",
       "keywords": [
-        "accounts receivable services Hisar",
+        "accounts receivable services",
         "invoicing services",
         "collection follow-up",
         "debtors ageing report",
         "customer reconciliation",
         "outsourced accounts receivable",
-        "accountant in Hisar",
+        "accountant for tax and accounting",
         "payment follow-up"
       ]
     },

@@ -63,12 +63,12 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
       {
         "@type": "Service",
         "@id": `${absoluteUrl(path)}#service`,
-        name: `${s.name} services in Hisar`,
+        name: `${s.name} services`,
         serviceType: s.name,
         description: s.seo.description,
         url: absoluteUrl(path),
         provider: { "@id": `${siteUrl}/#business` },
-        areaServed: [{ "@type": "City", name: "Hisar" }, { "@type": "State", name: "Haryana" }, { "@type": "Country", name: "India" }],
+        areaServed: { "@type": "Country", name: "India" },
         keywords: s.seo.keywords.join(", "),
         hasOfferCatalog: {
           "@type": "OfferCatalog",
@@ -104,7 +104,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
       <NotepadFaq
         data={{
           heading: { lead: `${s.name} Questions,`, accent: "Answered." },
-          description: `Common questions about ${s.name.toLowerCase()} services in Hisar.`,
+          description: `Common questions about ${s.name.toLowerCase()} services.`,
           items: s.faq.map((q) => ({ question: q.question, answer: q.answer })),
           footerLink: { label: "Ask your own question", href: `/contact?service=${encodeURIComponent(s.contactService)}` },
         }}

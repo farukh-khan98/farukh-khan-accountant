@@ -27,6 +27,13 @@ const nextConfig: NextConfig = {
     // One address only: www.farukhkhan.com goes to farukhkhan.com (keeps the path and query), so Google sees no duplicate site.
     return [
       { source: "/expertise", destination: "/services", permanent: true },
+      // Service pages first went live with "-hisar" in the address; send those old links to the clean ones.
+      { source: "/services/income-tax-return-filing-hisar", destination: "/services/income-tax-return-filing", permanent: true },
+      { source: "/services/gst-registration-and-return-filing-hisar", destination: "/services/gst-registration-and-return-filing", permanent: true },
+      { source: "/services/tds-return-filing-hisar", destination: "/services/tds-return-filing", permanent: true },
+      { source: "/services/bookkeeping-services-hisar", destination: "/services/bookkeeping-services", permanent: true },
+      { source: "/services/accounts-payable-services-hisar", destination: "/services/accounts-payable-services", permanent: true },
+      { source: "/services/accounts-receivable-services-hisar", destination: "/services/accounts-receivable-services", permanent: true },
       { source: "/:path*", has: [{ type: "host", value: "www.farukhkhan.com" }], destination: "https://farukhkhan.com/:path*", permanent: true },
     ];
   },

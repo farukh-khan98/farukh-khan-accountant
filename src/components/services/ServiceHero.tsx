@@ -54,7 +54,7 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
 
             <span style={after(120)} className="intro intro-pop mb-5 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-white/80 py-1.5 pr-4 pl-2 text-[15px] leading-6 font-semibold text-brand shadow-[0_6px_18px_-8px_rgb(18_86_255/0.4)] backdrop-blur">
               <span className="grid size-7 place-items-center rounded-full bg-brand text-[13px] text-white">{s.number}</span>
-              Service · Hisar, Haryana
+              Service · Across India
             </span>
 
             <SectionHeading heading={hero.heading} as="h1" size="h1" intro className="max-w-[640px]" />
