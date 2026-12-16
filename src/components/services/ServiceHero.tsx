@@ -19,10 +19,10 @@ function Tick() {
 
 /** Where each floating chip sits around the picture from lg up (phones show them as a wrapped row instead). */
 const spots = [
-  "lg:top-[7%] lg:-left-[9%]",
-  "lg:top-[30%] lg:-right-[7%]",
-  "lg:bottom-[24%] lg:-left-[11%]",
-  "lg:bottom-[5%] lg:right-[6%]",
+  "lg:top-[7%] lg:-left-[7%]",
+  "lg:top-[30%] lg:-right-[6%]",
+  "lg:bottom-[24%] lg:-left-[9%]",
+  "lg:bottom-[5%] lg:right-[4%]",
 ];
 
 /**
@@ -39,7 +39,7 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
       <span aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgb(18_86_255/0.05)_0_1px,transparent_1px)] [background-size:90px_100%] [mask-image:linear-gradient(180deg,#000,transparent_70%)]" />
 
       <div className="container-x relative">
-        <div className="grid grid-cols-1 items-center gap-10 pt-[104px] pb-12 sm:gap-12 sm:pt-[112px] lg:grid-cols-[1.02fr_.98fr] lg:gap-6 lg:pt-[150px] lg:pb-[92px]">
+        <div className="grid grid-cols-1 items-center gap-8 pt-[104px] pb-12 sm:gap-10 sm:pt-[112px] lg:grid-cols-[1.02fr_.98fr] lg:gap-12 xl:gap-16 lg:pt-[150px] lg:pb-[92px]">
           {/* text */}
           <div className="flex min-w-0 flex-col items-center text-center lg:items-start lg:text-left">
             <nav aria-label="Breadcrumb" style={after(0)} className="intro mb-5 text-[15px] leading-6 text-muted">
@@ -85,11 +85,11 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
           </div>
 
           {/* picture */}
-          <div className="relative mx-auto w-full min-w-0 max-w-[520px] px-3 sm:px-0 lg:max-w-none">
-            <div className="relative mx-auto aspect-square w-[80%] sm:w-[86%] lg:w-[84%]">
+          <div className="relative mx-auto w-full min-w-0 max-w-[520px] px-3 py-10 sm:px-0 sm:py-14 lg:max-w-none lg:py-0">
+            <div className="relative mx-auto aspect-square w-[78%] sm:w-[80%] lg:w-[76%] xl:w-[80%]">
               {/* rings + orbiting dot */}
               <span aria-hidden className="svc-spin absolute -inset-[6%] rounded-full border-2 border-dashed border-brand/30" />
-              <span aria-hidden className="svc-spin-rev absolute -inset-[12%] rounded-full border border-brand/15 lg:-inset-[17%]" />
+              <span aria-hidden className="svc-spin-rev absolute -inset-[12%] rounded-full border border-brand/15 lg:-inset-[13%]" />
               <span aria-hidden className="svc-orbit absolute -inset-[6%]">
                 <span className="absolute top-0 left-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand shadow-[0_0_0_6px_rgb(18_86_255/0.18),0_0_24px_rgb(18_86_255/0.7)]" />
               </span>
@@ -112,7 +112,7 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
               ))}
             </div>
             {/* chips (phones/tablets: a tidy row under the picture) */}
-            <ul className="mt-8 flex flex-wrap justify-center gap-2 sm:gap-2.5 lg:hidden">
+            <ul className="mt-16 flex flex-wrap justify-center gap-2 sm:mt-20 sm:gap-2.5 lg:hidden">
               {hero.chips.slice(0, 4).map((c, i) => (
                 <li key={c} style={after(800 + i * 100)} className="intro intro-pop flex items-center gap-2 rounded-full border border-white/70 bg-white py-1.5 pr-3.5 pl-2 text-[13px] leading-5 font-semibold text-ink-black shadow-[0_10px_20px_-12px_rgb(17_24_60/0.35)]">
                   <Tick />
