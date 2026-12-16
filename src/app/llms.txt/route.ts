@@ -1,13 +1,12 @@
-import { servicePages } from "@/data/services";
 import { defaultTools } from "@/data/tools";
 import { absoluteUrl } from "@/lib/seo";
-import { getContactPage, getPosts, getSiteSettings } from "@/sanity/lib/fetch";
+import { getContactPage, getPosts, getServicePages, getSiteSettings } from "@/sanity/lib/fetch";
 
 export const dynamic = "force-dynamic";
 
 /** /llms.txt: a short, Markdown guide to the site for AI assistants (llmstxt.org format). */
 export async function GET() {
-  const [site, posts, contact] = await Promise.all([getSiteSettings(), getPosts(), getContactPage()]);
+  const [site, posts, contact, servicePages] = await Promise.all([getSiteSettings(), getPosts(), getContactPage(), getServicePages()]);
   const details = contact.contact.details.map((d) => `- ${d.label}: ${d.value}`).join("\n");
   const tools = defaultTools
     .filter((t) => t.status !== "hidden")

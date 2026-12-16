@@ -6,9 +6,11 @@ import SectionHeading from "@/components/common/SectionHeading";
 import type { ServicesData } from "@/types/home";
 import ServiceCard from "./ServiceCard";
 import { reveal } from "@/components/common/helper";
+import { getServicePages } from "@/sanity/lib/fetch";
 
 /** Figma: 1440x457 — left copy (389w), slider of 292x406 cards bleeding off the right edge. */
-export default function ServicesSection({ data }: { data: ServicesData }) {
+export default async function ServicesSection({ data }: { data: ServicesData }) {
+  const services = await getServicePages();
   return (
     <section id="expertise" className="defer-render relative mt-[var(--section-gap)] scroll-mt-24 overflow-hidden">
       <CmsImage
@@ -35,7 +37,7 @@ export default function ServicesSection({ data }: { data: ServicesData }) {
               trackClassName="-mt-4 -ml-8 gap-6 scroll-pl-8 pt-4 pb-14 pl-8 -mr-[var(--page-x)] pr-[var(--page-x)]"
             >
               {data.items.map((item) => (
-                <ServiceCard key={item.title} item={item} />
+                <ServiceCard key={item.title} item={item} services={services} />
               ))}
             </ScrollSlider>
           </div>

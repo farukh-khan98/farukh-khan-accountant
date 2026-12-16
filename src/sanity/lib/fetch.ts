@@ -15,6 +15,8 @@ import type { ContactPageData } from "@/types/contact";
 import type { ExpertisePageData } from "@/types/expertise";
 import type { HomePageData, SiteSettings } from "@/types/home";
 import type { InsightsPageData, PostDetail, PostSummary } from "@/types/insights";
+import { servicePages as defaultServicePages } from "@/data/services";
+import type { ServicePageData } from "@/types/services";
 import type { ComplianceDateEntry, TaxConfig, ToolDoc, ToolsHubData } from "@/types/tools";
 import { isSanityConfigured } from "../env";
 import { sanityFetch } from "./live";
@@ -31,7 +33,7 @@ import {
   TAX_CONFIG_QUERY,
   TOOLS_HUB_QUERY,
   TOOLS_LIST_QUERY,
-  TOOL_BY_SLUG_QUERY, EXPERTISE_QUERY } from "./queries";
+  TOOL_BY_SLUG_QUERY, EXPERTISE_QUERY, SERVICE_PAGES_QUERY } from "./queries";
 
 /** Homepage content: Sanity first, falling back field-by-field to `src/data/home.ts`. */
 export async function getHomePage(): Promise<HomePageData> {
@@ -234,4 +236,49 @@ export async function getPost(slug: string): Promise<PostDetail | null> {
     console.error(`[sanity] post (${slug}) fetch failed, using defaults`, error);
     return fallback;
   }
+}
+
+/**
+ * All service pages: each Sanity "Service page" document is merged over the built-in page with the same slug
+ * (empty fields keep the built-in text). A document with a new slug becomes a new page.
+ */
+export async function getServicePages(): Promise<ServicePageData[]> {
+  if (!isSanityConfigured) return defaultServicePages;
+  try {
+    const { data: docs } = await sanityFetch({ query: SERVICE_PAGES_QUERY });
+    if (!Array.isArray(docs) || docs.length === 0) return defaultServicePages;
+    const bySlug = new Map<string, Record<string, unknown>>();
+    for (const d of docs) if (d && typeof d.slug === "string") bySlug.set(d.slug, d as Record<string, unknown>);
+    const merged = defaultServicePages.map((def) => mergeDefaults(def, bySlug.get(def.slug)));
+    const extra = [...bySlug.entries()]
+      .filter(([slug]) => !defaultServicePages.some((d) => d.slug === slug))
+      .map(([, d], i) => mergeDefaults(blankService(String(d.slug), defaultServicePages.length + i + 1), d));
+    return [...merged, ...extra].sort((a, b) => (orderOf(bySlug, a) - orderOf(bySlug, b)));
+  } catch (error) {
+    console.error("[sanity] servicePages fetch failed, using defaults", error);
+    return defaultServicePages;
+  }
+}
+
+function orderOf(map: Map<string, Record<string, unknown>>, s: ServicePageData): number {
+  const o = map.get(s.slug)?.order;
+  return typeof o === "number" ? o : defaultServicePages.findIndex((d) => d.slug === s.slug) + 1 || 999;
+}
+
+function blankService(slug: string, n: number): ServicePageData {
+  const media = { src: "/images/home/service-bookkeeping.jpg", alt: "", width: 1000, height: 754 };
+  const heading = { lead: "", accent: "" };
+  return {
+    slug, contactService: "Accounting & Bookkeeping", name: slug, number: String(n).padStart(2, "0"),
+    seo: { title: "", description: "", keywords: [] },
+    hero: { heading, description: "", chips: [], stats: [], image: media },
+    overview: { heading, paragraphs: [], whoForHeading: "Who this is for", whoFor: [] },
+    included: { heading, description: "", items: [] },
+    documents: { heading, description: "", items: [], note: "" },
+    toolSlugs: [], faq: [],
+  };
+}
+
+export async function getServicePage(slug: string): Promise<ServicePageData | undefined> {
+  return (await getServicePages()).find((s) => s.slug === slug);
 }

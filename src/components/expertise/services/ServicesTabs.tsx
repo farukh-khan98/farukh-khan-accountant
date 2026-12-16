@@ -6,7 +6,6 @@ import MediaImage from "@/components/common/MediaImage";
 import { BlogArrowLeftIcon, BlogArrowRightIcon } from "@/components/common/Icons";
 import SectionHeading from "@/components/common/SectionHeading";
 import { cn, reveal } from "@/components/common/helper";
-import { servicePages } from "@/data/services";
 import type { ServicesTabsData } from "@/types/expertise";
 
 /** Green tick used in the checklist (Figma uses the ✓ glyph in #5be38a). */
@@ -25,7 +24,7 @@ const arrow =
  * Figma: heading + pill tab bar, then a 913x439 card (copy and checklist left, photo right) with round arrows at the
  * sides. Tabs, arrows and the arrow keys all switch the service; the card slides in from the direction you moved.
  */
-export default function ServicesTabs({ data }: { data: ServicesTabsData }) {
+export default function ServicesTabs({ data, services = [] }: { data: ServicesTabsData; services?: { name: string; slug: string }[] }) {
   const items = data.items;
   const [active, setActive] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
@@ -127,7 +126,7 @@ export default function ServicesTabs({ data }: { data: ServicesTabsData }) {
                 {/* photo + button */}
                 <div className="relative order-1 lg:order-2">
                   <MediaImage image={item.image} aspect="508 / 403" sizes="(min-width: 1024px) 508px, 90vw" className="rounded-[14px] bg-[#d9d9d9]" />
-                  <PhotoLink href={servicePages.find((p) => p.name === item.title) ? `/services/${servicePages.find((p) => p.name === item.title)!.slug}` : item.ctaHref} label={servicePages.some((p) => p.name === item.title) ? "Learn more" : item.ctaLabel} />
+                  <PhotoLink href={services.find((p) => p.name === item.title) ? `/services/${services.find((p) => p.name === item.title)!.slug}` : item.ctaHref} label={services.some((p) => p.name === item.title) ? "Learn more" : item.ctaLabel} />
                 </div>
               </div>
             </div>

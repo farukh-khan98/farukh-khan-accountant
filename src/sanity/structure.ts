@@ -16,6 +16,7 @@ export const structure: StructureResolver = (S) =>
     .title("Content")
     .items([
       ...SINGLETONS.map((s) => S.listItem().title(s.title).id(s.id).child(S.document().schemaType(s.type).documentId(s.id))),
+      S.documentTypeListItem("servicePage").title("Service pages (/services/…)"),
       S.documentTypeListItem("post").title("Insights: blog articles"),
       S.documentTypeListItem("postCategory").title("Insights: categories (Filter menu)"),
       S.divider(),

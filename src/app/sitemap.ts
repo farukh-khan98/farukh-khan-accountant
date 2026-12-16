@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
-import { servicePages } from "@/data/services";
 import { defaultTools } from "@/data/tools";
 import { absoluteUrl } from "@/lib/seo";
-import { getPosts } from "@/sanity/lib/fetch";
+import { getPosts, getServicePages } from "@/sanity/lib/fetch";
 
 /** One entry per public page. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = await getPosts();
+  const servicePages = await getServicePages();
   // Pages are rebuilt on every deploy, so the build date is the honest "last updated" for the fixed pages.
   const lastModified = new Date();
   const postEntries: MetadataRoute.Sitemap = posts.map((p) => ({

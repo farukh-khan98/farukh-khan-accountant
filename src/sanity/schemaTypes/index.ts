@@ -9,6 +9,7 @@ import { insightsPage } from "./documents/insightsPage";
 import { newsletterSubscriber } from "./documents/newsletterSubscriber";
 import { postDocument } from "./documents/post";
 import { postCategory } from "./documents/postCategory";
+import { servicePage } from "./documents/servicePage";
 import { siteSettings } from "./documents/siteSettings";
 import { taxConfig } from "./documents/taxConfig";
 import { toolDocument } from "./documents/tool";
@@ -31,6 +32,7 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   aboutPage,
   expertisePage,
   contactPage,
+  servicePage,
   insightsPage,
   postDocument,
   postCategory,

@@ -6,7 +6,7 @@ import ServicesTabs from "@/components/expertise/services/ServicesTabs";
 import JsonLd from "@/components/common/JsonLd";
 import BlogSection from "@/components/homepage/blog/BlogSection";
 import { absoluteUrl, siteUrl, defaultOgImage } from "@/lib/seo";
-import { getExpertisePage, getHomePage, getSiteSettings } from "@/sanity/lib/fetch";
+import { getExpertisePage, getHomePage, getServicePages, getSiteSettings } from "@/sanity/lib/fetch";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [page, site] = await Promise.all([getExpertisePage(), getSiteSettings()]);
@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ServicesPage() {
-  const [data, home] = await Promise.all([getExpertisePage(), getHomePage()]);
+  const [data, home, services] = await Promise.all([getExpertisePage(), getHomePage(), getServicePages()]);
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -72,7 +72,7 @@ export default async function ServicesPage() {
     <>
       <JsonLd data={structuredData} />
       <ExpertiseHero data={data.hero} />
-      <ServicesTabs data={data.services} />
+      <ServicesTabs data={data.services} services={services} />
       <ProcessSection data={data.process} />
       <NotepadFaq data={data.faq} />
       {/* the blue call-to-action band follows directly, so this page needs its own gap (Figma: 125px) */}

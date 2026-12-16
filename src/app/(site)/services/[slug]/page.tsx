@@ -7,19 +7,18 @@ import BlogSection from "@/components/homepage/blog/BlogSection";
 import ServiceHero from "@/components/services/ServiceHero";
 import { OtherServices, ServiceDocuments, ServiceIncluded, ServiceOverview } from "@/components/services/ServiceSections";
 import { defaultTools } from "@/data/tools";
-import { getServiceBySlug, servicePages } from "@/data/services";
 import { absoluteUrl, defaultOgImage, siteUrl } from "@/lib/seo";
-import { getExpertisePage, getHomePage, getSiteSettings } from "@/sanity/lib/fetch";
+import { getExpertisePage, getHomePage, getServicePage, getServicePages, getSiteSettings } from "@/sanity/lib/fetch";
 
-export const dynamicParams = false;
+export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return servicePages.map((s) => ({ slug: s.slug }));
+export async function generateStaticParams() {
+  return (await getServicePages()).map((s) => ({ slug: s.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const s = getServiceBySlug(slug);
+  const s = await getServicePage(slug);
   if (!s) return {};
   const site = await getSiteSettings();
   const { title, description, keywords } = s.seo;
@@ -39,10 +38,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ServicePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const s = getServiceBySlug(slug);
+  const s = await getServicePage(slug);
   if (!s) notFound();
 
-  const [expertise, home] = await Promise.all([getExpertisePage(), getHomePage()]);
+  const [expertise, home, servicePages] = await Promise.all([getExpertisePage(), getHomePage(), getServicePages()]);
   const path = `/services/${s.slug}`;
   const tools = s.toolSlugs.map((t) => defaultTools.find((d) => d.slug === t)).filter((t): t is NonNullable<typeof t> => Boolean(t));
 
