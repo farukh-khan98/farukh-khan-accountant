@@ -7,7 +7,7 @@ const image = (name: string, title: string, description?: string) =>
 
 export const expertiseHeroSection = defineType({
   name: "expertiseHeroSection",
-  title: "Expertise hero",
+  title: "Services hero",
   type: "object",
   fields: [
     image("texture", "Background texture", "Faint leaf shadow. Decorative: leave the alt text empty."),

@@ -3,7 +3,7 @@ import type { StructureResolver } from "sanity/structure";
 const SINGLETONS = [
   { id: "homePage", type: "homePage", title: "Homepage" },
   { id: "aboutPage", type: "aboutPage", title: "About page" },
-  { id: "expertisePage", type: "expertisePage", title: "Expertise page" },
+  { id: "expertisePage", type: "expertisePage", title: "Services page (/services)" },
   { id: "contactPage", type: "contactPage", title: "Contact page" },
   { id: "insightsPage", type: "insightsPage", title: "Insights page (wording)" },
   { id: "siteSettings", type: "siteSettings", title: "Site settings" },

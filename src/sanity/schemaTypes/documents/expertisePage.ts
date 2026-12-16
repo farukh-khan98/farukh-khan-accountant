@@ -2,7 +2,7 @@ import { defineField, defineType } from "sanity";
 
 export const expertisePage = defineType({
   name: "expertisePage",
-  title: "Expertise page",
+  title: "Services page (/services)",
   type: "document",
   groups: [
     { name: "seo", title: "SEO", default: true },
@@ -27,5 +27,5 @@ export const expertisePage = defineType({
     defineField({ name: "process", type: "expertiseProcessSection", group: "process" }),
     defineField({ name: "faq", type: "notepadFaqSection", group: "faq" }),
   ],
-  preview: { prepare: () => ({ title: "Expertise page" }) },
+  preview: { prepare: () => ({ title: "Services page (/services)" }) },
 });
