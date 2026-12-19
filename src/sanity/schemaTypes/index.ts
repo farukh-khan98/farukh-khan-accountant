@@ -1,4 +1,6 @@
 import type { SchemaTypeDefinition } from "sanity";
+import { adminSettings } from "./documents/adminSettings";
+import { adminVideo } from "./documents/adminVideo";
 import { aboutPage } from "./documents/aboutPage";
 import { contactPage } from "./documents/contactPage";
 import { expertisePage } from "./documents/expertisePage";
@@ -43,6 +45,8 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   toolDocument,
   taxConfig,
   complianceDate,
+  adminSettings,
+  adminVideo,
   // shared objects
   accentHeading,
   cta,

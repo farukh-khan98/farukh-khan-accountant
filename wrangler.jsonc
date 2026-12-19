@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "farukh-khan-accountant",
-  "main": ".open-next/worker.js",
+  "main": "worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "workers_dev": true,
@@ -29,6 +29,7 @@
     "CONTACT_TO_EMAIL": "farukh.innovaft@gmail.com",
     "CONTACT_FROM_EMAIL": "Farukh Khan Website <noreply@farukhkhan.com>"
   },
+  "triggers": { "crons": ["*/5 * * * *"] },
   "observability": {
     "enabled": true
   }

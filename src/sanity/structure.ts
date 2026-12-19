@@ -9,6 +9,8 @@ const SINGLETONS = [
   { id: "siteSettings", type: "siteSettings", title: "Site settings" },
   { id: "toolsHub", type: "toolsHub", title: "Tools hub (/tools)" },
   { id: "taxConfig", type: "taxConfig", title: "Tax rates & rules" },
+  // The dot in the id keeps it private: Sanity only serves such documents to requests with a token.
+  { id: "admin.settings", type: "adminSettings", title: "Admin settings (/admin login & social keys)" },
 ];
 
 export const structure: StructureResolver = (S) =>
@@ -25,6 +27,7 @@ export const structure: StructureResolver = (S) =>
       S.divider(),
       S.documentTypeListItem("contactSubmission").title("Contact submissions"),
       S.documentTypeListItem("newsletterSubscriber").title("Newsletter subscribers"),
+      S.documentTypeListItem("adminVideo").title("Admin videos (managed in /admin)"),
     ]);
 
 export const singletonTypes = new Set(SINGLETONS.map((s) => s.type));

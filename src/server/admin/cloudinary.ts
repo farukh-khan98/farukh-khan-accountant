@@ -1,0 +1,69 @@
+/** Cloudinary: signed browser uploads (no file ever passes through the Worker), delivery URLs, delete. */
+
+export const UPLOAD_FOLDER = "farukh-khan/admin-videos";
+
+function config() {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  if (!cloudName || !apiKey || !apiSecret) return null;
+  return { cloudName, apiKey, apiSecret };
+}
+
+export function cloudName(): string {
+  return process.env.CLOUDINARY_CLOUD_NAME?.trim() ?? "";
+}
+
+async function sha1Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function sign(params: Record<string, string | number>, secret: string): Promise<string> {
+  const base = Object.keys(params)
+    .sort()
+    .map((k) => `${k}=${params[k]}`)
+    .join("&");
+  return sha1Hex(base + secret);
+}
+
+/** Parameters the browser needs to upload one video straight to Cloudinary. */
+export async function createUploadSignature() {
+  const c = config();
+  if (!c) throw new Error("Cloudinary is not configured (CLOUDINARY_CLOUD_NAME / API_KEY / API_SECRET).");
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = await sign({ folder: UPLOAD_FOLDER, timestamp }, c.apiSecret);
+  return { cloudName: c.cloudName, apiKey: c.apiKey, timestamp, folder: UPLOAD_FOLDER, signature };
+}
+
+/** Only accept video URLs that really are in our Cloudinary account and folder. */
+export function isOurVideo(publicId: string, url: string): boolean {
+  const name = cloudName();
+  if (!name) return false;
+  return (
+    publicId.startsWith(`${UPLOAD_FOLDER}/`) &&
+    /^[\w\-/]+$/.test(publicId) &&
+    url.startsWith(`https://res.cloudinary.com/${name}/video/upload/`) &&
+    url.includes(publicId)
+  );
+}
+
+/** Same video re-encoded as H.264 + AAC MP4: what Instagram and Facebook accept. */
+export function socialVideoUrl(publicId: string): string {
+  return `https://res.cloudinary.com/${cloudName()}/video/upload/f_mp4,vc_h264,ac_aac/${publicId}.mp4`;
+}
+
+export function thumbnailUrl(publicId: string): string {
+  return `https://res.cloudinary.com/${cloudName()}/video/upload/so_1,w_480,c_limit,f_jpg,q_auto/${publicId}.jpg`;
+}
+
+export async function destroyVideo(publicId: string): Promise<void> {
+  const c = config();
+  if (!c) return;
+  const timestamp = Math.floor(Date.now() / 1000);
+  const params = { public_id: publicId, timestamp, invalidate: "true" };
+  const signature = await sign(params, c.apiSecret);
+  const body = new URLSearchParams({ ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])), api_key: c.apiKey, signature });
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${c.cloudName}/video/destroy`, { method: "POST", body });
+  if (!res.ok) console.error("[admin] Cloudinary delete failed", res.status, (await res.text()).slice(0, 200));
+}

@@ -25,7 +25,7 @@ const AI_CRAWLERS = [
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      { userAgent: "*", allow: "/" },
+      { userAgent: "*", allow: "/", disallow: ["/admin", "/api/"] },
       { userAgent: AI_CRAWLERS, allow: "/" },
     ],
     sitemap: absoluteUrl("/sitemap.xml"),
