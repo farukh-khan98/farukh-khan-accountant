@@ -101,7 +101,7 @@ export default function PostedTab({ videos, onOpen }: { videos: AdminVideo[]; on
       )}
 
       <section>
-        <div className="fk-no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        <div className="fk-no-scrollbar -mx-3 -mt-2 flex gap-2 overflow-x-auto px-3 pt-2 pb-6 -mb-4">
           <button type="button" onClick={() => { setFilter("all"); setShown(PAGE); }} className={pill(filter === "all")}>
             All ({posted.length})
           </button>
