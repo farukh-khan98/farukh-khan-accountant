@@ -25,6 +25,10 @@ export const fmtDateTime = (iso: string | null) =>
         minute: "2-digit",
       })
     : "";
+/** "Mon, 21 Dec 2026" and "2:25 pm", for posted videos. */
+export const fmtDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+export const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 export const fmtDay = (iso: string) =>
   new Date(iso).toLocaleDateString("en-IN", {
     weekday: "long",
@@ -61,7 +65,7 @@ export async function api<T>(
 
 /* ---------------------------------- buttons --------------------------------- */
 
-type BtnVariant = "primary" | "dark" | "soft" | "ghost" | "danger";
+type BtnVariant = "primary" | "dark" | "soft" | "ghost" | "danger" | "dangerSolid";
 const BTN: Record<BtnVariant, string> = {
   primary:
     "relative isolate overflow-hidden bg-brand text-white btn-primary-shadow hover:brightness-110",
@@ -69,23 +73,44 @@ const BTN: Record<BtnVariant, string> = {
   soft: "bg-brand/10 text-brand hover:bg-brand/15",
   ghost: "border border-black/15 bg-white text-ink hover:bg-black/5",
   danger: "text-red-600 hover:bg-red-50",
+  dangerSolid: "bg-red-600 text-white hover:bg-red-700",
 };
+
+export function Spinner({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={cx("size-4 animate-spin", className)} aria-hidden>
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" opacity="0.25" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 export function Btn({
   variant = "primary",
   className,
+  loading,
+  disabled,
+  children,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: BtnVariant;
+  loading?: boolean;
+}) {
   return (
     <button
       type="button"
       {...rest}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cx(
         "inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-medium whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50",
         BTN[variant],
         className,
       )}
-    />
+    >
+      {loading && <Spinner />}
+      {children}
+    </button>
   );
 }
 
@@ -195,9 +220,9 @@ export function PlatformPicker({
   onShort?: (next: boolean) => void;
 }) {
   return (
-    <div>
+    <div className="@container">
       <div
-        className="grid gap-3 sm:grid-cols-3"
+        className="grid grid-cols-3 gap-2 @2xl:gap-3"
         role="group"
         aria-label="Platforms"
       >
@@ -214,31 +239,38 @@ export function PlatformPicker({
                 onChange(on ? value.filter((x) => x !== c) : [...value, c])
               }
               className={cx(
-                "flex items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left transition disabled:opacity-60",
+                "relative flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border-2 px-2 py-3 text-center transition disabled:opacity-60 @2xl:flex-row @2xl:gap-3 @2xl:px-4 @2xl:text-left",
                 on
                   ? "border-brand bg-brand/6 shadow-[0_8px_20px_rgb(18_86_255/0.12)]"
                   : "border-black/10 bg-white hover:border-black/25",
               )}
             >
-              <span className="grid size-10 place-items-center rounded-full bg-white shadow-card">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white shadow-card">
                 <PlatformIcon channel={c} size={22} />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-ink-black">
+              <span className="w-full min-w-0 @2xl:flex-1">
+                <span className="block truncate font-semibold text-ink-black">
                   {CHANNEL_LABEL[c]}
                 </span>
                 <span
                   className={cx(
-                    "block text-xs",
+                    "block truncate text-xs",
                     ready ? "text-emerald-700" : "text-amber-700",
                   )}
                 >
-                  {ready ? "Connected" : "Not connected yet"}
+                  {ready ? (
+                    "Connected"
+                  ) : (
+                    <>
+                      <span className="@2xl:hidden">Not set up</span>
+                      <span className="hidden @2xl:inline">Not connected</span>
+                    </>
+                  )}
                 </span>
               </span>
               <span
                 className={cx(
-                  "grid size-6 place-items-center rounded-full border-2 text-xs text-white",
+                  "absolute top-2 right-2 grid size-5 shrink-0 place-items-center rounded-full border-2 text-[11px] text-white @2xl:static @2xl:size-6 @2xl:text-xs",
                   on ? "border-brand bg-brand" : "border-black/20",
                 )}
                 aria-hidden
@@ -282,7 +314,7 @@ export function PlatformPicker({
               Post to YouTube as a Short
             </span>
             <span className="block text-xs text-muted">
-              Best for vertical or square videos up to 3 minutes.
+              Vertical or square, up to 3 minutes.
             </span>
           </span>
         </button>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CHANNELS, type AdminVideo, type Channel, type Connections } from "@/types/admin";
+import { useConfirm } from "./overlay";
 import { DateTimePicker } from "./pickers";
 import { Select } from "./pickers";
 import { Btn, PageHeading, PlatformPicker, Thumb, api, cx, fieldClass, fmtDateTime } from "./ui";
@@ -32,6 +33,7 @@ function tomorrowAt10(): string {
 }
 
 export default function AutomationTab({ videos, connections, onChanged, onDone, onNotice }: Props) {
+  const confirm = useConfirm();
   const pool = videos.filter((v) => v.status !== "published" && v.status !== "publishing");
   const [order, setOrder] = useState<string[]>([]); // chosen video ids, in posting order
   const [channels, setChannels] = useState<Channel[]>(() => CHANNELS.filter((c) => connections[c].connected));
@@ -61,7 +63,10 @@ export default function AutomationTab({ videos, connections, onChanged, onDone, 
     if (!channels.length) return onNotice("Choose at least one platform.", "error");
     if (Number.isNaN(startMs)) return onNotice("Pick a start date and time.", "error");
     const replaced = chosen.filter((v) => v.status === "scheduled").length;
-    if (replaced && !window.confirm(`${replaced} of these videos are already scheduled. Their times will be replaced. Continue?`)) return;
+    if (replaced) {
+      const r = await confirm({ title: "Replace existing times?", body: `${replaced} of these videos are already scheduled. Their times will be replaced.`, confirmLabel: "Replace and start" });
+      if (!r.ok) return;
+    }
     setBusy(true);
     const data = await api<{ videos: AdminVideo[] }>("/api/admin/automation", {
       method: "POST",

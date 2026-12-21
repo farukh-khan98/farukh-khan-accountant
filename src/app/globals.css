@@ -759,3 +759,33 @@ body {
     animation: fk-glow 6s ease-in-out infinite;
   }
 }
+
+/* Admin studio: modal, toast and spinner motion */
+@keyframes fk-admin-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fk-admin-pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+@keyframes fk-admin-toast {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fk-admin-fade {
+    animation: fk-admin-fade 0.18s ease-out;
+  }
+  .fk-admin-pop {
+    animation: fk-admin-pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .fk-admin-toast {
+    animation: fk-admin-toast 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}

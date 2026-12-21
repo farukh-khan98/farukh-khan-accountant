@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   url.searchParams.set("client_id", youtubeClientId);
   url.searchParams.set("redirect_uri", `${origin}/api/admin/youtube/callback`);
   url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly");
+  url.searchParams.set("scope", "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.readonly");
   url.searchParams.set("access_type", "offline");
   url.searchParams.set("prompt", "consent");
   url.searchParams.set("state", state);

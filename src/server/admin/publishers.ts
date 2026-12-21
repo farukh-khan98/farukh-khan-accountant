@@ -113,6 +113,32 @@ async function finishYouTube(put: Response, short: boolean): Promise<PostOutcome
   return { ok: true, remoteId: done.id, url: `https://www.youtube.com/${short ? "shorts/" : "watch?v="}${done.id}` };
 }
 
+/** Removes a video we posted from the YouTube channel. Needs the "manage your YouTube account" permission. */
+export async function deleteFromYouTube(remoteId: string, s: AdminSettings): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!s.youtubeClientId || !s.youtubeClientSecret || !s.youtubeRefreshToken) return { ok: false, error: "YouTube is not connected." };
+  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: s.youtubeClientId,
+      client_secret: s.youtubeClientSecret,
+      refresh_token: s.youtubeRefreshToken,
+      grant_type: "refresh_token",
+    }),
+  });
+  if (!tokenRes.ok) return { ok: false, error: "YouTube sign-in failed. Reconnect YouTube." };
+  const { access_token: accessToken } = (await tokenRes.json()) as { access_token?: string };
+  if (!accessToken) return { ok: false, error: "YouTube returned no access token. Reconnect YouTube." };
+
+  const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?id=${encodeURIComponent(remoteId)}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (res.ok || res.status === 404) return { ok: true }; // 404: already gone
+  if (res.status === 403) return { ok: false, error: "YouTube did not allow deleting. Reconnect YouTube (it asks for one new permission) and try again." };
+  return { ok: false, error: `YouTube delete failed (${res.status}): ${await errorText(res)}` };
+}
+
 /* -------------------------------- Instagram -------------------------------- */
 
 async function waitForInstagram(creationId: string, token: string, maxMs: number): Promise<string> {

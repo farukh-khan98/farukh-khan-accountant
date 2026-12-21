@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CHANNEL_LABEL, type AdminVideo, type Channel, type Connections } from "@/types/admin";
+import { Modal, useConfirm } from "./overlay";
 import { DateTimePicker } from "./pickers";
+import { channelList, postToChannels, postingPlan } from "./posting";
 import { Btn, PlatformPicker, StatusBadge, api, fieldClass, fmtDateTime, fmtDuration, fmtSize, toLocalInput } from "./ui";
 
 interface Props {
@@ -10,12 +12,13 @@ interface Props {
   connections: Connections;
   onChange: (video: AdminVideo) => void;
   onDeleted: (id: string) => void;
-  onNotice: (text: string, tone?: "ok" | "error") => void;
+  onNotice: (text: string, tone?: "ok" | "error" | "info") => void;
   onClose: () => void;
 }
 
 /** Pop-up to edit one video: preview, text, platforms, schedule, publish now, delete. */
 export default function VideoDetail({ video, connections, onChange, onDeleted, onNotice, onClose }: Props) {
+  const confirm = useConfirm();
   const [title, setTitle] = useState(video.title);
   const [caption, setCaption] = useState(video.caption);
   const [tags, setTags] = useState(video.tags.join(", "));
@@ -24,19 +27,27 @@ export default function VideoDetail({ video, connections, onChange, onDeleted, o
   const [when, setWhen] = useState(toLocalInput(video.scheduledAt));
   const [busy, setBusy] = useState("");
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !busy && onClose();
-    window.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [onClose, busy]);
-
   const locked = video.status === "publishing" || busy !== "";
   const posted = new Set(video.results.filter((r) => r.status === "posted").map((r) => r.channel));
   const tagList = () => tags.split(/[,\s]+/).map((t) => t.replace(/^#/, "").trim()).filter(Boolean);
+  const name = title.trim() || video.fileName;
+
+  // Unsaved edits? Then closing by accident (outside click, Escape) asks first.
+  const dirty =
+    title.trim() !== video.title ||
+    caption !== video.caption ||
+    tagList().join(",") !== video.tags.join(",") ||
+    short !== video.youtubeShort ||
+    [...channels].sort().join() !== [...video.channels].sort().join();
+
+  async function requestClose() {
+    if (busy) return;
+    if (dirty) {
+      const r = await confirm({ title: "Discard your changes?", body: "You edited this video but did not save.", confirmLabel: "Discard", cancelLabel: "Keep editing", danger: true });
+      if (!r.ok) return;
+    }
+    onClose();
+  }
 
   async function save(extra: Record<string, unknown> = {}): Promise<AdminVideo | null> {
     const data = await api<{ video: AdminVideo }>(`/api/admin/videos/${video.id}`, {
@@ -64,13 +75,14 @@ export default function VideoDetail({ video, connections, onChange, onDeleted, o
 
   const saveOnly = () =>
     run("Saving…", async () => {
-      if (await save()) onNotice("Saved.");
+      if (await save()) onNotice("Changes saved.");
     });
 
   const schedule = () =>
     run("Scheduling…", async () => {
       if (!when) return onNotice("Pick a date and time first.", "error");
-      if (await save({ scheduledAt: new Date(when).toISOString() })) onNotice("Scheduled. It will post by itself.");
+      const saved = await save({ scheduledAt: new Date(when).toISOString() });
+      if (saved) onNotice(`Scheduled for ${fmtDateTime(saved.scheduledAt)}. It will post by itself.`);
     });
 
   const unschedule = () =>
@@ -79,41 +91,42 @@ export default function VideoDetail({ video, connections, onChange, onDeleted, o
       if (await save({ scheduledAt: null })) onNotice("Taken off the schedule.");
     });
 
-  const publishNow = () =>
-    run("Publishing…", async () => {
-      const todo = channels.filter((c) => !posted.has(c));
-      if (!todo.length) return onNotice("Choose at least one platform that has not posted yet.", "error");
-      const missing = todo.filter((c) => !connections[c].connected);
-      if (missing.length) return onNotice(`${missing.map((c) => CHANNEL_LABEL[c]).join(", ")} not connected. Add the keys in Sanity → Admin settings.`, "error");
-      if (!window.confirm(`Post “${title || video.fileName}” to ${todo.map((c) => CHANNEL_LABEL[c]).join(", ")} now?`)) return;
+  async function publishNow() {
+    const { todo, missing } = postingPlan(video, channels, connections);
+    if (!todo.length) return onNotice("Choose at least one platform that has not posted yet.", "error");
+    if (missing.length) return onNotice(`${channelList(missing)} not connected. Add the keys in Sanity → Admin settings.`, "error");
+    const r = await confirm({ title: "Post this video now?", body: `“${name}” will be posted to ${channelList(todo)} right away.`, confirmLabel: "Post now" });
+    if (!r.ok) return;
+    await run("Publishing…", async () => {
       if (!(await save({ scheduledAt: null }))) return;
-
-      const failed: string[] = [];
-      for (const [i, channel] of todo.entries()) {
-        setBusy(`Posting to ${CHANNEL_LABEL[channel]}…`);
-        const data = await api<{ ok?: boolean; video?: AdminVideo }>(`/api/admin/videos/${video.id}/publish`, {
-          method: "POST",
-          body: JSON.stringify({ channel, first: i === 0, last: i === todo.length - 1 }),
-        });
-        if (data.video) onChange(data.video);
-        if (data.error || !data.ok) failed.push(`${CHANNEL_LABEL[channel]}: ${data.error ?? "failed"}`);
-      }
+      const failed = await postToChannels(video.id, todo, (c) => setBusy(`Posting to ${CHANNEL_LABEL[c]}…`), onChange);
       if (failed.length) onNotice(failed.join(" · "), "error");
-      else onNotice("Posted everywhere you chose.");
+      else onNotice(`Posted to ${channelList(todo)}.`);
     });
+  }
 
-  const remove = () =>
-    run("Deleting…", async () => {
-      if (!window.confirm("Delete this video from the library and from storage? This cannot be undone. Posts already on YouTube, Instagram or Facebook stay there.")) return;
-      const data = await api<{ ok?: boolean }>(`/api/admin/videos/${video.id}`, { method: "DELETE" });
+  const onYouTube = video.results.some((r) => r.channel === "youtube" && r.status === "posted" && r.remoteId);
+  async function remove() {
+    const r = await confirm({
+      title: "Delete this video?",
+      body: "It is removed from the library and from storage. This cannot be undone. Posts on Instagram and Facebook stay where they are.",
+      confirmLabel: "Delete",
+      danger: true,
+      checkbox: onYouTube ? { label: "Also delete it from YouTube", hint: "Removes the video from your channel too." } : undefined,
+    });
+    if (!r.ok) return;
+    await run("Deleting…", async () => {
+      const data = await api<{ ok?: boolean }>(`/api/admin/videos/${video.id}${r.checked ? "?youtube=1" : ""}`, { method: "DELETE" });
       if (data.error) return onNotice(data.error, "error");
       onDeleted(video.id);
+      onNotice(r.checked ? "Deleted, and removed from YouTube." : "Video deleted.");
       onClose();
     });
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="Edit video" className="max-h-[94vh] w-full max-w-4xl overflow-y-auto rounded-t-[2rem] bg-white p-5 shadow-[0_30px_80px_rgb(0_0_0/0.3)] sm:rounded-[2rem] sm:p-7">
+    <Modal onClose={() => void requestClose()} dismissible={!busy} label="Edit video" panelClassName="max-w-4xl p-5 sm:p-7">
+      <div>
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -127,7 +140,7 @@ export default function VideoDetail({ video, connections, onChange, onDeleted, o
               {video.width ? ` · ${video.width}×${video.height}` : ""}
             </p>
           </div>
-          <button type="button" onClick={onClose} disabled={busy !== ""} aria-label="Close" className="grid size-10 place-items-center rounded-full bg-black/5 text-xl hover:bg-black/10 disabled:opacity-40">
+          <button type="button" onClick={() => void requestClose()} disabled={busy !== ""} aria-label="Close" className="grid size-10 place-items-center rounded-full bg-black/5 text-xl hover:bg-black/10 disabled:opacity-40">
             ×
           </button>
         </div>
@@ -192,15 +205,15 @@ export default function VideoDetail({ video, connections, onChange, onDeleted, o
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 border-t border-black/10 pt-4 max-sm:[&>button]:flex-1">
-              <Btn variant="danger" onClick={remove} disabled={locked}>
+            <div className="flex flex-wrap items-center gap-3 border-t border-black/10 pt-4">
+              <Btn variant="danger" onClick={() => void remove()} disabled={locked} className="max-sm:w-full">
                 Delete
               </Btn>
-              <span className="flex-1" />
-              <Btn variant="ghost" onClick={saveOnly} disabled={locked}>
+              <span className="flex-1 max-sm:hidden" />
+              <Btn variant="ghost" onClick={saveOnly} disabled={locked || !dirty} className="max-sm:flex-1">
                 Save changes
               </Btn>
-              <Btn variant="dark" onClick={publishNow} disabled={locked || (video.status === "published" && channels.every((c) => posted.has(c)))}>
+              <Btn variant="dark" onClick={() => void publishNow()} disabled={locked || (video.status === "published" && channels.every((c) => posted.has(c)))} className="max-sm:flex-1">
                 {video.status === "failed" ? "Retry now" : "Publish now"}
               </Btn>
             </div>
@@ -208,6 +221,6 @@ export default function VideoDetail({ video, connections, onChange, onDeleted, o
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
