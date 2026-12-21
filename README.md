@@ -43,3 +43,24 @@ Settings live in `wrangler.jsonc`. Set the secrets once with `npx wrangler secre
 `SANITY_API_WRITE_TOKEN` and `RESEND_API_KEY`. Plain values (`NEXT_PUBLIC_SANITY_PROJECT_ID`,
 `NEXT_PUBLIC_SANITY_DATASET`, `NEXT_PUBLIC_SANITY_API_VERSION`, `NEXT_PUBLIC_SITE_URL`, `CONTACT_TO_EMAIL`) go in a
 `.env.production` file (committed, public values only), because `NEXT_PUBLIC_*` values are baked in during the build.
+
+## Admin video studio (`/admin`)
+
+Private page to upload several videos, schedule them, and post them to YouTube, Instagram and Facebook.
+Modelled on the "marketing" automation in the Hoslip repo.
+
+- **Login**: password set in Sanity Studio → *Admin settings* (type it, press Publish; every device is signed out).
+  `ADMIN_PASSWORD` is only a fallback while that field is empty.
+- **Where things live**: video files in Cloudinary (the browser uploads straight to it), the library, schedule and
+  results in Sanity documents `admin.video.<id>`, settings in `admin.settings`. Ids with a dot are never served to
+  anonymous visitors, so the password and social tokens stay private.
+- **Worker secrets** (`npx wrangler secret put <NAME>`): `SANITY_API_WRITE_TOKEN` (already), `CLOUDINARY_CLOUD_NAME`,
+  `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CRON_SECRET` (any long random string), optional
+  `ADMIN_SESSION_SECRET`.
+- **Scheduling**: `worker.ts` adds a cron trigger (every 5 minutes, see `wrangler.jsonc`) that calls
+  `/api/cron/publish`, which posts every scheduled video that is due. It retries a failed video once, then marks it Failed.
+- **YouTube**: create a Google Cloud OAuth client (Web), enable *YouTube Data API v3*, add the redirect URI
+  `https://farukhkhan.com/api/admin/youtube/callback`, put the client ID and secret in *Admin settings*, then press
+  **Connect YouTube** in `/admin`. Set the consent screen to *In production* or the token expires after 7 days.
+- **Instagram / Facebook**: paste the Instagram business account ID + long-lived token and the Facebook Page ID +
+  Page token into *Admin settings* (Instagram tokens expire after about 60 days).

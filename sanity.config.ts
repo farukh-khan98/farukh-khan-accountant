@@ -16,8 +16,8 @@ export default defineConfig({
   dataset,
   schema: {
     types: schemaTypes,
-    // singletons can't be created from the "new document" menu
-    templates: (templates) => templates.filter(({ schemaType }) => !singletonTypes.has(schemaType)),
+    // singletons can't be created from the "new document" menu; admin videos are created by /admin (a Studio-made one would get a public id)
+    templates: (templates) => templates.filter(({ schemaType }) => !singletonTypes.has(schemaType) && schemaType !== "adminVideo"),
   },
   document: {
     actions: (input, { schemaType }) =>

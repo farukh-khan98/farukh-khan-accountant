@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Cloudflare entry that imports the generated .open-next/worker.js
+    "worker.ts",
     // Vendored security scanner and CI helper scripts are not app code.
     "scripts/guard.mjs",
     ".github/**",
