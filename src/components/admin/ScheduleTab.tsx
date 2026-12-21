@@ -108,7 +108,7 @@ export default function ScheduleTab({ videos, connections, onChange, onOpen, onN
         {free.length === 0 ? (
           <p className="mt-3 text-muted">No unscheduled videos. Upload some in the Videos tab.</p>
         ) : (
-          <ul className="-mx-1 mt-4 flex gap-3 overflow-x-auto px-1 pb-3">
+          <ul className="fk-no-scrollbar -mx-1 mt-4 flex gap-3 overflow-x-auto px-1 pb-3">
             {free.map((v) => (
               <li key={v.id} className="w-28 shrink-0">
                 <button

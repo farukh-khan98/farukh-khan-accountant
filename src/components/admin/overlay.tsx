@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Btn, Spinner, cx } from "./ui";
+import { Btn, CheckIcon, Spinner, cx } from "./ui";
 
 export { Spinner };
 
@@ -95,7 +95,7 @@ export function Modal({
         aria-modal="true"
         aria-label={label}
         className={cx(
-          "fk-admin-pop max-h-[94dvh] w-full overflow-y-auto overscroll-contain rounded-t-[2rem] bg-white shadow-[0_30px_80px_rgb(0_0_0/0.3)] sm:rounded-[2rem]",
+          "fk-admin-pop fk-no-scrollbar max-h-[94dvh] w-full overflow-y-auto overscroll-contain rounded-t-[2rem] bg-white shadow-[0_30px_80px_rgb(0_0_0/0.3)] sm:rounded-[2rem]",
           panelClassName,
         )}
       >
@@ -158,8 +158,8 @@ function ConfirmDialog({ options, onDone }: { options: ConfirmOptions; onDone: (
             checked ? "border-red-500 bg-red-50" : "border-black/10 hover:border-black/25",
           )}
         >
-          <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border-2 text-xs text-white", checked ? "border-red-600 bg-red-600" : "border-black/25")} aria-hidden>
-            {checked ? "✓" : ""}
+          <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border-2 text-white", checked ? "border-red-600 bg-red-600" : "border-black/25")} aria-hidden>
+            {checked && <CheckIcon className="size-3" />}
           </span>
           <span className="min-w-0">
             <span className="block font-medium text-ink-black">{options.checkbox.label}</span>
@@ -228,7 +228,7 @@ function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: num
   return (
     <div role={toast.tone === "error" ? "alert" : "status"} className="fk-admin-toast pointer-events-auto flex items-start gap-3 rounded-2xl bg-white py-3 pr-3 pl-3.5 text-[15px] leading-snug text-ink shadow-[0_14px_40px_rgb(0_0_0/0.18)] ring-1 ring-black/5">
       <span className={cx("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold text-white", tone.dot)} aria-hidden>
-        {tone.icon}
+        {toast.tone === "ok" ? <CheckIcon className="size-3.5" /> : tone.icon}
       </span>
       <span className="min-w-0 flex-1 py-0.5 break-words">{toast.text}</span>
       <button type="button" onClick={() => onDismiss(toast.id)} aria-label="Dismiss" className="grid size-7 shrink-0 place-items-center rounded-full text-lg leading-none text-muted hover:bg-black/5">

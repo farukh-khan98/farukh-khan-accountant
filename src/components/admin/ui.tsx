@@ -76,6 +76,15 @@ const BTN: Record<BtnVariant, string> = {
   dangerSolid: "bg-red-600 text-white hover:bg-red-700",
 };
 
+/** A tick drawn as an SVG, so it sits exactly in the middle of its circle (a text "✓" never does). */
+export function CheckIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" className={cx("size-3", className)} aria-hidden>
+      <path d="m3.5 8 3 3 6-6.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function Spinner({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={cx("size-4 animate-spin", className)} aria-hidden>
@@ -233,13 +242,14 @@ export function PlatformPicker({
             <button
               key={c}
               type="button"
-              disabled={disabled}
+              disabled={disabled || (!ready && !on)}
               aria-pressed={on}
+              title={!ready && !on ? `${CHANNEL_LABEL[c]} is not connected yet. Connect it in the Platforms tab.` : undefined}
               onClick={() =>
                 onChange(on ? value.filter((x) => x !== c) : [...value, c])
               }
               className={cx(
-                "relative flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border-2 px-2 py-3 text-center transition disabled:opacity-60 @2xl:flex-row @2xl:gap-3 @2xl:px-4 @2xl:text-left",
+                "relative flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border-2 px-2 py-3 text-center transition disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-black/10 @2xl:flex-row @2xl:gap-3 @2xl:px-4 @2xl:text-left",
                 on
                   ? "border-brand bg-brand/6 shadow-[0_8px_20px_rgb(18_86_255/0.12)]"
                   : "border-black/10 bg-white hover:border-black/25",
@@ -270,12 +280,12 @@ export function PlatformPicker({
               </span>
               <span
                 className={cx(
-                  "absolute top-2 right-2 grid size-5 shrink-0 place-items-center rounded-full border-2 text-[11px] text-white @2xl:static @2xl:size-6 @2xl:text-xs",
+                  "absolute top-2 right-2 grid size-5 shrink-0 place-items-center rounded-full border-2 text-white @2xl:static @2xl:size-6",
                   on ? "border-brand bg-brand" : "border-black/20",
                 )}
                 aria-hidden
               >
-                {on ? "✓" : ""}
+                {on && <CheckIcon />}
               </span>
             </button>
           );

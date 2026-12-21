@@ -789,3 +789,12 @@ body {
     animation: fk-admin-toast 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
+
+/* Admin: scrolling areas keep working but show no scrollbar */
+.fk-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.fk-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
