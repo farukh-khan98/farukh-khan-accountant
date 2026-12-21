@@ -170,18 +170,29 @@ export function DateTimePicker({
     const pm = patch.pm ?? isPm;
     const h = patch.hour12 ?? hour12;
     d.setHours((h % 12) + (pm ? 12 : 0), patch.minute ?? base.getMinutes(), 0, 0);
+    // Never allow a time that has already passed: move to the next free 5-minute slot instead.
+    const nowMs = new Date().getTime();
+    if (d.getTime() <= nowMs) d.setTime(Math.ceil((nowMs + 1) / 300000) * 300000);
     onChange(toValue(d));
   }
+
+  // On the chosen day, which hours, minutes and halves of the day are already in the past.
+  const at = (h: number, m: number) => new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, m, 0, 0).getTime() <= today.getTime();
+  const hourPast = (h: number) => at((h % 12) + (isPm ? 12 : 0), 55);
+  const minutePast = (m: number) => at(hour24, m);
+  const amPast = at(11, 55);
+  const pmPast = at(23, 55);
 
   // Calendar cells for the viewed month (leading blanks so day 1 sits under its weekday).
   const first = new Date(view.getFullYear(), view.getMonth(), 1);
   const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
   const cells: (Date | null)[] = [...Array<null>(first.getDay()).fill(null), ...Array.from({ length: days }, (_, i) => new Date(view.getFullYear(), view.getMonth(), i + 1))];
   const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const todayFull = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 55).getTime() <= today.getTime();
   const canGoBack = view > new Date(today.getFullYear(), today.getMonth(), 1);
 
   const chip = (on: boolean) =>
-    cx("rounded-xl py-2 text-sm font-medium transition", on ? "bg-brand text-white shadow-btn" : "bg-canvas text-ink hover:bg-brand/10");
+    cx("rounded-xl py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-canvas", on ? "bg-brand text-white shadow-btn" : "bg-canvas text-ink hover:bg-brand/10");
 
   return (
     <>
@@ -233,7 +244,7 @@ export function DateTimePicker({
                   <button
                     key={i}
                     type="button"
-                    disabled={d < startOfToday}
+                    disabled={d < startOfToday || (sameDay(d, today) && todayFull)}
                     onClick={() => set({ date: d })}
                     aria-pressed={current ? sameDay(d, current) : false}
                     className={cx(
@@ -255,7 +266,7 @@ export function DateTimePicker({
                 <p className="mb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">Hour</p>
                 <div className="grid grid-cols-6 gap-1.5">
                   {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
-                    <button key={h} type="button" onClick={() => set({ hour12: h })} className={chip(current !== null && h === hour12)}>
+                    <button key={h} type="button" disabled={hourPast(h)} onClick={() => set({ hour12: h })} className={chip(current !== null && h === hour12)}>
                       {h}
                     </button>
                   ))}
@@ -265,17 +276,17 @@ export function DateTimePicker({
                 <p className="mb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">Minute</p>
                 <div className="grid grid-cols-6 gap-1.5">
                   {Array.from({ length: 12 }, (_, i) => i * 5).map((m) => (
-                    <button key={m} type="button" onClick={() => set({ minute: m })} className={chip(current !== null && m === base.getMinutes())}>
+                    <button key={m} type="button" disabled={minutePast(m)} onClick={() => set({ minute: m })} className={chip(current !== null && m === base.getMinutes())}>
                       {pad(m)}
                     </button>
                   ))}
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
-                <button type="button" onClick={() => set({ pm: false })} className={chip(current !== null && !isPm)}>
+                <button type="button" disabled={amPast} onClick={() => set({ pm: false })} className={chip(current !== null && !isPm)}>
                   AM
                 </button>
-                <button type="button" onClick={() => set({ pm: true })} className={chip(current !== null && isPm)}>
+                <button type="button" disabled={pmPast} onClick={() => set({ pm: true })} className={chip(current !== null && isPm)}>
                   PM
                 </button>
               </div>
