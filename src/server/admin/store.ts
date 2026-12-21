@@ -93,6 +93,7 @@ interface VideoDoc {
   height?: number;
   channels?: Channel[];
   youtubeShort?: boolean;
+  customThumbnail?: string;
   status?: VideoStatus;
   scheduledAt?: string;
   publishedAt?: string;
@@ -110,7 +111,8 @@ export function toVideo(d: VideoDoc): AdminVideo {
     fileName: d.fileName ?? "",
     publicId: d.publicId ?? "",
     videoUrl: d.videoUrl ?? "",
-    thumbnailUrl: d.publicId ? thumbnailUrl(d.publicId) : "",
+    thumbnailUrl: d.customThumbnail || (d.publicId ? thumbnailUrl(d.publicId) : ""),
+    customThumbnail: Boolean(d.customThumbnail),
     bytes: d.bytes ?? 0,
     duration: d.duration ?? 0,
     width: d.width ?? 0,
@@ -138,6 +140,8 @@ export async function getVideoDoc(id: string): Promise<VideoDoc | null> {
 
 export async function createVideo(input: {
   title: string;
+  caption?: string;
+  customThumbnail?: string;
   fileName: string;
   publicId: string;
   videoUrl: string;
@@ -150,7 +154,8 @@ export async function createVideo(input: {
     _id: `${VIDEO_ID_PREFIX}${crypto.randomUUID()}`,
     _type: "adminVideo",
     ...input,
-    caption: "",
+    caption: input.caption ?? "",
+    customThumbnail: input.customThumbnail || undefined,
     tags: [],
     channels: [...CHANNELS],
     status: "draft",

@@ -2,15 +2,9 @@
 
 import { useRef, useState, type DragEvent } from "react";
 import type { AdminVideo, Connections, VideoStatus } from "@/types/admin";
-import { uploadVideo, type UploadTicket } from "./upload";
+import UploadDialog from "./UploadDialog";
+import type { UploadTicket } from "./upload";
 import { Btn, PageHeading, PlatformDots, StatusBadge, Thumb, cx, fmtDateTime, fmtDuration } from "./ui";
-
-interface Job {
-  key: string;
-  name: string;
-  progress: number;
-  error?: string;
-}
 
 type Filter = "all" | VideoStatus;
 const FILTERS: { id: Filter; label: string }[] = [
@@ -31,38 +25,17 @@ interface Props {
 
 export default function VideosTab({ videos, connections, onAdded, onOpen, onNotice }: Props) {
   const [filter, setFilter] = useState<Filter>("all");
-  const [jobs, setJobs] = useState<Job[]>([]);
+  const [batch, setBatch] = useState<{ files: File[]; ticket: UploadTicket } | null>(null);
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
   async function handleFiles(list: FileList | File[]) {
     const files = [...list].filter((f) => f.type.startsWith("video/") || /\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name));
     if (!files.length) return onNotice("Choose video files (MP4 or MOV).", "error");
-
     const sigRes = await fetch("/api/admin/upload-signature", { method: "POST" });
     const ticket = (await sigRes.json().catch(() => ({}))) as UploadTicket & { error?: string };
     if (!sigRes.ok) return onNotice(ticket.error ?? "Uploading is not set up.", "error");
-
-    const batch = files.map((file) => ({ file, key: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}` }));
-    setJobs((cur) => [...cur, ...batch.map(({ file, key }) => ({ key, name: file.name, progress: 0 }))]);
-    const patch = (key: string, p: Partial<Job>) => setJobs((cur) => cur.map((j) => (j.key === key ? { ...j, ...p } : j)));
-
-    for (const { file, key } of batch) {
-      try {
-        const up = await uploadVideo(file, ticket, (progress) => patch(key, { progress }));
-        const res = await fetch("/api/admin/videos", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fileName: file.name, publicId: up.public_id, videoUrl: up.secure_url, bytes: up.bytes, duration: up.duration, width: up.width, height: up.height }),
-        });
-        const data = (await res.json().catch(() => ({}))) as { video?: AdminVideo; error?: string };
-        if (!res.ok || !data.video) throw new Error(data.error ?? "Could not save the video.");
-        onAdded(data.video);
-        setJobs((cur) => cur.filter((j) => j.key !== key));
-      } catch (error) {
-        patch(key, { error: error instanceof Error ? error.message : "Upload failed." });
-      }
-    }
+    setBatch({ files, ticket });
   }
 
   function onDrop(e: DragEvent) {
@@ -117,30 +90,7 @@ export default function VideosTab({ videos, connections, onAdded, onOpen, onNoti
         />
       </section>
 
-      {jobs.length > 0 && (
-        <ul className="space-y-3 rounded-3xl bg-white p-5 shadow-card">
-          {jobs.map((j) => (
-            <li key={j.key} className="text-sm">
-              <div className="flex justify-between gap-3">
-                <span className="truncate font-medium">{j.name}</span>
-                <span className={j.error ? "text-red-700" : "text-muted"}>{j.error ? "failed" : `${Math.round(j.progress * 100)}%`}</span>
-              </div>
-              {j.error ? (
-                <div className="mt-1 flex items-center gap-3 text-red-700">
-                  <span className="flex-1">{j.error}</span>
-                  <button type="button" className="underline" onClick={() => setJobs((cur) => cur.filter((x) => x.key !== j.key))}>
-                    Dismiss
-                  </button>
-                </div>
-              ) : (
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-brand/10">
-                  <div className="h-full rounded-full bg-gradient-to-r from-brand to-brand-sky transition-[width]" style={{ width: `${j.progress * 100}%` }} />
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      {batch && <UploadDialog files={batch.files} ticket={batch.ticket} onAdded={onAdded} onClose={() => setBatch(null)} onNotice={onNotice} />}
 
       <div>
         <nav className="flex flex-wrap gap-2" aria-label="Filter videos">

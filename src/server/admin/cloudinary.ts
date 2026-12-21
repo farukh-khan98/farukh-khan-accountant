@@ -57,6 +57,17 @@ export function thumbnailUrl(publicId: string): string {
   return `https://res.cloudinary.com/${cloudName()}/video/upload/so_1,w_480,c_limit,f_jpg,q_auto/${publicId}.jpg`;
 }
 
+/** Only accept thumbnail images that really are in our Cloudinary account and folder. */
+export function isOurImage(url: string): boolean {
+  const name = cloudName();
+  return Boolean(name) && url.startsWith(`https://res.cloudinary.com/${name}/image/upload/`) && url.includes(`/${UPLOAD_FOLDER}/`) && /^[\w\-./:]+$/.test(url);
+}
+
+/** A custom thumbnail as a JPEG up to 1280px wide, safely under YouTube's 2 MB limit. */
+export function youtubeThumbnailUrl(url: string): string {
+  return url.replace("/image/upload/", "/image/upload/w_1280,c_limit,f_jpg,q_auto/");
+}
+
 export async function destroyVideo(publicId: string): Promise<void> {
   const c = config();
   if (!c) return;

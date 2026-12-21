@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { readJson } from "@/server/admin/http";
-import { isOurVideo } from "@/server/admin/cloudinary";
+import { isOurImage, isOurVideo } from "@/server/admin/cloudinary";
 import { requireAdmin } from "@/server/admin/session";
 import { connectionStatus, createVideo, getSettings, listVideos } from "@/server/admin/store";
 
@@ -28,10 +28,14 @@ export async function POST(request: Request) {
   const videoUrl = String(b?.videoUrl ?? "");
   if (!b || !isOurVideo(publicId, videoUrl)) return NextResponse.json({ error: "That upload is not valid." }, { status: 400 });
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  const thumb = String(b.thumbnailUrl ?? "");
+  if (thumb && !isOurImage(thumb)) return NextResponse.json({ error: "That thumbnail is not valid." }, { status: 400 });
   const fileName = String(b.fileName ?? "").slice(0, 200);
   try {
     const video = await createVideo({
       title: String(b.title ?? "").trim().slice(0, 100) || fileName.replace(/\.[^.]+$/, ""),
+      caption: String(b.caption ?? "").trim().slice(0, 5000),
+      customThumbnail: thumb || undefined,
       fileName,
       publicId,
       videoUrl,
