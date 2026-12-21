@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { readJson } from "@/server/admin/http";
 import { destroyVideo } from "@/server/admin/cloudinary";
 import { requireAdmin } from "@/server/admin/session";
-import { deleteVideoDoc, getVideoDoc, patchVideo } from "@/server/admin/store";
+import { deleteFromYouTube } from "@/server/admin/publishers";
+import { deleteVideoDoc, getSettings, getVideoDoc, patchVideo } from "@/server/admin/store";
 import { CHANNELS, type Channel } from "@/types/admin";
 
 export const dynamic = "force-dynamic";
@@ -67,6 +68,17 @@ export async function DELETE(request: Request, { params }: Ctx) {
   if (!doc) return NextResponse.json({ ok: true });
   if (doc.status === "publishing") return NextResponse.json({ error: "This video is being published right now." }, { status: 409 });
   try {
+    // "Delete everywhere": take the video off YouTube first, and stop if that fails so nothing is left half done.
+    if (new URL(request.url).searchParams.get("youtube") === "1") {
+      const ytIds = (doc.results ?? []).filter((r) => r.channel === "youtube" && r.status === "posted" && r.remoteId).map((r) => r.remoteId as string);
+      if (ytIds.length) {
+        const settings = await getSettings(true);
+        for (const remoteId of ytIds) {
+          const out = await deleteFromYouTube(remoteId, settings);
+          if (!out.ok) return NextResponse.json({ error: out.error }, { status: 502 });
+        }
+      }
+    }
     await deleteVideoDoc(id);
     if (doc.publicId) await destroyVideo(doc.publicId);
     return NextResponse.json({ ok: true });

@@ -2,18 +2,31 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AdminVideo, Connections } from "@/types/admin";
+import { CHANNEL_LABEL, type AdminVideo, type Connections } from "@/types/admin";
 import AutomationTab from "./AutomationTab";
+import { ConfirmProvider, Spinner, ToastProvider, useConfirm, useScrollLock, useToast, type ToastTone } from "./overlay";
+import PlatformsTab from "./PlatformsTab";
+import PostedTab from "./PostedTab";
 import ScheduleTab from "./ScheduleTab";
 import VideoDetail from "./VideoDetail";
 import VideosTab from "./VideosTab";
 import { Btn, cx, fmtDateTime } from "./ui";
 
-type Tab = "videos" | "schedule" | "automation";
+type Tab = "videos" | "schedule" | "automation" | "posted" | "platforms";
+const ICON: Record<Tab, string> = {
+  videos: "M5 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm14 5 2-1v8l-2-1M9 9.5v5l4-2.5-4-2.5Z",
+  schedule: "M7 3v3m10-3v3M4 9h16M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm4 9h4",
+  automation: "M13 2 4 14h7l-1 8 9-12h-7l1-8Z",
+  posted: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-3.5-9 2.5 2.5 4.5-5",
+  platforms: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1",
+};
+
 const TABS: { id: Tab; label: string }[] = [
   { id: "videos", label: "Videos" },
   { id: "schedule", label: "Schedule" },
   { id: "automation", label: "Automation" },
+  { id: "posted", label: "Posted" },
+  { id: "platforms", label: "Platforms" },
 ];
 
 const YT_MESSAGES: Record<string, { text: string; ok: boolean }> = {
@@ -28,6 +41,7 @@ const YT_MESSAGES: Record<string, { text: string; ok: boolean }> = {
 
 interface Props {
   ytStatus?: string;
+  welcome?: boolean;
   initialVideos?: AdminVideo[];
   initialConnections?: Connections;
   loadError?: string;
@@ -40,48 +54,73 @@ const NO_CONNECTIONS: Connections = {
   uploads: false,
 };
 
-export default function AdminApp({ ytStatus, initialVideos, initialConnections, loadError }: Props) {
+export default function AdminApp(props: Props) {
+  const initial: { text: string; tone: ToastTone } | null = props.loadError
+    ? { text: props.loadError, tone: "error" }
+    : props.ytStatus
+      ? { text: YT_MESSAGES[props.ytStatus]?.text ?? `YouTube: ${props.ytStatus}`, tone: YT_MESSAGES[props.ytStatus]?.ok ? "ok" : "error" }
+      : props.welcome
+        ? { text: "Signed in. Welcome back!", tone: "ok" }
+        : null;
+  return (
+    <ToastProvider initial={initial}>
+      <ConfirmProvider>
+        <Studio {...props} />
+      </ConfirmProvider>
+    </ToastProvider>
+  );
+}
+
+function Studio({ ytStatus, welcome, initialVideos, initialConnections }: Props) {
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("videos");
+  const [tab, setTab] = useState<Tab>(ytStatus ? "platforms" : "videos");
   const [videos, setVideos] = useState<AdminVideo[]>(initialVideos ?? []);
   const [connections, setConnections] = useState<Connections>(initialConnections ?? NO_CONNECTIONS);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(
-    loadError ? { text: loadError, ok: false } : ytStatus ? (YT_MESSAGES[ytStatus] ?? { text: `YouTube: ${ytStatus}`, ok: false }) : null,
-  );
+  const [leaving, setLeaving] = useState(false);
+  const confirm = useConfirm();
+  const say = useToast();
+  useScrollLock(leaving);
 
-  const say = useCallback((text: string, tone: "ok" | "error" = "ok") => setNotice({ text, ok: tone === "ok" }), []);
-
-  const load = useCallback(async () => {
-    const res = await fetch("/api/admin/videos", { cache: "no-store" });
-    if (res.status === 401) {
-      router.replace("/admin/login");
-      return;
-    }
-    const data = (await res.json().catch(() => ({}))) as { videos?: AdminVideo[]; connections?: Connections };
-    if (res.ok && data.videos) {
-      setVideos(data.videos);
-      if (data.connections) setConnections(data.connections);
-    }
-  }, [router]);
-
-  useEffect(() => {
-    if (ytStatus) window.history.replaceState(null, "", "/admin"); // tidy the address bar
-  }, [ytStatus]);
-
-  // Messages fade away on their own.
-  useEffect(() => {
-    if (!notice) return;
-    const t = setTimeout(() => setNotice(null), notice.ok ? 5000 : 12000);
-    return () => clearTimeout(t);
-  }, [notice]);
-
-  // While something is scheduled or posting, refresh every 20 seconds so the page stays true.
-  const watching = videos.some((v) => v.status === "scheduled" || v.status === "publishing");
+  // The latest list, so a refresh can tell which videos just changed state.
   const videosRef = useRef(videos);
   useEffect(() => {
     videosRef.current = videos;
   }, [videos]);
+
+  const load = useCallback(async () => {
+    const res = await fetch("/api/admin/videos", { cache: "no-store" });
+    if (res.status === 401) {
+      router.replace("/admin/login?msg=expired");
+      return;
+    }
+    const data = (await res.json().catch(() => ({}))) as { videos?: AdminVideo[]; connections?: Connections };
+    if (res.ok && data.videos) {
+      // Tell the admin when a scheduled video has gone out (or failed) while they were looking at the page.
+      const before = new Map(videosRef.current.map((v) => [v.id, v]));
+      for (const v of data.videos) {
+        const was = before.get(v.id);
+        if (!was || was.status === v.status || (was.status !== "scheduled" && was.status !== "publishing")) continue;
+        const name = v.title || v.fileName;
+        if (v.status === "published") {
+          const where = v.results.filter((r) => r.status === "posted").map((r) => CHANNEL_LABEL[r.channel]).join(" & ");
+          say(`“${name}” was posted${where ? ` to ${where}` : ""}.`, "ok");
+        } else if (v.status === "failed") {
+          const why = v.results.find((r) => r.status !== "posted" && r.error)?.error;
+          say(`“${name}” could not be posted${why ? `: ${why}` : "."}`, "error");
+        }
+      }
+      setVideos(data.videos);
+      if (data.connections) setConnections(data.connections);
+    }
+  }, [router, say]);
+
+  useEffect(() => {
+    if (ytStatus || welcome) window.history.replaceState(null, "", "/admin"); // tidy the address bar
+  }, [ytStatus, welcome]);
+
+  // While something is scheduled or posting, refresh every 20 seconds so the page stays true.
+  const watching = videos.some((v) => v.status === "scheduled" || v.status === "publishing");
   const running = useRef(false);
   useEffect(() => {
     if (!watching) return;
@@ -90,6 +129,7 @@ export default function AdminApp({ ytStatus, initialVideos, initialConnections, 
       const due = videosRef.current.some((v) => v.status === "scheduled" && v.scheduledAt && new Date(v.scheduledAt).getTime() <= Date.now());
       if (due && !running.current) {
         running.current = true;
+        say("A scheduled video is posting now…", "info");
         const refresh = setInterval(() => void load(), 5_000); // show "posting now" while it works
         await fetch("/api/admin/run-due", { method: "POST" }).catch((e: unknown) => console.error("[admin] run-due", e));
         clearInterval(refresh);
@@ -100,7 +140,7 @@ export default function AdminApp({ ytStatus, initialVideos, initialConnections, 
     void tick();
     const t = setInterval(() => void tick(), 20_000);
     return () => clearInterval(t);
-  }, [watching, load]);
+  }, [watching, load, say]);
 
   const upsert = (v: AdminVideo) => setVideos((cur) => (cur.some((x) => x.id === v.id) ? cur.map((x) => (x.id === v.id ? v : x)) : [v, ...cur]));
   const upsertMany = (list: AdminVideo[]) => {
@@ -109,15 +149,27 @@ export default function AdminApp({ ytStatus, initialVideos, initialConnections, 
   };
 
   async function logout() {
-    await fetch("/api/admin/logout", { method: "POST" });
-    router.replace("/admin/login");
-    router.refresh();
+    const r = await confirm({
+      title: "Sign out?",
+      body: "You will need your password to sign in again. Scheduled posts still go out on time.",
+      confirmLabel: "Sign out",
+    });
+    if (!r.ok) return;
+    setLeaving(true);
+    try {
+      await fetch("/api/admin/logout", { method: "POST" });
+      router.replace("/admin/login?msg=out");
+      router.refresh();
+    } catch (error) {
+      console.error("[admin] sign out failed", error);
+      setLeaving(false);
+      say("Could not sign out. Check your connection and try again.", "error");
+    }
   }
 
   const scheduled = videos.filter((v) => v.status === "scheduled");
   const next = scheduled.map((v) => v.scheduledAt ?? "").filter(Boolean).sort()[0] ?? null;
   const open = videos.find((v) => v.id === openId) ?? null;
-  const yt = connections.youtube;
 
   const stats = [
     { label: "Videos", value: videos.length },
@@ -127,7 +179,7 @@ export default function AdminApp({ ytStatus, initialVideos, initialConnections, 
   ];
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-white">
+    <div className="relative min-h-screen overflow-x-clip bg-white">
       {/* soft blue glows, like the site's hero */}
       <div aria-hidden className="pointer-events-none absolute -top-40 -left-40 size-[34rem] rounded-full bg-[radial-gradient(closest-side,rgb(18_86_255/0.16),transparent)]" />
       <div aria-hidden className="pointer-events-none absolute top-1/3 -right-48 size-[38rem] rounded-full bg-[radial-gradient(closest-side,rgb(0_136_255/0.12),transparent)]" />
@@ -136,7 +188,7 @@ export default function AdminApp({ ytStatus, initialVideos, initialConnections, 
         {/* eslint-disable-next-line @next/next/no-img-element -- local SVG logo */}
         <img src="/images/logos/logo.svg" alt="Farukh Khan" className="h-9 w-auto lg:h-[41px]" />
 
-        <nav aria-label="Studio sections" className="order-3 flex w-full items-center gap-1 overflow-x-auto rounded-full bg-ink-black p-2 sm:order-none sm:w-auto">
+        <nav aria-label="Studio sections" className="hidden items-center gap-1 rounded-full bg-ink-black p-2 sm:flex">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -144,7 +196,7 @@ export default function AdminApp({ ytStatus, initialVideos, initialConnections, 
               onClick={() => setTab(t.id)}
               aria-current={tab === t.id ? "page" : undefined}
               className={cx(
-                "flex-1 rounded-full px-5 py-2.5 text-[16px] whitespace-nowrap transition sm:flex-none",
+                "rounded-full px-5 py-2.5 text-[16px] whitespace-nowrap transition",
                 tab === t.id ? "bg-brand text-white shadow-btn" : "text-white hover:text-brand-sky",
               )}
             >
@@ -154,13 +206,13 @@ export default function AdminApp({ ytStatus, initialVideos, initialConnections, 
         </nav>
 
         <div className="flex items-center gap-2">
-          <Btn variant="ghost" onClick={logout}>
+          <Btn variant="ghost" onClick={() => void logout()}>
             Sign out
           </Btn>
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-[84rem] px-5 pt-8 pb-24 sm:px-8">
+      <main className="relative z-10 mx-auto max-w-[84rem] px-5 pt-8 pb-28 sm:px-8 sm:pb-24">
         <section aria-label="Overview" className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {stats.map((s) => (
             <div key={s.label} className="rounded-3xl bg-white/80 px-4 py-3 shadow-card backdrop-blur sm:px-5 sm:py-4">
@@ -170,27 +222,10 @@ export default function AdminApp({ ytStatus, initialVideos, initialConnections, 
           ))}
         </section>
 
-        <section aria-label="Connected platforms" className="mb-8 flex flex-wrap items-center gap-2 text-xs sm:mb-10 sm:text-sm">
-          <span className="mr-1 text-muted">Platforms:</span>
-          <Pill ok={yt.connected} name="YouTube" detail={yt.label}>
-            {yt.canConnect ? (
-              <a href="/api/admin/youtube/auth" className="font-medium text-brand underline">
-                {yt.connected ? "Reconnect" : "Connect"}
-              </a>
-            ) : (
-              <span className="text-muted">add Google keys in Sanity</span>
-            )}
-          </Pill>
-          <Pill ok={connections.instagram.connected} name="Instagram">
-            {!connections.instagram.connected && <span className="text-muted">add keys in Sanity</span>}
-          </Pill>
-          <Pill ok={connections.facebook.connected} name="Facebook">
-            {!connections.facebook.connected && <span className="text-muted">add keys in Sanity</span>}
-          </Pill>
-        </section>
-
         {tab === "videos" && <VideosTab videos={videos} connections={connections} onAdded={upsert} onOpen={setOpenId} onNotice={say} />}
-        {tab === "schedule" && <ScheduleTab videos={videos} connections={connections} onChange={upsert} onOpen={setOpenId} onNotice={say} />}
+        {tab === "schedule" && <ScheduleTab videos={videos} connections={connections} onChange={upsert} onOpen={setOpenId} onNotice={say} onViewPosted={() => setTab("posted")} />}
+        {tab === "platforms" && <PlatformsTab connections={connections} />}
+        {tab === "posted" && <PostedTab videos={videos} onOpen={setOpenId} />}
         {tab === "automation" && <AutomationTab videos={videos} connections={connections} onChanged={upsertMany} onDone={() => setTab("schedule")} onNotice={say} />}
       </main>
 
@@ -206,31 +241,26 @@ export default function AdminApp({ ytStatus, initialVideos, initialConnections, 
         />
       )}
 
-      {notice && (
-        <div
-          role="status"
-          className={cx(
-            "fixed bottom-5 left-1/2 z-[60] flex w-[min(92vw,34rem)] -translate-x-1/2 items-start gap-3 rounded-2xl px-5 py-4 text-[15px] shadow-[0_20px_50px_rgb(0_0_0/0.25)]",
-            notice.ok ? "bg-ink-black text-white" : "bg-red-600 text-white",
-          )}
-        >
-          <span className="flex-1">{notice.text}</span>
-          <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss" className="text-xl leading-none opacity-80 hover:opacity-100">
-            ×
+      <nav aria-label="Studio sections" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-black/10 bg-white/95 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" onClick={() => setTab(t.id)} aria-current={tab === t.id ? "page" : undefined} className={cx("flex flex-col items-center gap-0.5 rounded-xl py-1 text-[11px] font-medium transition", tab === t.id ? "text-brand" : "text-muted")}>
+            <span className={cx("grid h-8 w-14 place-items-center rounded-full transition", tab === t.id && "bg-brand/10")}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d={ICON[t.id]} />
+              </svg>
+            </span>
+            {t.label}
           </button>
+        ))}
+      </nav>
+
+      {leaving && (
+        <div role="status" className="fk-admin-fade fixed inset-0 z-[95] grid place-items-center bg-white/80 backdrop-blur-sm">
+          <p className="flex items-center gap-3 rounded-full bg-white px-6 py-3 text-[15px] font-medium shadow-card">
+            <Spinner className="size-5 text-brand" /> Signing out…
+          </p>
         </div>
       )}
     </div>
-  );
-}
-
-function Pill({ name, ok, detail, children }: { name: string; ok: boolean; detail?: string; children?: React.ReactNode }) {
-  return (
-    <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 shadow-card sm:gap-2 sm:px-3.5">
-      <span className={cx("size-2.5 rounded-full", ok ? "bg-emerald-500" : "bg-black/25")} aria-hidden />
-      <strong className="font-semibold">{name}</strong>
-      <span className="text-muted">{ok ? (detail ? `connected · ${detail}` : "connected") : "not connected"}</span>
-      {children && <span className="text-xs max-sm:[&>span]:hidden">{children}</span>}
-    </span>
   );
 }

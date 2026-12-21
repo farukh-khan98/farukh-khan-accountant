@@ -2,15 +2,19 @@
 
 import { useState } from "react";
 import { CHANNELS, CHANNEL_LABEL, type AdminVideo, type Channel, type Connections } from "@/types/admin";
+import { useConfirm } from "./overlay";
 import { DateTimePicker } from "./pickers";
-import { Btn, PageHeading, PlatformDots, PlatformPicker, StatusBadge, Thumb, api, cx, fmtDateTime, fmtDay } from "./ui";
+import { PostedRow } from "./PostedTab";
+import { channelList, postToChannels, postingPlan } from "./posting";
+import { Btn, PageHeading, PlatformDots, PlatformPicker, Thumb, api, cx, fmtDateTime, fmtDay } from "./ui";
 
 interface Props {
   videos: AdminVideo[];
   connections: Connections;
   onChange: (video: AdminVideo) => void;
   onOpen: (id: string) => void;
-  onNotice: (text: string, tone?: "ok" | "error") => void;
+  onNotice: (text: string, tone?: "ok" | "error" | "info") => void;
+  onViewPosted: () => void;
 }
 
 /** Default: tomorrow 10:00 in the browser's time zone. */
@@ -22,20 +26,21 @@ function tomorrowAt10(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export default function ScheduleTab({ videos, connections, onChange, onOpen, onNotice }: Props) {
+export default function ScheduleTab({ videos, connections, onChange, onOpen, onNotice, onViewPosted }: Props) {
+  const confirm = useConfirm();
   const free = videos.filter((v) => v.status === "draft" || v.status === "failed");
   const [pickedId, setPickedId] = useState<string>("");
   const [channels, setChannels] = useState<Channel[]>(() => CHANNELS.filter((c) => connections[c].connected));
   const [short, setShort] = useState(false);
   const [when, setWhen] = useState(tomorrowAt10);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState("");
 
   const picked = free.find((v) => v.id === pickedId);
   const upcoming = videos.filter((v) => v.status === "scheduled" || v.status === "publishing").sort((a, b) => (a.scheduledAt ?? "").localeCompare(b.scheduledAt ?? ""));
-  const done = videos
-    .filter((v) => v.status === "published" || v.status === "failed")
-    .sort((a, b) => (b.publishedAt ?? b.createdAt).localeCompare(a.publishedAt ?? a.createdAt))
-    .slice(0, 8);
+  const postedAt = (v: AdminVideo) => v.publishedAt ?? v.createdAt;
+  const allPosted = videos.filter((v) => v.status === "published").sort((a, b) => postedAt(b).localeCompare(postedAt(a)));
+  const recent = allPosted.slice(0, 3);
+  const failed = videos.filter((v) => v.status === "failed");
 
   const groups = upcoming.reduce<{ day: string; items: AdminVideo[] }[]>((acc, v) => {
     const day = v.scheduledAt ? fmtDay(v.scheduledAt) : "Posting now";
@@ -48,16 +53,43 @@ export default function ScheduleTab({ videos, connections, onChange, onOpen, onN
   async function schedule() {
     if (!picked) return onNotice("Choose a video to schedule.", "error");
     if (!channels.length) return onNotice("Choose at least one platform.", "error");
-    setBusy(true);
+    setBusy("Scheduling…");
     const data = await api<{ video: AdminVideo }>(`/api/admin/videos/${picked.id}`, {
       method: "PATCH",
       body: JSON.stringify({ channels, youtubeShort: short, scheduledAt: new Date(when).toISOString() }),
     });
-    setBusy(false);
+    setBusy("");
     if (data.error || !data.video) return onNotice(data.error ?? "Could not schedule.", "error");
     onChange(data.video);
     setPickedId("");
-    onNotice(`Scheduled for ${fmtDateTime(data.video.scheduledAt)}.`);
+    onNotice(`Scheduled for ${fmtDateTime(data.video.scheduledAt)}. It will post by itself.`);
+  }
+
+  async function publishNow() {
+    if (!picked) return onNotice("Choose a video to publish.", "error");
+    if (!channels.length) return onNotice("Choose at least one platform.", "error");
+    const { todo, missing } = postingPlan(picked, channels, connections);
+    if (!todo.length) return onNotice("That video is already posted to these platforms.", "error");
+    if (missing.length) return onNotice(`${channelList(missing)} not connected. Add the keys in Sanity → Admin settings.`, "error");
+    const r = await confirm({ title: "Post this video now?", body: `“${picked.title || picked.fileName}” will be posted to ${channelList(todo)} right away.`, confirmLabel: "Post now" });
+    if (!r.ok) return;
+    setBusy("Saving…");
+    try {
+      const saved = await api<{ video: AdminVideo }>(`/api/admin/videos/${picked.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ channels, youtubeShort: short, scheduledAt: null }),
+      });
+      if (saved.error || !saved.video) return onNotice(saved.error ?? "Could not save.", "error");
+      onChange(saved.video);
+      const failed = await postToChannels(picked.id, todo, (c) => setBusy(`Posting to ${CHANNEL_LABEL[c]}…`), onChange);
+      if (failed.length) onNotice(failed.join(" · "), "error");
+      else {
+        onNotice(`Posted to ${channelList(todo)}.`);
+        setPickedId("");
+      }
+    } finally {
+      setBusy("");
+    }
   }
 
   async function unschedule(v: AdminVideo) {
@@ -98,15 +130,27 @@ export default function ScheduleTab({ videos, connections, onChange, onOpen, onN
           <PlatformPicker value={channels} onChange={setChannels} connections={connections} short={short} onShort={setShort} />
         </div>
 
-        <h2 className="mt-7 font-heading text-xl font-semibold text-ink-black">3. Pick the time</h2>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <div className="w-full sm:max-w-sm sm:flex-1">
+        <h2 className="mt-7 font-heading text-xl font-semibold text-ink-black">3. Post it</h2>
+        <div className="mt-3 grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div className="w-full lg:max-w-md">
+            <p className="mb-1.5 text-sm font-medium text-ink">Schedule for</p>
             <DateTimePicker label="Date and time" value={when} onChange={setWhen} />
           </div>
-          <Btn onClick={schedule} disabled={busy || !picked || !channels.length || !when}>
-            {busy ? "Scheduling…" : picked ? "Schedule this video" : "Choose a video first"}
-          </Btn>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Btn onClick={() => void schedule()} loading={busy === "Scheduling…"} disabled={busy !== "" || !picked || !channels.length || !when} className="sm:flex-1">
+              {picked ? "Schedule it" : "Choose a video first"}
+            </Btn>
+            <Btn variant="dark" onClick={() => void publishNow()} disabled={busy !== "" || !picked || !channels.length} className="sm:flex-1">
+              Publish now
+            </Btn>
+          </div>
         </div>
+        {busy && busy !== "Scheduling…" && (
+          <p role="status" className="mt-4 flex items-center gap-2 text-sm font-medium text-brand">
+            <span className="size-2 animate-pulse rounded-full bg-brand" aria-hidden />
+            {busy} This can take a minute, please keep this page open.
+          </p>
+        )}
       </section>
 
       <section>
@@ -149,27 +193,36 @@ export default function ScheduleTab({ videos, connections, onChange, onOpen, onN
         )}
       </section>
 
-      {done.length > 0 && (
+      {failed.length > 0 && (
         <section>
-          <h2 className="font-heading text-2xl font-semibold text-ink-black">Recently posted</h2>
+          <h2 className="font-heading text-2xl font-semibold text-red-700">Needs attention</h2>
           <ul className="mt-4 space-y-3">
-            {done.map((v) => (
-              <li key={v.id}>
-                <button type="button" onClick={() => onOpen(v.id)} className="flex w-full items-center gap-4 rounded-3xl bg-white p-3 text-left shadow-card transition hover:shadow-[0_14px_40px_rgb(18_86_255/0.15)]">
-                  <Thumb video={v} className="w-12 shrink-0 rounded-xl" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-ink-black">{v.title || v.fileName}</p>
-                    <p className="truncate text-sm text-muted">
-                      {v.results.map((r) => `${CHANNEL_LABEL[r.channel]} ${r.status === "posted" ? "✓" : "✗"}`).join("  ·  ")}
-                    </p>
-                  </div>
-                  <StatusBadge status={v.status} />
-                </button>
-              </li>
+            {failed.map((v) => (
+              <PostedRow key={v.id} video={v} onOpen={onOpen} />
             ))}
           </ul>
         </section>
       )}
+
+      <section>
+        <div className="flex items-end justify-between gap-3">
+          <h2 className="font-heading text-2xl font-semibold text-ink-black">Recently posted</h2>
+          {allPosted.length > 0 && (
+            <button type="button" onClick={onViewPosted} className="shrink-0 rounded-full px-1 py-1 text-[15px] font-medium whitespace-nowrap text-brand hover:underline">
+              View all ({allPosted.length}) →
+            </button>
+          )}
+        </div>
+        {recent.length === 0 ? (
+          <p className="mt-4 rounded-3xl bg-white p-8 text-center text-muted shadow-card">Nothing posted yet.</p>
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {recent.map((v) => (
+              <PostedRow key={v.id} video={v} onOpen={onOpen} />
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

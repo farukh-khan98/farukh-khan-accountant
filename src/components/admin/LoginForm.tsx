@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Spinner } from "./ui";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -24,13 +25,14 @@ export default function LoginForm() {
         setError(data.error ?? "Could not sign in.");
         return;
       }
-      router.replace("/admin");
+      // Stay in the loading state until the studio page takes over (no flash of an enabled button).
+      router.replace("/admin?welcome=1");
       router.refresh();
+      return;
     } catch {
       setError("Network problem. Try again.");
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   }
 
   return (
@@ -56,7 +58,10 @@ export default function LoginForm() {
         disabled={busy || !password}
         className="btn-primary-shadow relative isolate w-full overflow-hidden rounded-full bg-brand px-6 py-3.5 text-[17px] font-medium text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {busy ? "Signing in…" : "Sign in"}
+        <span className="inline-flex items-center justify-center gap-2">
+          {busy && <Spinner className="size-5" />}
+          {busy ? "Signing in…" : "Sign in"}
+        </span>
       </button>
     </form>
   );

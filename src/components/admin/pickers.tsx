@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { Modal } from "./overlay";
 import { cx } from "./ui";
 
 /* ------------------------------------------------------------------------------------------------
@@ -205,8 +206,8 @@ export function DateTimePicker({
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-ink-black/45 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-          <div role="dialog" aria-modal="true" aria-label={label} className="max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-t-[2rem] bg-white p-5 shadow-[0_30px_80px_rgb(0_0_0/0.3)] sm:rounded-[2rem]">
+        <Modal onClose={() => setOpen(false)} label={label} layer="z-[80]" panelClassName="max-w-sm p-5">
+          <div>
             <div className="flex items-center justify-between">
               <p className="font-heading text-lg font-semibold text-ink-black">{view.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</p>
               <div className="flex gap-1.5">
@@ -287,7 +288,7 @@ export function DateTimePicker({
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </>
   );
