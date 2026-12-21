@@ -4,11 +4,25 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Spinner } from "./ui";
 
+/** Opens the private "Admin settings" document in Sanity Studio, where the password is changed. */
+const RESET_URL = "https://farukh-khan-accountant.sanity.studio/structure/admin.settings";
+
+function Eye({ off }: { off: boolean }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      {off && <path d="M4 4l16 16" />}
+    </svg>
+  );
+}
+
 export default function LoginForm() {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -39,14 +53,26 @@ export default function LoginForm() {
     <form onSubmit={submit} className="mt-6 space-y-4">
       <label className="block text-sm font-medium text-ink">
         Password
-        <input
-          type="password"
-          autoFocus
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="mt-1.5 w-full rounded-2xl border border-black/12 px-4 py-3 text-base outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15"
-        />
+        <span className="relative mt-1.5 block">
+          <input
+            type={show ? "text" : "password"}
+            autoFocus
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full rounded-2xl border border-black/12 py-3 pr-14 pl-4 text-base outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15"
+          />
+          <button
+            type="button"
+            onClick={() => setShow((v) => !v)}
+            aria-label={show ? "Hide password" : "Show password"}
+            aria-pressed={show}
+            title={show ? "Hide password" : "Show password"}
+            className="absolute inset-y-0 right-1.5 my-auto grid size-10 place-items-center rounded-full text-muted transition hover:bg-black/5 hover:text-ink"
+          >
+            <Eye off={show} />
+          </button>
+        </span>
       </label>
       {error && (
         <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -63,6 +89,13 @@ export default function LoginForm() {
           {busy ? "Signing in…" : "Sign in"}
         </span>
       </button>
+      <p className="text-center text-sm text-muted">
+        Forgot it?{" "}
+        <a href={RESET_URL} target="_blank" rel="noreferrer" className="font-medium text-brand underline-offset-2 hover:underline">
+          Reset password
+        </a>
+        <span className="mt-1 block text-xs">Opens Sanity: change the Password field in Admin settings and publish.</span>
+      </p>
     </form>
   );
 }
