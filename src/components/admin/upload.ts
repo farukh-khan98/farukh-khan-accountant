@@ -64,3 +64,16 @@ export async function uploadVideo(file: File, t: UploadTicket, onProgress: (frac
   onProgress(1);
   return last as unknown as UploadedVideo;
 }
+
+/** Uploads a thumbnail image (already cropped) to Cloudinary and returns its URL. */
+export async function uploadImage(blob: Blob, t: UploadTicket): Promise<string> {
+  const form = new FormData();
+  form.append("file", blob, "thumbnail.jpg");
+  form.append("api_key", t.apiKey);
+  form.append("timestamp", String(t.timestamp));
+  form.append("folder", t.folder);
+  form.append("signature", t.signature);
+  const json = await post(`https://api.cloudinary.com/v1_1/${t.cloudName}/image/upload`, form, {}, () => undefined);
+  if (typeof json.secure_url !== "string") throw new Error("Cloudinary did not return the thumbnail.");
+  return json.secure_url;
+}

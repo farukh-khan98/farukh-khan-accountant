@@ -16,6 +16,7 @@ export const adminVideo = defineType({
       of: [{ type: "string" }],
       options: { list: [{ title: "YouTube", value: "youtube" }, { title: "Instagram", value: "instagram" }, { title: "Facebook", value: "facebook" }] },
     }),
+    defineField({ name: "customThumbnail", title: "Custom thumbnail", type: "url", readOnly: true }),
     defineField({ name: "youtubeShort", title: "Post to YouTube as a Short", type: "boolean", initialValue: false }),
     defineField({ name: "status", type: "string", readOnly: true }),
     defineField({ name: "scheduledAt", type: "datetime", readOnly: true }),

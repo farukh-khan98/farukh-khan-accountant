@@ -94,7 +94,7 @@ export function Select<T extends string | number>({
           id={listId}
           role="listbox"
           aria-label={label}
-          className="absolute z-40 mt-2 max-h-64 w-full overflow-auto rounded-2xl border border-black/8 bg-white p-1.5 shadow-[0_18px_50px_rgb(18_86_255/0.18)]"
+          className="fk-no-scrollbar absolute z-40 mt-2 max-h-64 w-full overflow-auto rounded-2xl border border-black/8 bg-white p-1.5 shadow-[0_18px_50px_rgb(18_86_255/0.18)]"
         >
           {options.map((o, i) => (
             <li

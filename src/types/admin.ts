@@ -29,6 +29,8 @@ export interface AdminVideo {
   publicId: string;
   videoUrl: string;
   thumbnailUrl: string;
+  /** True when the thumbnail was chosen at upload, not the automatic frame. */
+  customThumbnail: boolean;
   bytes: number;
   duration: number;
   width: number;

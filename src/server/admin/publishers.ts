@@ -1,5 +1,5 @@
 import type { AdminSettings, Channel } from "@/types/admin";
-import { socialVideoUrl } from "./cloudinary";
+import { socialVideoUrl, youtubeThumbnailUrl } from "./cloudinary";
 import type { VideoDoc } from "./store";
 
 /** Result of one post attempt. `notConnected` means the keys are missing (nothing was tried). */
@@ -84,7 +84,7 @@ export async function postToYouTube(video: VideoDoc, s: AdminSettings): Promise<
     const part = await fetch(video.videoUrl!, { headers: { Range: `bytes=${start}-${start + YT_CHUNK - 1}` } });
     if (part.status === 416 && start > 0) {
       const fin = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Length": "0", "Content-Range": `bytes */${start}` } });
-      return finishYouTube(fin, short);
+      return finishYouTube(fin, short, video, accessToken);
     }
     if (!part.ok) return { ok: false, error: `Could not read the video from storage (${part.status}).` };
     if (start === 0 && part.status === 200 && Number(part.headers.get("content-length") ?? 0) > YT_CHUNK) {
@@ -99,18 +99,36 @@ export async function postToYouTube(video: VideoDoc, s: AdminSettings): Promise<
       headers: { "Content-Length": String(chunk.byteLength), "Content-Range": `bytes ${start}-${end}/${last ? end + 1 : "*"}` },
       body: chunk,
     });
-    if (last) return finishYouTube(put, short);
+    if (last) return finishYouTube(put, short, video, accessToken);
     if (put.status !== 308) return { ok: false, error: `YouTube upload stopped (${put.status}): ${await errorText(put)}` };
     await put.arrayBuffer();
     start = end + 1;
   }
 }
 
-async function finishYouTube(put: Response, short: boolean): Promise<PostOutcome> {
+async function finishYouTube(put: Response, short: boolean, video: VideoDoc, accessToken: string): Promise<PostOutcome> {
   if (!put.ok) return { ok: false, error: `YouTube upload failed (${put.status}): ${await errorText(put)}` };
   const done = (await put.json()) as { id?: string };
   if (!done.id) return { ok: false, error: "YouTube accepted the upload but returned no video id." };
+  await setYouTubeThumbnail(done.id, video, accessToken);
   return { ok: true, remoteId: done.id, url: `https://www.youtube.com/${short ? "shorts/" : "watch?v="}${done.id}` };
+}
+
+/** Applies the thumbnail chosen at upload. A failure here never fails the post (YouTube needs a verified channel for custom thumbnails). */
+async function setYouTubeThumbnail(videoId: string, video: VideoDoc, accessToken: string): Promise<void> {
+  if (!video.customThumbnail) return;
+  try {
+    const img = await fetch(youtubeThumbnailUrl(video.customThumbnail));
+    if (!img.ok) return console.error("[admin] thumbnail download failed", img.status);
+    const res = await fetch(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(videoId)}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "image/jpeg" },
+      body: await img.arrayBuffer(),
+    });
+    if (!res.ok) console.error("[admin] YouTube thumbnail not set", res.status, (await errorText(res)).slice(0, 200));
+  } catch (error) {
+    console.error("[admin] YouTube thumbnail failed", error);
+  }
 }
 
 /** Removes a video we posted from the YouTube channel. Needs the "manage your YouTube account" permission. */
