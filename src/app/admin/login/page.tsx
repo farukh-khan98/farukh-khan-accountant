@@ -14,7 +14,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
   const { msg } = await searchParams;
   const notice = msg ? MESSAGES[msg] : undefined;
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-x-clip px-5">
+    <main className="fk-admin relative flex min-h-screen items-center justify-center overflow-x-clip px-5">
       <div aria-hidden className="pointer-events-none absolute -top-40 -left-40 size-[34rem] rounded-full bg-[radial-gradient(closest-side,rgb(18_86_255/0.18),transparent)]" />
       <div aria-hidden className="pointer-events-none absolute -right-48 -bottom-40 size-[38rem] rounded-full bg-[radial-gradient(closest-side,rgb(0_136_255/0.14),transparent)]" />
       <div className="relative w-full max-w-md rounded-[2rem] bg-white p-8 shadow-[0_20px_60px_rgb(18_86_255/0.15)] sm:p-10">

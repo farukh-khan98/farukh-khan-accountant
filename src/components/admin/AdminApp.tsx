@@ -179,7 +179,7 @@ function Studio({ ytStatus, welcome, initialVideos, initialConnections }: Props)
   ];
 
   return (
-    <div className="relative min-h-screen overflow-x-clip bg-white">
+    <div className="fk-admin relative min-h-screen overflow-x-clip bg-white">
       {/* soft blue glows, like the site's hero */}
       <div aria-hidden className="pointer-events-none absolute -top-40 -left-40 size-[34rem] rounded-full bg-[radial-gradient(closest-side,rgb(18_86_255/0.16),transparent)]" />
       <div aria-hidden className="pointer-events-none absolute top-1/3 -right-48 size-[38rem] rounded-full bg-[radial-gradient(closest-side,rgb(0_136_255/0.12),transparent)]" />

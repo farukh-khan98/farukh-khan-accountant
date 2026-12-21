@@ -117,7 +117,19 @@ export default function VideoDetail({ video, connections, onChange, onDeleted, o
     if (!r.ok) return;
     await run("Deleting…", async () => {
       const data = await api<{ ok?: boolean }>(`/api/admin/videos/${video.id}${r.checked ? "?youtube=1" : ""}`, { method: "DELETE" });
-      if (data.error) return onNotice(data.error, "error");
+      if (data.error) {
+        if (/reconnect youtube/i.test(data.error)) {
+          const again = await confirm({
+            title: "YouTube needs a new permission",
+            body: "To delete videos from your channel, YouTube must be connected once more. Nothing was deleted. Reconnect, then try again.",
+            confirmLabel: "Reconnect YouTube",
+            cancelLabel: "Not now",
+          });
+          if (again.ok) window.open("/api/admin/youtube/auth", "_self");
+          return;
+        }
+        return onNotice(data.error, "error");
+      }
       onDeleted(video.id);
       onNotice(r.checked ? "Deleted, and removed from YouTube." : "Video deleted.");
       onClose();
@@ -206,8 +218,8 @@ export default function VideoDetail({ video, connections, onChange, onDeleted, o
             </div>
 
             <div className="flex flex-wrap items-center gap-3 border-t border-black/10 pt-4">
-              <Btn variant="danger" onClick={() => void remove()} disabled={locked} className="max-sm:w-full">
-                Delete
+              <Btn variant="danger" onClick={() => void remove()} disabled={locked} loading={busy === "Deleting…"} className="max-sm:w-full">
+                {busy === "Deleting…" ? "Deleting…" : "Delete"}
               </Btn>
               <span className="flex-1 max-sm:hidden" />
               <Btn variant="ghost" onClick={saveOnly} disabled={locked || !dirty} className="max-sm:flex-1">
@@ -217,7 +229,7 @@ export default function VideoDetail({ video, connections, onChange, onDeleted, o
                 {video.status === "failed" ? "Retry now" : "Publish now"}
               </Btn>
             </div>
-            {(busy || video.status === "publishing") && <p className="text-sm font-medium text-brand">{busy || "Publishing… this can take a few minutes."}</p>}
+            {((busy && busy !== "Deleting…") || video.status === "publishing") && <p className="text-sm font-medium text-brand">{busy || "Publishing… this can take a few minutes."}</p>}
           </div>
         </div>
       </div>
