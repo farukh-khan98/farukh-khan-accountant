@@ -1,12 +1,12 @@
 import CmsImage from "@/components/common/CmsImage";
 import Container from "@/components/common/Container";
-import { EmailIcon, LinkedinIcon, LocationIcon } from "@/components/common/Icons";
+import { EmailIcon, LocationIcon } from "@/components/common/Icons";
 import SectionHeading from "@/components/common/SectionHeading";
 import type { ContactData, ContactDetail } from "@/types/home";
 import ContactForm from "./ContactForm";
 import { after, cn, reveal } from "@/components/common/helper";
 
-const icons = { email: EmailIcon, linkedin: LinkedinIcon, location: LocationIcon } as const;
+const icons = { email: EmailIcon, location: LocationIcon } as const;
 
 function DetailRow({ item, last, order }: { item: ContactDetail; last: boolean; order: number }) {
   const Icon = icons[item.type];

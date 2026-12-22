@@ -6,7 +6,7 @@ import { cn } from "@/components/common/helper";
 import type { TocItem } from "@/lib/insights";
 import type { InsightsPageData } from "@/types/insights";
 import NewsletterBox from "./NewsletterBox";
-import { FacebookIcon, InstagramIcon, LinkedInIcon, WhatsAppIcon, XIcon } from "./InsightIcons";
+import { FacebookIcon, InstagramIcon, WhatsAppIcon, XIcon } from "./InsightIcons";
 
 interface Labels {
   tocLabel: string;
@@ -76,7 +76,6 @@ function TocList({ toc, active, onPick }: { toc: TocItem[]; active: string | nul
 const NETWORKS = [
   { name: "Facebook", url: (u: string) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u)}`, icon: <FacebookIcon /> },
   { name: "X", url: (u: string, t: string) => `https://twitter.com/intent/tweet?url=${encodeURIComponent(u)}&text=${encodeURIComponent(t)}`, icon: <XIcon /> },
-  { name: "LinkedIn", url: (u: string) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(u)}`, icon: <LinkedInIcon /> },
   { name: "WhatsApp", url: (u: string, t: string) => `https://wa.me/?text=${encodeURIComponent(`${t} ${u}`)}`, icon: <WhatsAppIcon /> },
 ];
 

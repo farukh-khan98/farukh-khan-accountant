@@ -235,7 +235,7 @@ export const homeData: HomePageData = {
       region: "Haryana",
       country: "IN",
       phone: "+917876408306",
-      sameAs: ["https://linkedin.com/in/farukhkhan"],
+      sameAs: [],
       areaServed: ["Hisar", "Haryana", "India"],
     },
     siteTitle: "Farukh Khan | Accountant in Hisar – GST, ITR & TDS",

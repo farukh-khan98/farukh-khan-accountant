@@ -24,7 +24,6 @@ export const contactData: ContactPageData = {
     description: "For roles, collaborations or finance questions, send a message. I reply within one working day.",
     details: [
       { type: "email", label: "Email", value: "farukh.innovaft@gmail.com", href: "mailto:farukh.innovaft@gmail.com" },
-      { type: "linkedin", label: "LinkedIn", value: "linkedin.com/in/farukhkhan", href: "https://linkedin.com/in/farukhkhan" },
       { type: "location", label: "Location", value: "Hisar, Haryana" },
     ],
     serviceOptions: [

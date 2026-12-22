@@ -61,7 +61,7 @@ export const siteSettings = defineType({
         defineField({ name: "region", title: "State / region", type: "string" }),
         defineField({ name: "country", title: "Country code", type: "string", description: "Two letters, e.g. IN" }),
         defineField({ name: "phone", title: "Phone (with country code)", type: "string" }),
-        defineField({ name: "sameAs", title: "Profile links (LinkedIn, Google Business Profile, …)", type: "array", of: [{ type: "url" }] }),
+        defineField({ name: "sameAs", title: "Profile links (Google Business Profile, …)", type: "array", of: [{ type: "url" }] }),
         defineField({ name: "streetAddress", title: "Street address (optional)", type: "string", description: "Only if clients may visit. Must match your Google Business Profile exactly. Leave empty for service-area only." }),
         defineField({ name: "postalCode", title: "PIN code (optional)", type: "string" }),
         defineField({ name: "openingHours", title: "Opening hours (optional)", type: "array", of: [{ type: "string" }], description: 'One per line in schema.org form, e.g. "Mo-Sa 10:00-18:00".' }),

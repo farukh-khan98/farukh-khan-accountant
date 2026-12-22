@@ -28,6 +28,6 @@ the site's job is to be fast, crawlable, clearly about "accountant in Hisar", an
 - Google Business Profile: category "Accountant" (add "Tax consultant", "Tax preparation service"), service area Hisar,
   website link, photos, services list, posts. Verify it.
 - Ask real clients for Google reviews; reply to every review.
-- Listings with identical name/address/phone: JustDial, Sulekha, IndiaMART, LinkedIn, ICAI/professional directories.
+- Listings with identical name/address/phone: JustDial, Sulekha, IndiaMART, ICAI/professional directories.
 - Publish helpful articles regularly in Insights (GST due-date explainers, ITR guides for Hisar businesses).
-- Link from LinkedIn and any local business pages to the site.
+- Link from any local business pages to the site.

@@ -43,7 +43,7 @@ export default async function HomePage() {
         url: absoluteUrl("/"),
         image: portrait,
         ...(email ? { email } : {}),
-        sameAs: seo.sameAs,
+        ...(seo.sameAs.length ? { sameAs: seo.sameAs } : {}),
         knowsAbout: seo.keywords,
         address: { "@type": "PostalAddress", addressLocality: seo.locality, addressRegion: seo.region, addressCountry: seo.country },
       },
@@ -69,7 +69,7 @@ export default async function HomePage() {
           addressCountry: seo.country,
         },
         areaServed: seo.areaServed.map((name) => ({ "@type": "Place", name })),
-        sameAs: seo.sameAs,
+        ...(seo.sameAs.length ? { sameAs: seo.sameAs } : {}),
         knowsAbout: seo.keywords,
         hasOfferCatalog: {
           "@type": "OfferCatalog",

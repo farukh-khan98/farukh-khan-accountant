@@ -119,7 +119,7 @@ export interface BlogData {
 }
 
 export interface ContactDetail {
-  type: "email" | "linkedin" | "location";
+  type: "email" | "location";
   label: string;
   value: string;
   href?: string;
