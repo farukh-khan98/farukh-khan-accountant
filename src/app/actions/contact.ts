@@ -2,7 +2,8 @@
 
 import { createClient } from "next-sanity";
 import { validateContact, type ContactErrors } from "@/lib/contactValidation";
-import { escapeHtml, sendOwnerEmail } from "@/lib/sendEmail";
+import { ownerEnquiryEmail, visitorConfirmationEmail } from "@/lib/contactEmails";
+import { ownerEmail, sendEmail, sendOwnerEmail } from "@/lib/sendEmail";
 import { apiVersion, dataset, projectId } from "@/sanity/env";
 
 /** The action returns status codes only; all visible text comes from Sanity (see ContactForm). */
@@ -13,7 +14,7 @@ export interface ContactState {
   errors?: ContactErrors;
 }
 
-/** Validates the form and stores it in Sanity (`contactSubmission`) when a write token is configured. */
+/** Validates the form, stores it in Sanity (`contactSubmission`), emails the owner, then sends the visitor a confirmation. */
 export async function submitContact(_prev: ContactState, formData: FormData): Promise<ContactState> {
   const get = (k: string) => String(formData.get(k) ?? "");
   const phone = get("phone").trim();
@@ -41,17 +42,19 @@ export async function submitContact(_prev: ContactState, formData: FormData): Pr
   }
 
   // 2. email it to the owner through Resend
-  const emailed = await sendOwnerEmail({
-    subject: `New enquiry from ${name}: ${service}`,
-    replyTo: email,
-    html: `<h2>New website enquiry</h2><p><b>Name:</b> ${escapeHtml(name)}<br><b>Email:</b> ${escapeHtml(email)}<br><b>Phone:</b> ${escapeHtml(phone || "-")}<br><b>Service:</b> ${escapeHtml(service)}</p><p><b>Message:</b></p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>`,
-    text: `Name: ${name}\nEmail: ${email}\nPhone: ${phone || "-"}\nService: ${service}\n\n${message}`,
-  });
+  const enquiry = { name, email, phone, service, message, submittedAt };
+  const emailed = await sendOwnerEmail({ ...ownerEnquiryEmail(enquiry), replyTo: email });
   if (emailed) delivered = true;
 
   if (!delivered) {
     if ((projectId && token) || process.env.RESEND_API_KEY) return { status: "error", stamp: Date.now() };
     console.info("[contact] No Sanity token or Resend key configured; submission not stored.", { name, email, service });
+  }
+
+  // 3. confirm to the visitor. The enquiry is already in, so a failure here is only logged.
+  if (delivered && process.env.RESEND_API_KEY) {
+    const confirmed = await sendEmail({ ...visitorConfirmationEmail(enquiry), to: email, replyTo: ownerEmail() });
+    if (!confirmed) console.error("[contact] Confirmation email to the visitor was not sent (reason logged above). The enquiry itself was received.");
   }
   return { status: "success", stamp: Date.now() };
 }
