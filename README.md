@@ -56,6 +56,13 @@ confirmation to the visitor. The designs are in `src/lib/contactEmails.ts`.
 
 `CONTACT_FROM_EMAIL` is the sender and must be on a domain verified in Resend (`farukhkhan.com`).
 
+The Sanity dataset is public, so visitor data is saved under IDs with a dot (`contact.…`, `newsletter.…`): Sanity only
+shows those to logged-in users and the server's token. Keep the dot.
+
+Spam protection (`src/lib/contactProtection.ts`): a hidden field that only bots fill in, services limited to the
+dropdown options, 3 submissions a minute per visitor (`ratelimits` in `wrangler.jsonc`, only active on Cloudflare), and
+3 confirmation emails a day per address. Past the daily limit the enquiry still reaches the owner.
+
 ## Admin video studio (`/admin`)
 
 Private page to upload several videos, schedule them, and post them to YouTube, Instagram and Facebook.

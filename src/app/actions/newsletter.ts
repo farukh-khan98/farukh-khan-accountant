@@ -25,7 +25,8 @@ export async function subscribeNewsletter(_prev: NewsletterState, formData: Form
   if (projectId && token) {
     try {
       const client = createClient({ projectId, dataset, apiVersion, token, useCdn: false });
-      const id = `newsletter-${createHash("sha256").update(email).digest("hex").slice(0, 24)}`;
+      // the dot in the ID keeps the address private: Sanity never shows such documents without a login
+      const id = `newsletter.${createHash("sha256").update(email).digest("hex").slice(0, 24)}`;
       isNew = !(await client.getDocument(id));
       if (isNew) await client.create({ _id: id, _type: "newsletterSubscriber", email, subscribedAt: new Date().toISOString() });
       saved = true;
