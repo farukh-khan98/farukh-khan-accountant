@@ -80,8 +80,10 @@ export default function ContactForm({ serviceOptions, copy }: { serviceOptions: 
       action={action}
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-[10px] rounded-[28px] border border-[#eceff5] bg-white p-5 shadow-[0_28px_60px_-24px_rgb(15_23_42/0.22)] sm:p-8"
+      className="relative flex flex-col gap-[10px] rounded-[28px] border border-[#eceff5] bg-white p-5 shadow-[0_28px_60px_-24px_rgb(15_23_42/0.22)] sm:p-8"
     >
+      {/* bots fill this hidden field, people never see it */}
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" />
       <Field label={copy.nameLabel} htmlFor="name" error={errors.name ? copy.nameError : undefined}>
         <input id="name" name="name" autoComplete="name" value={values.name} onChange={set("name")} onBlur={check("name")} maxLength={LIMITS.nameMax} aria-invalid={Boolean(errors.name)} placeholder={copy.namePlaceholder} className={cn(field, "h-[55px]")} />
       </Field>

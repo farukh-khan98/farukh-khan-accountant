@@ -16,7 +16,7 @@ export const contactSection = defineType({
           name: "detail",
           type: "object",
           fields: [
-            defineField({ name: "type", type: "string", options: { list: ["email", "linkedin", "location"], layout: "radio" } }),
+            defineField({ name: "type", type: "string", options: { list: ["email", "location"], layout: "radio" } }),
             defineField({ name: "label", type: "string" }),
             defineField({ name: "value", type: "string" }),
             defineField({ name: "href", type: "string" }),
