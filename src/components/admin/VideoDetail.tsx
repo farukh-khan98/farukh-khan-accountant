@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CHANNEL_LABEL, type AdminVideo, type Channel, type Connections } from "@/types/admin";
 import { Modal, useConfirm } from "./overlay";
 import { DateTimePicker } from "./pickers";
 import { channelList, postToChannels, postingPlan } from "./posting";
-import { Btn, PlatformPicker, StatusBadge, api, fieldClass, fmtDateTime, fmtDuration, fmtSize, toLocalInput } from "./ui";
+import { cx, Btn, PlatformPicker, StatusBadge, api, fieldClass, fmtDateTime, fmtDuration, fmtSize, toLocalInput } from "./ui";
 
 interface Props {
   video: AdminVideo;
@@ -19,6 +19,8 @@ interface Props {
 /** Pop-up to edit one video: preview, text, platforms, schedule, publish now, delete. */
 export default function VideoDetail({ video, connections, onChange, onDeleted, onNotice, onClose }: Props) {
   const confirm = useConfirm();
+  const [viewing, setViewing] = useState(false);
+  const preview = useRef<HTMLVideoElement>(null);
   const [title, setTitle] = useState(video.title);
   const [caption, setCaption] = useState(video.caption);
   const [tags, setTags] = useState(video.tags.join(", "));
@@ -158,8 +160,20 @@ export default function VideoDetail({ video, connections, onChange, onDeleted, o
         </div>
 
         <div className="mt-5 grid gap-6 md:grid-cols-[240px_1fr]">
-          <div className="mx-auto w-full max-w-[200px] md:max-w-none">
-            <video src={video.videoUrl || undefined} poster={video.thumbnailUrl || undefined} controls preload="none" playsInline className="aspect-[9/16] w-full rounded-2xl bg-ink-black object-contain" />
+          {/* Stays in view while the form beside it scrolls (side-by-side layout only). */}
+          <div className="mx-auto w-full max-w-[200px] md:sticky md:top-0 md:max-w-none md:self-start">
+            <video ref={preview} src={video.videoUrl || undefined} poster={video.thumbnailUrl || undefined} controls preload="none" playsInline className="aspect-[9/16] w-full rounded-2xl bg-ink-black object-contain" />
+            <Btn
+              variant="soft"
+              className="mt-3 w-full"
+              disabled={!video.videoUrl}
+              onClick={() => {
+                preview.current?.pause();
+                setViewing(true);
+              }}
+            >
+              View full video
+            </Btn>
           </div>
 
           <div className="min-w-0 space-y-4">
@@ -233,6 +247,17 @@ export default function VideoDetail({ video, connections, onChange, onDeleted, o
           </div>
         </div>
       </div>
+      {viewing && (
+        <Modal onClose={() => setViewing(false)} label="Full video" layer="z-[70]" panelClassName={cx("p-3 sm:p-4", video.width > video.height ? "max-w-4xl" : "max-w-md")}>
+          <div className="flex items-center justify-between gap-3 pb-3">
+            <p className="min-w-0 truncate font-semibold text-ink-black">{video.title || video.fileName}</p>
+            <button type="button" onClick={() => setViewing(false)} aria-label="Close video" className="grid size-10 shrink-0 place-items-center rounded-full bg-black/5 text-xl hover:bg-black/10">
+              ×
+            </button>
+          </div>
+          <video src={video.videoUrl} poster={video.thumbnailUrl || undefined} controls autoPlay playsInline className="mx-auto max-h-[78dvh] w-full rounded-2xl bg-ink-black object-contain" />
+        </Modal>
+      )}
     </Modal>
   );
 }
