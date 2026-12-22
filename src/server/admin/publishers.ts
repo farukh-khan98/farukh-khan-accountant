@@ -254,3 +254,42 @@ export async function postToChannel(channel: Channel, video: VideoDoc, settings:
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   }
 }
+
+export interface YouTubeStats {
+  views: number;
+  /** Missing when the channel hides like counts. */
+  likes?: number;
+}
+
+/** Views and likes for videos we posted, keyed by YouTube video id. Videos removed from YouTube are simply absent. */
+export async function youTubeStats(ids: string[], s: AdminSettings): Promise<{ ok: true; stats: Record<string, YouTubeStats> } | { ok: false; error: string }> {
+  if (!s.youtubeClientId || !s.youtubeClientSecret || !s.youtubeRefreshToken) return { ok: false, error: "YouTube is not connected." };
+  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: s.youtubeClientId,
+      client_secret: s.youtubeClientSecret,
+      refresh_token: s.youtubeRefreshToken,
+      grant_type: "refresh_token",
+    }),
+  });
+  if (!tokenRes.ok) return { ok: false, error: "YouTube sign-in failed. Reconnect YouTube." };
+  const { access_token: accessToken } = (await tokenRes.json()) as { access_token?: string };
+  if (!accessToken) return { ok: false, error: "YouTube returned no access token. Reconnect YouTube." };
+
+  const stats: Record<string, YouTubeStats> = {};
+  // The API takes at most 50 ids per request.
+  for (let i = 0; i < ids.length; i += 50) {
+    const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${ids.slice(i, i + 50).map(encodeURIComponent).join(",")}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) return { ok: false, error: `YouTube did not return the numbers (${res.status}).` };
+    const data = (await res.json()) as { items?: { id: string; statistics?: { viewCount?: string; likeCount?: string } }[] };
+    for (const item of data.items ?? []) {
+      const likes = item.statistics?.likeCount;
+      stats[item.id] = { views: Number(item.statistics?.viewCount ?? 0), likes: likes === undefined ? undefined : Number(likes) };
+    }
+  }
+  return { ok: true, stats };
+}

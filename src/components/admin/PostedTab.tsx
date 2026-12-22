@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CHANNELS, CHANNEL_LABEL, type AdminVideo, type Channel } from "@/types/admin";
-import { PageHeading, PlatformIcon, StatusBadge, Thumb, cx, fmtDate, fmtDay, fmtTime } from "./ui";
+import { PageHeading, PlatformIcon, StatusBadge, Thumb, api, cx, fmtDate, fmtDay, fmtTime } from "./ui";
+
+type Stats = Record<string, { views: number; likes?: number }>;
+const compact = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
 
 /** One finished video: when it went out, where, with a link to each post. */
-export function PostedRow({ video, onOpen }: { video: AdminVideo; onOpen: (id: string) => void }) {
+export function PostedRow({ video, onOpen, stats }: { video: AdminVideo; onOpen: (id: string) => void; stats?: Stats | null }) {
+  const youTubeId = video.results.find((r) => r.channel === "youtube" && r.status === "posted")?.remoteId;
+  const numbers = youTubeId ? stats?.[youTubeId] : undefined;
   const when = video.publishedAt ?? video.results[video.results.length - 1]?.at ?? video.createdAt;
   return (
     <li className="flex items-start gap-4 rounded-3xl bg-white p-3 shadow-card">
@@ -31,6 +36,24 @@ export function PostedRow({ video, onOpen }: { video: AdminVideo; onOpen: (id: s
           </span>
           {video.youtubeShort && video.channels.includes("youtube") && <span className="ml-2 rounded-full bg-brand/10 px-2 py-0.5 text-xs font-medium text-brand">Short</span>}
         </p>
+        {youTubeId && stats && (
+          <p className="mt-1 text-sm text-ink">
+            {numbers ? (
+              <>
+                <span className="whitespace-nowrap">
+                  <strong className="font-semibold">{compact.format(numbers.views)}</strong> {numbers.views === 1 ? "view" : "views"}
+                </span>
+                {numbers.likes !== undefined && (
+                  <span className="ml-3 whitespace-nowrap">
+                    <strong className="font-semibold">{compact.format(numbers.likes)}</strong> {numbers.likes === 1 ? "like" : "likes"}
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="text-muted">Not found on YouTube</span>
+            )}
+          </p>
+        )}
         <ul className="mt-2 flex flex-wrap gap-2">
           {video.results.map((r) => {
             const ok = r.status === "posted";
@@ -66,6 +89,25 @@ const PAGE = 15;
 export default function PostedTab({ videos, onOpen }: { videos: AdminVideo[]; onOpen: (id: string) => void }) {
   const [filter, setFilter] = useState<Channel | "all">("all");
   const [shown, setShown] = useState(PAGE);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [statsError, setStatsError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  const loadStats = useCallback(
+    () =>
+      api<{ stats?: Stats }>("/api/admin/youtube/stats")
+        .catch(() => ({ stats: undefined, error: "Network problem while loading views and likes." }))
+        .then((data) => {
+          if (data.stats) setStats(data.stats);
+          setStatsError(data.error ?? "");
+          setLoading(false);
+        }),
+    [],
+  );
+  const hasYouTube = videos.some((v) => v.results.some((r) => r.channel === "youtube" && r.status === "posted"));
+  useEffect(() => {
+    if (hasYouTube) void loadStats();
+  }, [hasYouTube, loadStats]);
 
   const when = (v: AdminVideo) => v.publishedAt ?? v.createdAt;
   const posted = videos.filter((v) => v.status === "published").sort((a, b) => when(b).localeCompare(when(a)));
@@ -94,13 +136,31 @@ export default function PostedTab({ videos, onOpen }: { videos: AdminVideo[]; on
           <h2 className="font-heading text-xl font-semibold text-red-700">Needs attention</h2>
           <ul className="mt-3 space-y-3">
             {failed.map((v) => (
-              <PostedRow key={v.id} video={v} onOpen={onOpen} />
+              <PostedRow key={v.id} video={v} onOpen={onOpen} stats={stats} />
             ))}
           </ul>
         </section>
       )}
 
       <section>
+        {hasYouTube && (
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span role="status" className={statsError ? "text-red-700" : "text-muted"}>
+              {loading ? "Loading views and likes from YouTube…" : statsError || "Views and likes are from YouTube."}
+            </span>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setLoading(true);
+                void loadStats();
+              }}
+              className="font-medium text-brand hover:underline disabled:opacity-50"
+            >
+              Refresh
+            </button>
+          </div>
+        )}
         <div className="fk-no-scrollbar -mx-3 -mt-2 flex gap-2 overflow-x-auto px-3 pt-2 pb-6 -mb-4">
           <button type="button" onClick={() => { setFilter("all"); setShown(PAGE); }} className={pill(filter === "all")}>
             All ({posted.length})
@@ -127,7 +187,7 @@ export default function PostedTab({ videos, onOpen }: { videos: AdminVideo[]; on
                 </p>
                 <ul className="space-y-3 border-l-2 border-brand/15 pl-4 sm:pl-5">
                   {g.items.map((v) => (
-                    <PostedRow key={v.id} video={v} onOpen={onOpen} />
+                    <PostedRow key={v.id} video={v} onOpen={onOpen} stats={stats} />
                   ))}
                 </ul>
               </div>
