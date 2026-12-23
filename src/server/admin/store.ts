@@ -26,7 +26,11 @@ export function sanityWriteClient(): SanityClient {
 let settingsCache: { at: number; value: AdminSettings } | null = null;
 const SETTINGS_TTL_MS = 10_000;
 
-/** Settings from Sanity, with environment variables filling anything left empty. */
+export function clearSettingsCache(): void {
+  settingsCache = null;
+}
+
+/** Settings from Sanity, with environment variables filling anything left empty. The login is in login.ts. */
 export async function getSettings(fresh = false): Promise<AdminSettings> {
   if (!fresh && settingsCache && Date.now() - settingsCache.at < SETTINGS_TTL_MS) return settingsCache.value;
   let doc: AdminSettings = {};
@@ -39,11 +43,11 @@ export async function getSettings(fresh = false): Promise<AdminSettings> {
   const pick = (a: string | undefined, b: string | undefined) => (a?.trim() ? a.trim() : b?.trim() || undefined);
   const value: AdminSettings = {
     ...doc,
-    password: pick(doc.password, env.ADMIN_PASSWORD),
     facebookPageId: pick(doc.facebookPageId, env.FB_PAGE_ID),
     facebookPageToken: pick(doc.facebookPageToken, env.FB_PAGE_ACCESS_TOKEN),
     instagramUserId: pick(doc.instagramUserId, env.IG_USER_ID),
-    instagramToken: pick(doc.instagramToken, env.IG_ACCESS_TOKEN),
+    // The Page token also works for the Instagram account linked to that Page, so one key can serve both.
+    instagramToken: pick(doc.instagramToken, env.IG_ACCESS_TOKEN) ?? pick(doc.facebookPageToken, env.FB_PAGE_ACCESS_TOKEN),
     youtubeClientId: pick(doc.youtubeClientId, env.GOOGLE_CLIENT_ID),
     youtubeClientSecret: pick(doc.youtubeClientSecret, env.GOOGLE_CLIENT_SECRET),
     youtubeRefreshToken: pick(doc.youtubeRefreshToken, env.GOOGLE_REFRESH_TOKEN),

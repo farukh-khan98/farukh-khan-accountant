@@ -2,10 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Spinner } from "./ui";
-
-/** Opens the private "Admin settings" document in Sanity Studio, where the password is changed. */
-const RESET_URL = "https://farukh-khan-accountant.sanity.studio/structure/admin.settings";
+import { ADMIN_SETTINGS_URL, Spinner } from "./ui";
 
 function Eye({ off }: { off: boolean }) {
   return (
@@ -19,6 +16,7 @@ function Eye({ off }: { off: boolean }) {
 
 export default function LoginForm() {
   const router = useRouter();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,11 +30,12 @@ export default function LoginForm() {
       const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ email, password }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
         setError(data.error ?? "Could not sign in.");
+        setBusy(false); // let them try again
         return;
       }
       // Stay in the loading state until the studio page takes over (no flash of an enabled button).
@@ -52,11 +51,24 @@ export default function LoginForm() {
   return (
     <form onSubmit={submit} className="mt-6 space-y-4">
       <label className="block text-sm font-medium text-ink">
+        Email
+        <input
+          type="email"
+          name="email"
+          autoFocus
+          autoComplete="username"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="mt-1.5 w-full rounded-2xl border border-black/12 px-4 py-3 text-base outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15"
+        />
+      </label>
+      <label className="block text-sm font-medium text-ink">
         Password
         <span className="relative mt-1.5 block">
           <input
             type={show ? "text" : "password"}
-            autoFocus
+            name="password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -81,7 +93,7 @@ export default function LoginForm() {
       )}
       <button
         type="submit"
-        disabled={busy || !password}
+        disabled={busy || !email.trim() || !password}
         className="btn-primary-shadow relative isolate w-full overflow-hidden rounded-full bg-brand px-6 py-3.5 text-[17px] font-medium text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <span className="inline-flex items-center justify-center gap-2">
@@ -91,10 +103,10 @@ export default function LoginForm() {
       </button>
       <p className="text-center text-sm text-muted">
         Forgot it?{" "}
-        <a href={RESET_URL} target="_blank" rel="noreferrer" className="font-medium text-brand underline-offset-2 hover:underline">
-          Reset password
+        <a href={ADMIN_SETTINGS_URL} target="_blank" rel="noreferrer" className="font-medium text-brand underline-offset-2 hover:underline">
+          Reset it in Sanity
         </a>
-        <span className="mt-1 block text-xs">Opens Sanity: change the Password field in Admin settings and publish.</span>
+        <span className="mt-1 block text-xs">Opens Admin settings: type a new password (or email) there and press Publish.</span>
       </p>
     </form>
   );

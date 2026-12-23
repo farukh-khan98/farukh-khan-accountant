@@ -2,7 +2,8 @@ import { defineField, defineType } from "sanity";
 
 /**
  * Settings for the private /admin video studio. The document id is `admin.settings` (see structure.ts): ids with a
- * dot are never served to anonymous visitors, so the password and tokens below are only readable by the server.
+ * dot are never served to anonymous visitors, so the tokens below are only readable by the server and by people
+ * who are logged in to this Sanity project.
  */
 export const adminSettings = defineType({
   name: "adminSettings",
@@ -17,13 +18,24 @@ export const adminSettings = defineType({
   ],
   fields: [
     defineField({
-      name: "password",
-      title: "Admin password",
+      name: "loginEmail",
+      title: "Login email",
       group: "login",
       type: "string",
-      description: "The password for farukhkhan.com/admin. Type a new one and Publish: it works at once and signs out every device that was logged in.",
-      validation: (r) => r.min(8).warning("Use at least 8 characters."),
+      description: "The email you type at farukhkhan.com/admin. While this is empty, the password alone is enough to sign in. Changing it signs out every device.",
+      validation: (r) => r.email().error("Type a full email address."),
     }),
+    defineField({
+      name: "password",
+      title: "New password",
+      group: "login",
+      type: "string",
+      description:
+        "Only for setting a new password: type it here and Publish. It works at once and signs out every device. Within about 5 minutes this box empties itself, because the website then keeps only a scrambled copy that nobody can read. An empty box is normal: your password still works.",
+      validation: (r) => r.min(12).warning("Use at least 12 characters, and not a password you use elsewhere."),
+    }),
+    defineField({ name: "passwordChangedAt", title: "Password last changed", group: "login", type: "datetime", readOnly: true }),
+    defineField({ name: "passwordHash", title: "Scrambled password (set by the website)", group: "login", type: "string", readOnly: true, hidden: true }),
     defineField({
       name: "youtubePrivacy",
       title: "YouTube visibility",
@@ -43,10 +55,10 @@ export const adminSettings = defineType({
     defineField({ name: "youtubeClientSecret", title: "Google OAuth client secret", group: "youtube", type: "string" }),
     defineField({ name: "youtubeRefreshToken", title: "YouTube refresh token", group: "youtube", type: "string", description: "Filled in automatically when you press “Connect YouTube” in /admin. Leave it alone." }),
     defineField({ name: "youtubeChannel", title: "Connected YouTube channel", group: "youtube", type: "string", readOnly: true }),
-    defineField({ name: "instagramUserId", title: "Instagram business account ID", group: "instagram", type: "string", description: "Numbers only (starts with 1784…). The Instagram account must be a Business or Creator account linked to a Facebook Page." }),
-    defineField({ name: "instagramToken", title: "Instagram access token", group: "instagram", type: "string", description: "Long-lived token with instagram_basic and instagram_content_publish. It expires after about 60 days: paste a new one then." }),
+    defineField({ name: "instagramUserId", title: "Instagram account ID", group: "instagram", type: "string", description: "Numbers only (starts with 1784…), not the @name. The Instagram account must be a Business or Creator account linked to the Facebook Page. Tip: fill in the Facebook keys first, then press “Check connection” on the Instagram card in /admin and it shows this ID." }),
+    defineField({ name: "instagramToken", title: "Instagram access token (usually empty)", group: "instagram", type: "string", description: "Leave empty to use the Facebook Page access token, which works for the linked Instagram account too. Only fill this in if Instagram needs a different token." }),
     defineField({ name: "facebookPageId", title: "Facebook Page ID", group: "facebook", type: "string", description: "Numbers only." }),
-    defineField({ name: "facebookPageToken", title: "Facebook Page access token", group: "facebook", type: "string", description: "A Page token with pages_manage_posts (a Page token made from a long-lived user token does not expire)." }),
+    defineField({ name: "facebookPageToken", title: "Facebook Page access token", group: "facebook", type: "string", description: "A long-lived Page token with pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic and instagram_content_publish. See docs/admin/3-facebook.md for how to get it." }),
   ],
   preview: { prepare: () => ({ title: "Admin settings (/admin)" }) },
 });

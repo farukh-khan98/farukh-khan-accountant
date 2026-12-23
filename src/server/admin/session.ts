@@ -1,45 +1,26 @@
 import { cookies } from "next/headers";
-import { getSettings } from "./store";
+import { hmacHex, safeEqual } from "./crypto";
+import { credentialOf, getLogin } from "./login";
 
 export const SESSION_COOKIE = "fk_admin";
 export const SESSION_DAYS = 7;
 
-function secret(): string {
-  const s = process.env.ADMIN_SESSION_SECRET?.trim() || process.env.SANITY_API_WRITE_TOKEN?.trim();
-  if (!s) throw new Error("Set ADMIN_SESSION_SECRET (or SANITY_API_WRITE_TOKEN) to sign admin sessions.");
-  return s;
-}
-
-async function hmacHex(message: string): Promise<string> {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret()), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-/** Constant-time string comparison. */
-export function safeEqual(a: string, b: string): boolean {
-  const len = Math.max(a.length, b.length);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < len; i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  return diff === 0;
-}
-
 /**
- * The cookie is `<expiry>.<HMAC(expiry + current password)>`. Because the password is part of the signed
- * text, changing it in Sanity signs every device out at once.
+ * The cookie is `<expiry>.<HMAC(expiry + current login)>`. Because the email and password are part of the signed
+ * text, changing either in Sanity signs every device out.
  */
-export async function createSessionToken(password: string): Promise<string> {
+export async function createSessionToken(credential: string): Promise<string> {
   const exp = Date.now() + SESSION_DAYS * 86_400_000;
-  return `${exp}.${await hmacHex(`${exp}|${password}`)}`;
+  return `${exp}.${await hmacHex(`${exp}|${credential}`)}`;
 }
 
 export async function verifySessionToken(token: string | undefined | null): Promise<boolean> {
   if (!token) return false;
   const [exp, sig] = token.split(".");
   if (!exp || !sig || !/^\d+$/.test(exp) || Number(exp) < Date.now()) return false;
-  const { password } = await getSettings();
-  if (!password) return false;
-  return safeEqual(sig, await hmacHex(`${exp}|${password}`));
+  const credential = credentialOf(await getLogin());
+  if (!credential) return false;
+  return safeEqual(sig, await hmacHex(`${exp}|${credential}`));
 }
 
 /** For pages (server components). */

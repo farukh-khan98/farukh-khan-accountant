@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireAdmin, safeEqual } from "@/server/admin/session";
+import { safeEqual } from "@/server/admin/crypto";
+import { requireAdmin } from "@/server/admin/session";
 import { getSettings, saveYoutubeConnection } from "@/server/admin/store";
 
 export const dynamic = "force-dynamic";

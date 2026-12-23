@@ -31,7 +31,9 @@
   },
   // Contact form: at most 3 submissions a minute from one visitor (src/lib/contactProtection.ts)
   "ratelimits": [
-    { "name": "CONTACT_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } }
+    { "name": "CONTACT_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } },
+    // /admin sign-in: at most 10 tries a minute from one address (src/app/api/admin/login/route.ts)
+    { "name": "ADMIN_LOGIN_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
   ],
   "triggers": { "crons": ["*/5 * * * *"] },
   "observability": {

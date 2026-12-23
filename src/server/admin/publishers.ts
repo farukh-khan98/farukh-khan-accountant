@@ -1,5 +1,6 @@
 import type { AdminSettings, Channel } from "@/types/admin";
-import { socialVideoUrl, youtubeThumbnailUrl } from "./cloudinary";
+import { GRAPH, graphError } from "./meta";
+import { prepareSocialVideo, socialVideoUrl, youtubeThumbnailUrl } from "./cloudinary";
 import type { VideoDoc } from "./store";
 
 /** Result of one post attempt. `notConnected` means the keys are missing (nothing was tried). */
@@ -11,7 +12,6 @@ export interface PostOutcome {
   notConnected?: boolean;
 }
 
-const GRAPH = "https://graph.facebook.com/v21.0";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -159,20 +159,31 @@ export async function deleteFromYouTube(remoteId: string, s: AdminSettings): Pro
 
 /* -------------------------------- Instagram -------------------------------- */
 
-async function waitForInstagram(creationId: string, token: string, maxMs: number): Promise<string> {
-  const t0 = Date.now();
-  let last = "IN_PROGRESS";
-  while (Date.now() - t0 < maxMs) {
-    await sleep(10_000);
-    const r = await fetch(`${GRAPH}/${creationId}?fields=status_code&access_token=${encodeURIComponent(token)}`).catch((e) => {
-      console.error("[admin] instagram status poll failed", e);
-      return null;
-    });
-    if (!r?.ok) continue;
-    last = ((await r.json()) as { status_code?: string }).status_code ?? last;
-    if (last === "FINISHED" || last === "ERROR" || last === "EXPIRED") return last;
+/** Instagram allows Reels of 3 seconds to 15 minutes. */
+const IG_MIN_S = 3;
+const IG_MAX_S = 15 * 60;
+
+async function instagramStatus(creationId: string, token: string): Promise<{ status_code?: string; status?: string } | null> {
+  try {
+    const r = await fetch(`${GRAPH}/${creationId}?fields=status_code,status&access_token=${encodeURIComponent(token)}`);
+    if (r.ok) return (await r.json()) as { status_code?: string; status?: string };
+    console.error("[admin] instagram status check refused", r.status);
+  } catch (e) {
+    console.error("[admin] instagram status poll failed", e);
   }
-  return `still ${last} after ${Math.round(maxMs / 1000)} s`;
+  return null;
+}
+
+/** Null when the video is ready to publish, otherwise what went wrong. Meta advises waiting no longer than 5 minutes. */
+async function waitForInstagram(creationId: string, token: string, maxMs: number): Promise<string | null> {
+  const t0 = Date.now();
+  while (Date.now() - t0 < maxMs) {
+    await sleep(15_000);
+    const s = await instagramStatus(creationId, token);
+    if (s?.status_code === "FINISHED") return null;
+    if (s?.status_code === "ERROR" || s?.status_code === "EXPIRED") return `Instagram could not process the video (${cut(s.status || s.status_code, 200)}).`;
+  }
+  return `Instagram was still processing the video after ${Math.round(maxMs / 60_000)} minutes.`;
 }
 
 export async function postToInstagram(video: VideoDoc, s: AdminSettings): Promise<PostOutcome> {
@@ -180,6 +191,11 @@ export async function postToInstagram(video: VideoDoc, s: AdminSettings): Promis
   const token = s.instagramToken?.trim();
   if (!id || !token) return { ok: false, notConnected: true };
   if (!/^\d+$/.test(id)) return { ok: false, error: "Instagram account ID must be numbers only." };
+  if (video.duration && (video.duration < IG_MIN_S || video.duration > IG_MAX_S)) {
+    return { ok: false, error: "Instagram only takes videos between 3 seconds and 15 minutes long." };
+  }
+  const notReady = await prepareSocialVideo(video.publicId!);
+  if (notReady) return { ok: false, error: notReady };
 
   const create = await fetch(`${GRAPH}/${id}/media`, {
     method: "POST",
@@ -192,21 +208,30 @@ export async function postToInstagram(video: VideoDoc, s: AdminSettings): Promis
       access_token: token,
     }),
   });
-  if (!create.ok) return { ok: false, error: `Instagram rejected the video (${create.status}): ${await errorText(create)}` };
+  if (!create.ok) return { ok: false, error: await graphError("Instagram", create) };
   const { id: creationId } = (await create.json()) as { id?: string };
   if (!creationId) return { ok: false, error: "Instagram returned no upload id." };
 
   // Publishing before Instagram finishes processing fails with "Media ID is not available".
-  const state = await waitForInstagram(creationId, token, 240_000);
-  if (state !== "FINISHED") return { ok: false, error: `Instagram video processing: ${state}. Nothing was posted; try again.` };
+  const problem = await waitForInstagram(creationId, token, 270_000);
+  if (problem) return { ok: false, error: `${problem} Nothing was posted; try again.` };
 
-  const pub = await fetch(`${GRAPH}/${id}/media_publish`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ creation_id: creationId, access_token: token }),
-  });
-  if (!pub.ok) return { ok: false, error: `Instagram publish failed (${pub.status}): ${await errorText(pub)}` };
-  const mediaId = ((await pub.json()) as { id?: string }).id;
+  let mediaId: string | undefined;
+  let publishError = "";
+  try {
+    const pub = await fetch(`${GRAPH}/${id}/media_publish`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ creation_id: creationId, access_token: token }),
+    });
+    if (pub.ok) mediaId = ((await pub.json()) as { id?: string }).id;
+    else publishError = await graphError("Instagram", pub);
+  } catch (e) {
+    console.error("[admin] instagram publish call failed", e);
+    publishError = "The connection to Instagram broke while publishing. Look at the Instagram profile before trying again.";
+  }
+  // The post may have gone out although the answer was an error or got lost: never report that as failed, a retry would post it twice.
+  if (publishError && (await instagramStatus(creationId, token))?.status_code !== "PUBLISHED") return { ok: false, error: publishError };
 
   let url: string | undefined;
   if (mediaId) {
@@ -221,13 +246,47 @@ export async function postToInstagram(video: VideoDoc, s: AdminSettings): Promis
 
 /* -------------------------------- Facebook -------------------------------- */
 
+interface FacebookVideo {
+  permalink_url?: string;
+  status?: { video_status?: string; processing_phase?: { error?: { message?: string }; errors?: { message?: string }[] } };
+}
+
+/** Facebook answers before it has processed the file, so look for up to a minute whether it really worked. */
+async function followFacebookVideo(videoId: string, token: string): Promise<{ error?: string; url?: string }> {
+  let url: string | undefined;
+  for (let i = 0; i < 4; i++) {
+    await sleep(15_000);
+    try {
+      const r = await fetch(`${GRAPH}/${videoId}?fields=status,permalink_url&access_token=${encodeURIComponent(token)}`);
+      if (!r.ok) {
+        console.error("[admin] facebook status check refused", r.status);
+        continue;
+      }
+      const v = (await r.json()) as FacebookVideo;
+      if (v.permalink_url) url = new URL(v.permalink_url, "https://www.facebook.com").toString();
+      const state = v.status?.video_status;
+      if (state === "ready") return { url };
+      if (state === "error" || state === "upload_failed" || state === "expired") {
+        const phase = v.status?.processing_phase;
+        const why = phase?.error?.message ?? phase?.errors?.[0]?.message;
+        return { error: `Facebook could not process the video${why ? ` (${cut(why, 200)})` : ""}.` };
+      }
+    } catch (e) {
+      console.error("[admin] facebook status poll failed", e);
+    }
+  }
+  return { url }; // still processing: Facebook finishes on its own
+}
+
 export async function postToFacebook(video: VideoDoc, s: AdminSettings): Promise<PostOutcome> {
   const pageId = s.facebookPageId?.trim();
   const token = s.facebookPageToken?.trim();
   if (!pageId || !token) return { ok: false, notConnected: true };
   if (!/^\d+$/.test(pageId)) return { ok: false, error: "Facebook Page ID must be numbers only." };
+  const notReady = await prepareSocialVideo(video.publicId!);
+  if (notReady) return { ok: false, error: notReady };
 
-  const res = await fetch(`https://graph-video.facebook.com/v21.0/${pageId}/videos`, {
+  const res = await fetch(`${GRAPH.replace("//graph.", "//graph-video.")}/${pageId}/videos`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -237,9 +296,12 @@ export async function postToFacebook(video: VideoDoc, s: AdminSettings): Promise
       access_token: token,
     }),
   });
-  if (!res.ok) return { ok: false, error: `Facebook rejected the video (${res.status}): ${await errorText(res)}` };
-  const postId = ((await res.json()) as { id?: string }).id;
-  return { ok: true, remoteId: postId, url: postId ? `https://www.facebook.com/${postId}` : undefined };
+  if (!res.ok) return { ok: false, error: await graphError("Facebook", res) };
+  const videoId = ((await res.json()) as { id?: string }).id;
+  if (!videoId) return { ok: false, error: "Facebook accepted the video but returned no video id. Look at the Page before trying again." };
+  const { error, url } = await followFacebookVideo(videoId, token);
+  if (error) return { ok: false, error };
+  return { ok: true, remoteId: videoId, url: url ?? `https://www.facebook.com/${videoId}` };
 }
 
 /* ------------------------------- dispatcher ------------------------------- */
