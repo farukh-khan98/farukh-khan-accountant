@@ -36,8 +36,11 @@ The person who makes the token must have a role in this app (the creator has one
    [Access Token Debugger](https://developers.facebook.com/tools/debug/accesstoken) and press **Extend Access Token**.
    If that button is not there, ask a developer to use Meta's
    [long-lived token request](https://developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived).
-5. Go back to the Explorer, paste the long-lived token into the token box, type `me/accounts` as the request and press **Submit**.
-6. The answer lists your Pages. For the right Page copy:
+5. Go back to the Explorer, paste the long-lived token into the token box, type
+   `YOUR_PAGE_ID?fields=name,access_token` as the request and press **Submit**. The Page ID is shown in the Facebook window
+   of step 3, under the Page name. (`me/accounts` also lists Pages, but it can come back empty for a Page that belongs to a
+   business portfolio.)
+6. Copy from the answer:
    - `id`: this is the **Page ID**;
    - `access_token`: this is the **Page access token**.
 

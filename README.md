@@ -68,6 +68,7 @@ dropdown options, 3 submissions a minute per visitor (`ratelimits` in `wrangler.
 Private page to upload several videos, schedule them, and post them to YouTube, Instagram and Facebook.
 Modelled on the "marketing" automation in the Hoslip repo.
 
+Setting up your own copy (also for an AI assistant): [`docs/SETUP.md`](docs/SETUP.md).
 Step-by-step guides for non-developers: [`docs/admin`](docs/admin/README.md).
 
 - **Login**: email and password set in Sanity Studio → *Admin settings* (type them, press Publish; every device is signed
