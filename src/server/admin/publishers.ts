@@ -197,16 +197,20 @@ export async function postToInstagram(video: VideoDoc, s: AdminSettings): Promis
   const notReady = await prepareSocialVideo(video.publicId!);
   if (notReady) return { ok: false, error: notReady };
 
+  const params = new URLSearchParams({
+    media_type: "REELS",
+    video_url: socialVideoUrl(video.publicId!),
+    caption: captionFor(video, s, 2200),
+    share_to_feed: "true",
+    access_token: token,
+  });
+  // Instagram wants a JPEG and crops it to 9:16 from the middle.
+  if (video.customThumbnail) params.set("cover_url", youtubeThumbnailUrl(video.customThumbnail));
+
   const create = await fetch(`${GRAPH}/${id}/media`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      media_type: "REELS",
-      video_url: socialVideoUrl(video.publicId!),
-      caption: captionFor(video, s, 2200),
-      share_to_feed: "true",
-      access_token: token,
-    }),
+    body: params,
   });
   if (!create.ok) return { ok: false, error: await graphError("Instagram", create) };
   const { id: creationId } = (await create.json()) as { id?: string };
@@ -245,6 +249,19 @@ export async function postToInstagram(video: VideoDoc, s: AdminSettings): Promis
 }
 
 /* -------------------------------- Facebook -------------------------------- */
+
+/** The thumbnail chosen at upload, as a JPEG. Null when there is none or it cannot be read: the post still goes out. */
+async function thumbnailFile(video: VideoDoc): Promise<Blob | null> {
+  if (!video.customThumbnail) return null;
+  try {
+    const img = await fetch(youtubeThumbnailUrl(video.customThumbnail));
+    if (img.ok) return await img.blob();
+    console.error("[admin] thumbnail download failed", img.status);
+  } catch (error) {
+    console.error("[admin] thumbnail download failed", error);
+  }
+  return null;
+}
 
 interface FacebookVideo {
   permalink_url?: string;
@@ -286,16 +303,16 @@ export async function postToFacebook(video: VideoDoc, s: AdminSettings): Promise
   const notReady = await prepareSocialVideo(video.publicId!);
   if (notReady) return { ok: false, error: notReady };
 
-  const res = await fetch(`${GRAPH.replace("//graph.", "//graph-video.")}/${pageId}/videos`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      file_url: socialVideoUrl(video.publicId!),
-      title: cut(video.title || "", 250),
-      description: captionFor(video, s, 5000),
-      access_token: token,
-    }),
-  });
+  const form = new FormData();
+  form.set("file_url", socialVideoUrl(video.publicId!));
+  form.set("title", cut(video.title || "", 250));
+  form.set("description", captionFor(video, s, 5000));
+  form.set("access_token", token);
+  // Facebook takes the thumbnail only as a file, not as an address.
+  const thumbnail = await thumbnailFile(video);
+  if (thumbnail) form.set("thumb", thumbnail, "thumbnail.jpg");
+
+  const res = await fetch(`${GRAPH.replace("//graph.", "//graph-video.")}/${pageId}/videos`, { method: "POST", body: form });
   if (!res.ok) return { ok: false, error: await graphError("Facebook", res) };
   const videoId = ((await res.json()) as { id?: string }).id;
   if (!videoId) return { ok: false, error: "Facebook accepted the video but returned no video id. Look at the Page before trying again." };
