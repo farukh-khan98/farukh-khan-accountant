@@ -53,9 +53,14 @@ export interface Connections {
   uploads: boolean;
 }
 
+/** Answer of "Check connection" for one platform, in plain words. */
+export interface ConnectionCheck {
+  state: "ok" | "warning" | "error" | "missing";
+  message: string;
+}
+
 /** The private "Admin settings" document (Sanity id `admin.settings`). */
 export interface AdminSettings {
-  password?: string;
   youtubePrivacy?: "public" | "unlisted" | "private";
   defaultHashtags?: string;
   facebookPageId?: string;

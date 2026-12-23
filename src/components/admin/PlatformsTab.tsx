@@ -1,10 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { CHANNELS, CHANNEL_LABEL, type Channel, type Connections } from "@/types/admin";
-import { PageHeading, PlatformIcon, cx } from "./ui";
-
-const STUDIO_URL = "https://farukh-khan-accountant.sanity.studio/";
+import { useState, type ReactNode } from "react";
+import { CHANNELS, CHANNEL_LABEL, type Channel, type ConnectionCheck, type Connections } from "@/types/admin";
+import { ADMIN_SETTINGS_URL, Btn, PageHeading, PlatformIcon, api, cx } from "./ui";
 
 interface Info {
   blurb: string;
@@ -20,13 +18,13 @@ const INFO: Record<Channel, Info> = {
     blurb: "Publish Reels to your Instagram professional account.",
     steps: [
       "Use an Instagram Business or Creator account linked to a Facebook Page.",
-      "In a Meta developer app, create a long-lived access token for it.",
-      "Paste the Instagram user ID and token in Sanity → Admin settings.",
+      "Set up Facebook first: the same access token works for Instagram.",
+      "Press Check connection here to see your Instagram account ID, then paste it in Sanity → Admin settings.",
     ],
   },
   facebook: {
     blurb: "Post videos to your Facebook Page.",
-    steps: ["In a Meta developer app, create a Page access token.", "Paste the Page ID and token in Sanity → Admin settings.", "Come back here: this card turns green."],
+    steps: ["In a Meta developer app, create a long-lived Page access token.", "Paste the Page ID and token in Sanity → Admin settings and Publish.", "Come back here and press Check connection."],
   },
 };
 
@@ -39,10 +37,46 @@ function StatusPill({ on }: { on: boolean }) {
   );
 }
 
+const CHECK_STYLE: Record<ConnectionCheck["state"], string> = {
+  ok: "bg-emerald-50 text-emerald-900",
+  warning: "bg-amber-50 text-amber-900",
+  missing: "bg-amber-50 text-amber-900",
+  error: "bg-red-50 text-red-800",
+};
+
+/** Tries the saved keys without posting anything and shows the answer in plain words. */
+function CheckConnection({ channel, onConnections }: { channel: Channel; onConnections: (c: Connections) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<ConnectionCheck | null>(null);
+
+  async function run() {
+    setBusy(true);
+    setResult(null);
+    try {
+      const data = await api<{ check?: ConnectionCheck; connections?: Connections }>("/api/admin/check-connection", { method: "POST", body: JSON.stringify({ channel }) });
+      setResult(data.check ?? { state: "error", message: data.error ?? "The check could not run." });
+      if (data.connections) onConnections(data.connections);
+    } catch (error) {
+      console.error("[admin] connection check", error);
+      setResult({ state: "error", message: "Network problem. Try again." });
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="mb-3 space-y-3">
+      <div aria-live="polite">{result && <p className={cx("rounded-2xl px-4 py-3 text-sm break-words", CHECK_STYLE[result.state])}>{result.message}</p>}</div>
+      <Btn variant="soft" loading={busy} disabled={busy} onClick={() => void run()} className="w-full">
+        {busy ? "Checking…" : "Check connection"}
+      </Btn>
+    </div>
+  );
+}
+
 const linkBtn = "inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-[15px] font-medium whitespace-nowrap transition";
 
 /** One card per platform: status, what it does, how to connect, and the connect button. */
-export default function PlatformsTab({ connections }: { connections: Connections }) {
+export default function PlatformsTab({ connections, onConnections }: { connections: Connections; onConnections: (c: Connections) => void }) {
   const connectedCount = CHANNELS.filter((c) => connections[c].connected).length;
 
   return (
@@ -66,7 +100,7 @@ export default function PlatformsTab({ connections }: { connections: Connections
               note = on ? "Reconnect if posting or deleting from here stops working." : null;
             } else {
               action = (
-                <a href={STUDIO_URL} target="_blank" rel="noreferrer" className={cx(linkBtn, "border border-black/15 bg-white text-ink hover:bg-black/5")}>
+                <a href={ADMIN_SETTINGS_URL} target="_blank" rel="noreferrer" className={cx(linkBtn, "border border-black/15 bg-white text-ink hover:bg-black/5")}>
                   Add Google keys in Sanity ↗
                 </a>
               );
@@ -74,7 +108,7 @@ export default function PlatformsTab({ connections }: { connections: Connections
             }
           } else {
             action = (
-              <a href={STUDIO_URL} target="_blank" rel="noreferrer" className={cx(linkBtn, on ? "border border-black/15 bg-white text-ink hover:bg-black/5" : "bg-ink-black text-white hover:bg-ink")}>
+              <a href={ADMIN_SETTINGS_URL} target="_blank" rel="noreferrer" className={cx(linkBtn, on ? "border border-black/15 bg-white text-ink hover:bg-black/5" : "bg-ink-black text-white hover:bg-ink")}>
                 {on ? "Update keys in Sanity ↗" : "Open Sanity settings ↗"}
               </a>
             );
@@ -108,6 +142,7 @@ export default function PlatformsTab({ connections }: { connections: Connections
               )}
 
               <div className="mt-auto pt-6">
+                <CheckConnection channel={c} onConnections={onConnections} />
                 {action}
                 {note && <p className="mt-2 text-center text-xs text-muted">{note}</p>}
               </div>

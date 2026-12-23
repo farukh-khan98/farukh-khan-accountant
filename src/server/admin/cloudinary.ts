@@ -48,9 +48,31 @@ export function isOurVideo(publicId: string, url: string): boolean {
   );
 }
 
-/** Same video re-encoded as H.264 + AAC MP4: what Instagram and Facebook accept. */
+/** Same video as an H.264 + AAC MP4, at most 1920 pixels on either side: what Instagram and Facebook accept. */
 export function socialVideoUrl(publicId: string): string {
-  return `https://res.cloudinary.com/${cloudName()}/video/upload/f_mp4,vc_h264,ac_aac/${publicId}.mp4`;
+  return `https://res.cloudinary.com/${cloudName()}/video/upload/w_1920,h_1920,c_limit/f_mp4,vc_h264,ac_aac/${publicId}.mp4`;
+}
+
+/** Meta takes files up to 300 MB on Instagram. */
+const MAX_SOCIAL_BYTES = 300 * 1024 * 1024;
+
+/**
+ * Cloudinary makes the MP4 on the first request, and answers 423 while a long one is still being made. Ask for it
+ * before giving Meta the address, so Meta never gets an error page. Null when ready, otherwise what went wrong.
+ */
+export async function prepareSocialVideo(publicId: string): Promise<string | null> {
+  const url = socialVideoUrl(publicId);
+  for (let i = 0; i < 12; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 10_000));
+    const res = await fetch(url, { method: "HEAD" });
+    if (res.ok) {
+      return Number(res.headers.get("content-length") ?? 0) > MAX_SOCIAL_BYTES ? "The video is over 300 MB, too big for Instagram and Facebook." : null;
+    }
+    if (res.status !== 423) {
+      return `The video could not be prepared for posting (${res.status}${res.headers.get("x-cld-error") ? `: ${res.headers.get("x-cld-error")!.slice(0, 160)}` : ""}).`;
+    }
+  }
+  return "The video is still being prepared. Nothing was posted; try again in a few minutes.";
 }
 
 export function thumbnailUrl(publicId: string): string {

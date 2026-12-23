@@ -12,6 +12,9 @@ import {
 
 /** Small building blocks shared by the admin tabs, styled like the public site (blue, black pill, soft cards). */
 
+/** The private "Admin settings" document in Sanity Studio: login email, password and platform keys. */
+export const ADMIN_SETTINGS_URL = "https://farukh-khan-accountant.sanity.studio/structure/admin.settings";
+
 export const cx = (...c: (string | false | null | undefined)[]) =>
   c.filter(Boolean).join(" ");
 

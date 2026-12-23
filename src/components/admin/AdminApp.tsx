@@ -10,7 +10,7 @@ import PostedTab from "./PostedTab";
 import ScheduleTab from "./ScheduleTab";
 import VideoDetail from "./VideoDetail";
 import VideosTab from "./VideosTab";
-import { Btn, cx, fmtDateTime } from "./ui";
+import { ADMIN_SETTINGS_URL, Btn, cx, fmtDateTime } from "./ui";
 
 type Tab = "videos" | "schedule" | "automation" | "posted" | "platforms";
 const ICON: Record<Tab, string> = {
@@ -45,6 +45,8 @@ interface Props {
   initialVideos?: AdminVideo[];
   initialConnections?: Connections;
   loadError?: string;
+  /** No login email is set yet, so the password alone opens the studio. */
+  loginEmailMissing?: boolean;
 }
 
 const NO_CONNECTIONS: Connections = {
@@ -71,7 +73,7 @@ export default function AdminApp(props: Props) {
   );
 }
 
-function Studio({ ytStatus, welcome, initialVideos, initialConnections }: Props) {
+function Studio({ ytStatus, welcome, initialVideos, initialConnections, loginEmailMissing }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(ytStatus ? "platforms" : "videos");
   const [videos, setVideos] = useState<AdminVideo[]>(initialVideos ?? []);
@@ -151,7 +153,7 @@ function Studio({ ytStatus, welcome, initialVideos, initialConnections }: Props)
   async function logout() {
     const r = await confirm({
       title: "Sign out?",
-      body: "You will need your password to sign in again. Scheduled posts still go out on time.",
+      body: "You will need your email and password to sign in again. Scheduled posts still go out on time.",
       confirmLabel: "Sign out",
     });
     if (!r.ok) return;
@@ -213,6 +215,14 @@ function Studio({ ytStatus, welcome, initialVideos, initialConnections }: Props)
       </header>
 
       <main className="relative z-10 mx-auto max-w-[84rem] px-5 pt-8 pb-28 sm:px-8 sm:pb-24">
+        {loginEmailMissing && (
+          <p role="status" className="mb-6 rounded-3xl bg-amber-50 px-5 py-4 text-[15px] text-amber-900">
+            <strong className="font-semibold">No login email is set yet.</strong> Until you add one, the password alone opens this studio.{" "}
+            <a href={ADMIN_SETTINGS_URL} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2">
+              Add it in Sanity ↗
+            </a>
+          </p>
+        )}
         <section aria-label="Overview" className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {stats.map((s) => (
             <div key={s.label} className="rounded-3xl bg-white/80 px-4 py-3 shadow-card backdrop-blur sm:px-5 sm:py-4">
@@ -224,7 +234,7 @@ function Studio({ ytStatus, welcome, initialVideos, initialConnections }: Props)
 
         {tab === "videos" && <VideosTab videos={videos} connections={connections} onAdded={upsert} onOpen={setOpenId} onNotice={say} />}
         {tab === "schedule" && <ScheduleTab videos={videos} connections={connections} onChange={upsert} onOpen={setOpenId} onNotice={say} onViewPosted={() => setTab("posted")} />}
-        {tab === "platforms" && <PlatformsTab connections={connections} />}
+        {tab === "platforms" && <PlatformsTab connections={connections} onConnections={setConnections} />}
         {tab === "posted" && <PostedTab videos={videos} onOpen={setOpenId} />}
         {tab === "automation" && <AutomationTab videos={videos} connections={connections} onChanged={upsertMany} onDone={() => setTab("schedule")} onNotice={say} />}
       </main>

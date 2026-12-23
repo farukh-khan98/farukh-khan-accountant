@@ -68,11 +68,20 @@ dropdown options, 3 submissions a minute per visitor (`ratelimits` in `wrangler.
 Private page to upload several videos, schedule them, and post them to YouTube, Instagram and Facebook.
 Modelled on the "marketing" automation in the Hoslip repo.
 
-- **Login**: password set in Sanity Studio → *Admin settings* (type it, press Publish; every device is signed out).
-  `ADMIN_PASSWORD` is only a fallback while that field is empty.
+Step-by-step guides for non-developers: [`docs/admin`](docs/admin/README.md).
+
+- **Login**: email and password set in Sanity Studio → *Admin settings* (type them, press Publish; every device is signed
+  out). The live site replaces the typed password with an HMAC keyed with `ADMIN_SESSION_SECRET`, at the next sign-in or
+  cron run (`src/server/admin/login.ts`). Changing `ADMIN_SESSION_SECRET` therefore makes the stored password useless: type a
+  new one in Sanity. While no email is set (Sanity, or `ADMIN_EMAIL`), the password alone is enough.
+  `ADMIN_PASSWORD` is only a fallback while Sanity holds no password.
+- **Login on your computer**: put `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env.local`. In `next dev` they replace the live
+  login, and nothing about the login is written to Sanity.
+- **Admin settings fields** live in the hosted Studio, which is deployed separately: after changing the schema run
+  `SANITY_STUDIO_HOSTED=1 npx sanity deploy`.
 - **Where things live**: video files in Cloudinary (the browser uploads straight to it), the library, schedule and
   results in Sanity documents `admin.video.<id>`, settings in `admin.settings`. Ids with a dot are never served to
-  anonymous visitors, so the password and social tokens stay private.
+  anonymous visitors, so the social tokens stay private.
 - **Worker secrets** (`npx wrangler secret put <NAME>`): `SANITY_API_WRITE_TOKEN` (already), `CLOUDINARY_CLOUD_NAME`,
   `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CRON_SECRET` (any long random string), optional
   `ADMIN_SESSION_SECRET`.
@@ -81,5 +90,10 @@ Modelled on the "marketing" automation in the Hoslip repo.
 - **YouTube**: create a Google Cloud OAuth client (Web), enable *YouTube Data API v3*, add the redirect URI
   `https://farukhkhan.com/api/admin/youtube/callback`, put the client ID and secret in *Admin settings*, then press
   **Connect YouTube** in `/admin`. Set the consent screen to *In production* or the token expires after 7 days.
-- **Instagram / Facebook**: paste the Instagram business account ID + long-lived token and the Facebook Page ID +
-  Page token into *Admin settings* (Instagram tokens expire after about 60 days).
+- **Instagram / Facebook**: paste the Facebook Page ID, a long-lived Page token (no end date) and the Instagram account ID
+  into *Admin settings*. The Page token is used for Instagram too unless an Instagram token is filled in.
+  To test other accounts on your computer, put `FB_PAGE_ID`, `FB_PAGE_ACCESS_TOKEN` and `IG_USER_ID` in `.env.local`; Sanity
+  wins when it holds a value.
+- **Check connection** in the Platforms tab tries the saved keys without posting (`src/server/admin/checkConnection.ts`).
+- **Graph API version**: `src/server/admin/meta.ts`. Meta switches versions off after about two years; v27.0 is from
+  4 November 2026.
