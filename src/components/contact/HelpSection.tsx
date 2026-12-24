@@ -12,7 +12,7 @@ function Card({ c }: { c: HelpCard }) {
       <div className="flex h-[134px] items-start">
         <CmsImage image={c.image} sizes="360px" quality={95} className="h-auto max-w-full" style={{ width: c.image.width / 2 }} />
       </div>
-      <p className="mt-2 text-[16px] leading-6 font-normal text-[#555555]/80">{c.label}</p>
+      <p className="mt-2 text-[16px] leading-6 font-normal text-[#555555]">{c.label}</p>
       <p className="mt-4 text-[16px] leading-6 font-medium text-[#0A1833] [overflow-wrap:anywhere]">{c.value}</p>
     </>
   );

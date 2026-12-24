@@ -6,10 +6,13 @@ import NumberField from "@/components/tools/fields/NumberField";
 import RadioCards from "@/components/tools/fields/RadioCards";
 import TabBar from "@/components/tools/fields/TabBar";
 import ResultCard from "@/components/tools/result/ResultCard";
+import { withinLimits } from "@/lib/tools/limits";
 import { formatINR } from "@/lib/tools/money";
 import { calculateCtc, calculateHra } from "@/lib/tools/salary";
 
 type Mode = "hra" | "ctc";
+const BASIC_LIMITS = { min: 10, max: 100 };
+const HRA_LIMITS = { min: 0, max: 100 };
 const inr = (n: number) => formatINR(n, { decimals: 0 });
 
 export default function HraSalaryCalculator() {
@@ -47,6 +50,8 @@ export default function HraSalaryCalculator() {
       }),
     [ctc, basicPct, hraPct, pf, pt],
   );
+
+  const ctcValid = withinLimits(basicPct, BASIC_LIMITS) && withinLimits(hraPct, HRA_LIMITS);
 
   return (
     <div className="flex flex-col gap-6">
@@ -107,16 +112,14 @@ export default function HraSalaryCalculator() {
                   label="Basic as % of CTC"
                   value={basicPct}
                   onChange={setBasicPct}
-                  min={10}
-                  max={100}
+                  {...BASIC_LIMITS}
                   suffix="%"
                 />
                 <NumberField
                   label="HRA as % of Basic"
                   value={hraPct}
                   onChange={setHraPct}
-                  min={0}
-                  max={100}
+                  {...HRA_LIMITS}
                   suffix="%"
                 />
               </div>
@@ -190,6 +193,8 @@ export default function HraSalaryCalculator() {
           ) : (
             <ResultCard
               title="Monthly In-hand Salary (before income tax)"
+              isEmpty={!ctcValid}
+              emptyMessage="Correct the highlighted fields to see the result."
               primaryValue={inr(salary.inHandMonthly)}
               animateNumber={salary.inHandMonthly}
               formatAnimated={inr}

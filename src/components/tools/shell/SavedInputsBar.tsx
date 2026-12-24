@@ -22,7 +22,7 @@ export default function SavedInputsBar({
       <span>Your inputs never leave your browser.</span>
       <div className="flex flex-wrap items-center gap-3">
         {status ? (
-          <span aria-live="polite" className="font-medium text-[#00864a]">
+          <span aria-live="polite" className="font-medium text-[#00703d]">
             {status}
           </span>
         ) : null}

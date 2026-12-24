@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { cn } from "@/components/common/helper";
+import { limitError } from "@/lib/tools/limits";
 
 interface NumberFieldProps {
   label: string;
@@ -9,6 +10,8 @@ interface NumberFieldProps {
   onChange: (value: number) => void;
   min?: number;
   max?: number;
+  /** Whole numbers only */
+  integer?: boolean;
   step?: number;
   suffix?: string;
   hint?: string;
@@ -23,18 +26,20 @@ export default function NumberField({
   onChange,
   min,
   max,
+  integer,
   step = 1,
   suffix,
   hint,
-  error,
+  error: customError,
   id: providedId,
   className,
 }: NumberFieldProps) {
   const autoId = useId();
   const id = providedId ?? autoId;
+  const error = customError ?? limitError(value, { min, max, integer });
 
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-2", className)}>
       <label htmlFor={id} className="text-[16px] leading-6 font-medium text-ink-black">
         {label}
       </label>

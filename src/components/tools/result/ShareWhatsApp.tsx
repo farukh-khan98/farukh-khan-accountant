@@ -15,7 +15,7 @@ export default function ShareWhatsApp({ text, label = "Share on WhatsApp", class
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#e6e6e6] bg-white px-4 text-[14px] font-medium text-ink-black transition hover:border-[#00864a] hover:text-[#00864a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+        "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#e6e6e6] bg-white px-4 text-[14px] font-medium text-ink-black transition hover:border-[#00703d] hover:text-[#00703d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
         className,
       )}
     >

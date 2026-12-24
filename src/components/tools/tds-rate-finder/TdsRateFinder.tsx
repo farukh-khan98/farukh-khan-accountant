@@ -3,8 +3,7 @@
 import { useMemo, useState } from "react";
 import { SearchIcon } from "@/components/common/Icons";
 import TaxConfigNote from "@/components/tools/shell/TaxConfigNote";
-import { formatINR } from "@/lib/tools/money";
-import { searchTdsSections } from "@/lib/tools/tds";
+import { isSlabBasedSection, searchTdsSections, tdsLimitLabel } from "@/lib/tools/tds";
 import type { TaxConfig } from "@/types/tools";
 
 /** Search any payment (rent, commission, professional fees...) and see the section, rate, limit and due date. */
@@ -57,8 +56,8 @@ export default function TdsRateFinder({ taxConfig }: { taxConfig: TaxConfig }) {
             </div>
             <dl className="grid grid-cols-3 gap-3 text-center">
               {[
-                ["Individual / HUF", `${s.payeeRates.individualHuf}%`],
-                ["Company / Firm", `${s.payeeRates.company}%`],
+                ["Individual / HUF", isSlabBasedSection(s) ? "Slab" : `${s.payeeRates.individualHuf}%`],
+                ["Company / Firm", isSlabBasedSection(s) ? "—" : `${s.payeeRates.company}%`],
                 ["No PAN", `${s.payeeRates.noPan}%`],
               ].map(([k, v]) => (
                 <div key={k} className="rounded-2xl bg-[#f4f7ff] px-2 py-3">
@@ -73,11 +72,7 @@ export default function TdsRateFinder({ taxConfig }: { taxConfig: TaxConfig }) {
               <div>
                 <dt className="inline font-medium">Limit: </dt>
                 <dd className="inline">
-                  {formatINR(s.threshold.amount, { decimals: 0 })} (
-                  {s.threshold.basis === "annualAggregate"
-                    ? "in a year"
-                    : "per payment"}
-                  )
+                  {tdsLimitLabel(s)}
                 </dd>
               </div>
               <div>

@@ -7,7 +7,7 @@ import Button from "@/components/common/Button";
 import { cn } from "@/components/common/helper";
 import Toast from "@/components/common/Toast";
 import type { ContactFormCopy } from "@/types/home";
-import { digitsOnly, LIMITS, validateContact, type ContactErrors } from "@/lib/contactValidation";
+import { LIMITS, phoneText, validateContact, type ContactErrors } from "@/lib/contactValidation";
 import ServiceSelect from "./ServiceSelect";
 
 const initial: ContactState = { status: "idle" };
@@ -40,7 +40,7 @@ export default function ContactForm({ serviceOptions, copy }: { serviceOptions: 
   }, [serviceOptions]);
   const [localStamp, setLocalStamp] = useState<number | undefined>();
   const set = (k: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const v = k === "phone" ? digitsOnly(e.target.value) : e.target.value;
+    const v = k === "phone" ? phoneText(e.target.value) : e.target.value;
     setValues((o) => ({ ...o, [k]: v }));
     setLocal((o) => (o[k] ? { ...o, [k]: undefined } : o)); // clear a field's error as soon as it is edited
   };
@@ -85,21 +85,21 @@ export default function ContactForm({ serviceOptions, copy }: { serviceOptions: 
       {/* bots fill this hidden field, people never see it */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" />
       <Field label={copy.nameLabel} htmlFor="name" error={errors.name ? copy.nameError : undefined}>
-        <input id="name" name="name" autoComplete="name" value={values.name} onChange={set("name")} onBlur={check("name")} maxLength={LIMITS.nameMax} aria-invalid={Boolean(errors.name)} placeholder={copy.namePlaceholder} className={cn(field, "h-[55px]")} />
+        <input id="name" name="name" required autoComplete="name" value={values.name} onChange={set("name")} onBlur={check("name")} maxLength={LIMITS.nameMax} aria-invalid={Boolean(errors.name)} placeholder={copy.namePlaceholder} className={cn(field, "h-[55px]")} />
       </Field>
       <div className="grid gap-[10px] sm:grid-cols-2 sm:gap-x-[26px]">
         <Field label={copy.emailLabel} htmlFor="email" error={errors.email ? copy.emailError : undefined}>
-          <input id="email" name="email" type="email" autoComplete="email" value={values.email} onChange={set("email")} onBlur={check("email")} maxLength={LIMITS.emailMax} aria-invalid={Boolean(errors.email)} placeholder={copy.emailPlaceholder} className={cn(field, "h-[55px]")} />
+          <input id="email" name="email" type="email" required autoComplete="email" value={values.email} onChange={set("email")} onBlur={check("email")} maxLength={LIMITS.emailMax} aria-invalid={Boolean(errors.email)} placeholder={copy.emailPlaceholder} className={cn(field, "h-[55px]")} />
         </Field>
         <Field label={copy.phoneLabel} htmlFor="phone" error={errors.phone ? copy.phoneError : undefined}>
-          <input id="phone" name="phone" type="tel" inputMode="numeric" pattern="[0-9]*" autoComplete="tel" value={values.phone} onChange={set("phone")} onBlur={check("phone")} maxLength={LIMITS.phoneMax} aria-invalid={Boolean(errors.phone)} placeholder={copy.phonePlaceholder} className={cn(field, "h-[55px]")} />
+          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" value={values.phone} onChange={set("phone")} onBlur={check("phone")} maxLength={LIMITS.phoneTextMax} aria-invalid={Boolean(errors.phone)} placeholder={copy.phonePlaceholder} className={cn(field, "h-[55px]")} />
         </Field>
       </div>
       <Field label={copy.serviceLabel} htmlFor="service" error={errors.service ? copy.serviceError : undefined}>
         <ServiceSelect id="service" name="service" options={serviceOptions} placeholder={copy.servicePlaceholder} invalid={Boolean(errors.service)} value={values.service} onChange={(v) => { setValues((o) => ({ ...o, service: v })); setLocal((o) => (o.service ? { ...o, service: undefined } : o)); }} />
       </Field>
       <Field label={copy.messageLabel} htmlFor="message" error={errors.message ? copy.messageError : undefined}>
-        <textarea id="message" name="message" rows={4} value={values.message} onChange={set("message")} onBlur={check("message")} maxLength={LIMITS.messageMax} aria-invalid={Boolean(errors.message)} placeholder={copy.messagePlaceholder} className={cn(field, "min-h-[128px] resize-none py-4")} />
+        <textarea id="message" name="message" required rows={4} value={values.message} onChange={set("message")} onBlur={check("message")} maxLength={LIMITS.messageMax} aria-invalid={Boolean(errors.message)} placeholder={copy.messagePlaceholder} className={cn(field, "min-h-[128px] resize-none py-4")} />
       </Field>
 
       <Button type="submit" disabled={pending} className="mt-[27px] w-full" aria-live="polite">

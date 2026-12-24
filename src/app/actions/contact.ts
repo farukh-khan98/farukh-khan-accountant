@@ -2,7 +2,7 @@
 
 import { createClient } from "next-sanity";
 import { HONEYPOT, mayConfirm, tooManyFromVisitor } from "@/lib/contactProtection";
-import { validateContact, type ContactErrors } from "@/lib/contactValidation";
+import { normalisePhone, validateContact, type ContactErrors } from "@/lib/contactValidation";
 import { ownerEnquiryEmail, visitorConfirmationEmail } from "@/lib/contactEmails";
 import { ownerEmail, sendEmail, sendOwnerEmail } from "@/lib/sendEmail";
 import { apiVersion, dataset, projectId } from "@/sanity/env";
@@ -22,14 +22,15 @@ export async function submitContact(_prev: ContactState, formData: FormData): Pr
   // a filled hidden field means a bot: look successful, do nothing
   if (get(HONEYPOT)) return { status: "success", stamp: Date.now() };
 
-  const phone = get("phone").trim();
+  const phoneInput = get("phone").trim();
   const name = get("name").trim();
   const email = get("email").trim();
   const service = get("service").trim();
   const message = get("message").trim();
 
-  const errors = validateContact({ name, email, phone, service, message });
+  const errors = validateContact({ name, email, phone: phoneInput, service, message });
   if (Object.keys(errors).length) return { status: "invalid", errors, stamp: Date.now() };
+  const phone = normalisePhone(phoneInput);
   // only services from the dropdown (Sanity → Contact page), so the field cannot carry other text
   const { serviceOptions } = (await getContactPage()).contact;
   if (!serviceOptions.some((o) => o.trim() === service)) return { status: "invalid", errors: { service: true }, stamp: Date.now() };

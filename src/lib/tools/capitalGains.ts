@@ -2,7 +2,7 @@ import { roundHalfUp } from "./money";
 
 /**
  * Capital-gains rates used by the calculator (post 23 July 2024 regime, as in the Finance (No. 2) Act 2024).
- * These are shown on screen with the "pending CA verification" note until the owner's CA approves them.
+ * These are shown on screen with the "not reviewed by a Chartered Accountant" note until the owner's CA approves them.
  */
 export const CAPITAL_GAINS_RATES = {
   label: "Rates as per Finance (No. 2) Act 2024 onwards",

@@ -136,7 +136,7 @@ export default function BankCleanerTool() {
       render: (r) => (
         <span
           className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-            r.ledger === "Uncategorised" ? "bg-[#fef3c7] text-[#92400e]" : "bg-[#e6f7ef] text-[#00864a]"
+            r.ledger === "Uncategorised" ? "bg-[#fef3c7] text-[#92400e]" : "bg-[#e6f7ef] text-[#00703d]"
           }`}
         >
           {r.ledger}
@@ -280,7 +280,7 @@ export default function BankCleanerTool() {
               <span className="rounded-full bg-[#fee2e2]/60 px-3.5 py-1.5 font-medium text-[#b91c1c]">
                 Debit: {formatINR(cleaned.totalDebit)}
               </span>
-              <span className="rounded-full bg-[#e6f7ef] px-3.5 py-1.5 font-medium text-[#00864a]">
+              <span className="rounded-full bg-[#e6f7ef] px-3.5 py-1.5 font-medium text-[#00703d]">
                 Credit: {formatINR(cleaned.totalCredit)}
               </span>
               {cleaned.balanceMismatchCount > 0 ? (

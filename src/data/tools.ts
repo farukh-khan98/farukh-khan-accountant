@@ -97,7 +97,7 @@ export const defaultTools: ToolDoc[] = [
     howItWorks: [
       "Enter the item or invoice amount in rupees (Indian comma grouping applies automatically).",
       "Choose whether to Add GST to a base value or Remove GST from an inclusive price.",
-      "Pick a standard GST slab (0%, 0.25%, 3%, 5%, 12%, 18%, 28%) or enter a custom rate.",
+      "Pick a current GST rate (0%, 0.25%, 3%, 5%, 18%, 40%), an old rate (12% or 28%) for invoices before 22 September 2025, or enter a custom rate.",
       "Select Within state (CGST + SGST) or Other state (IGST), plus optional Cess %.",
       "Switch to Multi-line mode whenever you need to total multiple items at different GST rates.",
     ],
@@ -163,7 +163,7 @@ export const defaultTools: ToolDoc[] = [
       "Review whether the threshold is crossed, the TDS rate applied, TDS deductible, net amount payable, deposit due date, and quarterly return form.",
     ],
     formulaText:
-      "For annual aggregate sections, Aggregate = Prior Payments + Current Payment. Once Aggregate exceeds the threshold, TDS applies on the entire aggregate (catch-up on the crossing payment if prior payments had no TDS deducted).",
+      "For annual aggregate sections, Aggregate = Prior Payments + Current Payment. Once Aggregate exceeds the threshold, TDS applies on the entire aggregate, less any TDS already deducted. For contractors (194C), one payment above ₹30,000 is also taxed on its own, even while the yearly total is within ₹1,00,000.",
     workedExample:
       "If you already paid ₹35,000 to a consultant this year (below a ₹50,000 annual threshold) and now pay ₹25,000, the aggregate becomes ₹60,000. At 10%, TDS of ₹6,000 applies on the crossing aggregate (or ₹2,500 if TDS was already deducted earlier).",
     faqs: [
@@ -467,7 +467,7 @@ export const defaultTools: ToolDoc[] = [
       "View exact late days/months, per-day fee, applicable cap, interest, and total payable.",
     ],
     formulaText:
-      "GST Late Fee = min(Late Days × Fee/Day, Turnover Cap). GST Interest = Principal × Rate% × Days / 365. TDS Interest = Principal × Monthly Rate% × Months (part of a month counted as full month when configured).",
+      "GST Late Fee = min(Late Days × Fee/Day, Turnover Cap). GST Interest = Principal × Rate% × Days / 365. TDS Interest = Principal × Monthly Rate% × Months (part of a month counts as a full month). Late deposit interest counts every calendar month from the deduction date to the deposit date.",
     workedExample:
       "A non-nil GSTR-3B (turnover up to ₹1.5 Cr) filed 15 days late incurs 15 × ₹50 = ₹750 late fee (capped at ₹2,000). A ₹1,00,000 GST tax liability paid 15 days late at 18% p.a. incurs ₹1,00,000 × 18% × 15 / 365 = ₹739.73 interest.",
     faqs: [
@@ -1340,7 +1340,7 @@ export const defaultTools: ToolDoc[] = [
       {
         question: "Are these rates final?",
         answer:
-          "They are kept in one place and marked until our CA verifies them. Always confirm with the latest notification before deducting.",
+          "They are estimates that a Chartered Accountant has not reviewed yet. Always confirm with the latest notification before deducting.",
       },
     ],
     relatedSlugs: [

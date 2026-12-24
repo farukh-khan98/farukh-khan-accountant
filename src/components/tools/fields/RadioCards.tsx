@@ -31,7 +31,7 @@ export default function RadioCards<T extends string>({
     columns === 4 ? "grid-cols-2 sm:grid-cols-4" : columns === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2";
 
   return (
-    <fieldset className={cn("flex flex-col gap-2", className)}>
+    <fieldset className={cn("flex min-w-0 flex-col gap-2", className)}>
       <legend className="mb-1 text-[16px] leading-6 font-medium text-ink-black">{label}</legend>
       <div className={cn("grid gap-2.5", gridCls)}>
         {options.map((opt) => {

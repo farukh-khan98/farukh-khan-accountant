@@ -25,7 +25,7 @@ export function calculateEmi(
   annualRatePercent: number,
   months: number,
 ): EmiResult {
-  const n = Math.max(1, Math.min(600, Math.floor(months || 0)));
+  const n = Math.max(1, Math.min(600, Math.round(months || 0)));
   const p = Math.max(0, principal || 0);
   const i = Math.max(0, annualRatePercent || 0) / 1200;
   const emi =

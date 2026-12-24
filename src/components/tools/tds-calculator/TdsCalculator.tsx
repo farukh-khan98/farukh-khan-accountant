@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { SearchIcon } from "@/components/common/Icons";
 import MoneyField from "@/components/tools/fields/MoneyField";
@@ -9,7 +10,7 @@ import ResultCard from "@/components/tools/result/ResultCard";
 import type { BreakdownRow } from "@/components/tools/result/BreakdownList";
 import TaxConfigNote from "@/components/tools/shell/TaxConfigNote";
 import { formatINR } from "@/lib/tools/money";
-import { calculateTds, searchTdsSections, type TdsPayeeType } from "@/lib/tools/tds";
+import { calculateTds, isSlabBasedSection, needsCatchUp, searchTdsSections, tdsLimitLabel, type TdsPayeeType } from "@/lib/tools/tds";
 import type { TaxConfig } from "@/types/tools";
 
 export default function TdsCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
@@ -18,6 +19,7 @@ export default function TdsCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
   const [payeeType, setPayeeType] = useState<TdsPayeeType>("individualHuf");
   const [amount, setAmount] = useState<number | null>(60000);
   const [alreadyPaid, setAlreadyPaid] = useState<number | null>(0);
+  const [alreadyDeducted, setAlreadyDeducted] = useState<number | null>(0);
   const [finderQuery, setFinderQuery] = useState("");
 
   const activeSection = useMemo(
@@ -30,20 +32,24 @@ export default function TdsCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
       taxConfig.tdsSections.map((s) => ({
         value: s.code,
         label: s.nature,
-        hint: `${s.oldSection} / ${s.newSection} · Threshold ${formatINR(s.threshold.amount, { decimals: 0 })}`,
+        hint: `${s.oldSection} / ${s.newSection} · ${tdsLimitLabel(s)}`,
       })),
     [taxConfig.tdsSections],
   );
 
+  const slabBased = Boolean(activeSection) && isSlabBasedSection(activeSection);
+  const catchUp = Boolean(activeSection) && !slabBased && needsCatchUp(activeSection, amount ?? 0, alreadyPaid ?? 0);
+
   const result = useMemo(() => {
-    if (!activeSection || amount === null || amount <= 0) return null;
+    if (!activeSection || slabBased || amount === null || amount <= 0) return null;
     return calculateTds({
       section: activeSection,
       payeeType,
       paymentAmount: amount,
       alreadyPaidThisYear: alreadyPaid ?? 0,
+      alreadyDeductedThisYear: alreadyDeducted ?? 0,
     });
-  }, [activeSection, payeeType, amount, alreadyPaid]);
+  }, [activeSection, slabBased, payeeType, amount, alreadyPaid, alreadyDeducted]);
 
   const finderMatches = useMemo(() => searchTdsSections(taxConfig.tdsSections, finderQuery), [taxConfig.tdsSections, finderQuery]);
 
@@ -56,12 +62,18 @@ export default function TdsCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
         label: `Threshold (${result.thresholdBasis === "annualAggregate" ? "Annual Aggregate" : "Per Payment"})`,
         value: formatINR(result.thresholdAmount, { decimals: 0 }),
       },
+      ...(result.singlePaymentLimit !== null
+        ? [{ label: "Threshold (Single Payment)", value: formatINR(result.singlePaymentLimit, { decimals: 0 }) }]
+        : []),
       {
         label: "Threshold Status",
         value: result.thresholdCrossed ? "Crossed — TDS Applicable" : "Within Limit — Nil TDS",
         tone: result.thresholdCrossed ? "warning" : "success",
       },
       { label: "Taxable Base for TDS", value: formatINR(result.taxableBaseForTds) },
+      ...(result.tdsAdjusted > 0
+        ? [{ label: "Less: TDS Already Deducted", value: `− ${formatINR(result.tdsAdjusted)}`, tone: "success" as const }]
+        : []),
       { label: "TDS Deductible", value: formatINR(result.tdsAmount), emphasize: true, tone: "brand" },
       { label: "Net Payable to Party", value: formatINR(result.netPayable), emphasize: true },
       { label: "Deposit Due Rule", value: result.depositDue },
@@ -137,12 +149,11 @@ export default function TdsCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
                       {sec.oldSection}
                       <div className="text-xs text-muted">{sec.newSection}</div>
                     </td>
-                    <td className="px-4 py-3 font-semibold text-brand">{sec.payeeRates.individualHuf}%</td>
-                    <td className="px-4 py-3 font-semibold text-brand">{sec.payeeRates.company}%</td>
+                    <td className="px-4 py-3 font-semibold text-brand">{isSlabBasedSection(sec) ? "Slab" : `${sec.payeeRates.individualHuf}%`}</td>
+                    <td className="px-4 py-3 font-semibold text-brand">{isSlabBasedSection(sec) ? "—" : `${sec.payeeRates.company}%`}</td>
                     <td className="px-4 py-3">{sec.enforceMinNoPanRate ? Math.max(20, sec.payeeRates.noPan) : sec.payeeRates.noPan}%</td>
                     <td className="px-4 py-3">
-                      {formatINR(sec.threshold.amount, { decimals: 0 })}
-                      <div className="text-xs text-muted">{sec.threshold.basis === "annualAggregate" ? "Annual" : "Per payment"}</div>
+                      {tdsLimitLabel(sec)}
                     </td>
                     <td className="px-4 py-3">
                       <button
@@ -164,7 +175,7 @@ export default function TdsCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
           <TaxConfigNote meta={taxConfig.meta} />
         </div>
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] lg:gap-8">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] lg:gap-8">
           <div className="rounded-3xl border border-[#e6e6e6] bg-white p-5 shadow-[0_24px_50px_-20px_rgb(15_23_42/0.14)] sm:p-7">
             <div className="flex flex-col gap-5">
               <SelectField
@@ -175,27 +186,54 @@ export default function TdsCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
                 searchable
               />
 
-              <RadioCards
-                label="Payee Category"
-                value={payeeType}
-                onChange={setPayeeType}
-                columns={3}
-                options={[
-                  { value: "individualHuf", label: "Individual / HUF" },
-                  { value: "company", label: "Company / Firm" },
-                  { value: "noPan", label: "No PAN Provided" },
-                ]}
-              />
+              {slabBased ? (
+                <div className="rounded-2xl bg-[#f8f9fc] px-4 py-4 text-[15px] leading-6 text-body">
+                  <p>
+                    Salary TDS has no single rate. The employer works out the employee&rsquo;s tax for the whole year from the income-tax
+                    slabs, then deducts it evenly each month.
+                  </p>
+                  <Link
+                    href="/tools/income-tax-calculator"
+                    prefetch={false}
+                    className="mt-3 inline-flex min-h-[44px] items-center rounded-full bg-brand px-5 text-sm font-medium text-white"
+                  >
+                    Open the Income Tax Calculator
+                  </Link>
+                </div>
+              ) : (
+                <>
+                  <RadioCards
+                    label="Payee Category"
+                    value={payeeType}
+                    onChange={setPayeeType}
+                    columns={3}
+                    options={[
+                      { value: "individualHuf", label: "Individual / HUF" },
+                      { value: "company", label: "Company / Firm" },
+                      { value: "noPan", label: "No PAN Provided" },
+                    ]}
+                  />
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <MoneyField label="Current Payment Amount" value={amount} onChange={setAmount} />
-                <MoneyField
-                  label="Already Paid This FY"
-                  value={alreadyPaid}
-                  onChange={setAlreadyPaid}
-                  hint="Used for annual aggregate threshold checks"
-                />
-              </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <MoneyField label="Current Payment Amount" value={amount} onChange={setAmount} />
+                    <MoneyField
+                      label="Already Paid This FY"
+                      value={alreadyPaid}
+                      onChange={setAlreadyPaid}
+                      hint="Used for annual aggregate threshold checks"
+                    />
+                  </div>
+
+                  {catchUp ? (
+                    <MoneyField
+                      label="TDS Already Deducted on Those Payments"
+                      value={alreadyDeducted}
+                      onChange={setAlreadyDeducted}
+                      hint="This payment crosses the yearly limit, so earlier payments are taxed too. Any TDS entered here is taken off."
+                    />
+                  ) : null}
+                </>
+              )}
 
               {result?.note ? (
                 <div className="rounded-2xl bg-[#f8f9fc] px-4 py-3 text-sm leading-6 text-body">{result.note}</div>
@@ -230,6 +268,7 @@ export default function TdsCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
               copyText={summaryText}
               whatsappText={summaryText}
               isEmpty={!result}
+              emptyMessage={slabBased ? "Salary TDS depends on the employee's tax slab. Use the Income Tax Calculator for a figure." : undefined}
               footer={<TaxConfigNote meta={taxConfig.meta} />}
             />
           </div>

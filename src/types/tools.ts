@@ -80,6 +80,8 @@ export interface GstRateOption {
   rate: number;
   label: string;
   notes?: string;
+  /** No longer charged; offered only for old invoices */
+  historical?: boolean;
 }
 
 export interface GstStateCode {
@@ -126,12 +128,16 @@ export interface IncomeTaxYearConfig {
     standardDeduction: number;
     slabs: TaxSlab[];
     rebate: RebateRule;
+    /** 80CCD(2) employer NPS limit, as % of Basic + DA */
+    employerNpsPercent: number;
     allowedDeductions: string[];
   };
   oldRegime: {
     standardDeduction: number;
     ageBrackets: OldAgeBracket[];
     rebate: RebateRule;
+    /** 80CCD(2) employer NPS limit, as % of Basic + DA (non-government employers) */
+    employerNpsPercent: number;
     deductionLimits: {
       sec80C: number;
       sec80D: number;
@@ -156,6 +162,8 @@ export interface TdsSectionConfig {
   threshold: {
     amount: number;
     basis: "perPayment" | "annualAggregate";
+    /** A second limit: one payment above this is taxed even while the yearly total is within `amount` (194C) */
+    singlePayment?: number;
   };
   depositDue: string;
   returnForm: string;

@@ -11,6 +11,8 @@ import ShareWhatsApp from "@/components/tools/result/ShareWhatsApp";
 import TaxConfigNote from "@/components/tools/shell/TaxConfigNote";
 import { calculateIncomeTax, type AgeBracketId, type RegimeTaxBreakdown } from "@/lib/tools/incomeTax";
 import { formatINR } from "@/lib/tools/money";
+import { fyName, fyStartYearOf } from "@/lib/tools/today";
+import { useToday } from "@/components/tools/fields/useToday";
 import type { TaxConfig } from "@/types/tools";
 
 function RegimeColumn({
@@ -30,7 +32,7 @@ function RegimeColumn({
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-heading text-lg font-semibold text-ink">{title}</h3>
         {isWinner ? (
-          <span className="rounded-full bg-[#e6f7ef] px-3 py-1 text-xs font-semibold text-[#00864a]">
+          <span className="rounded-full bg-[#e6f7ef] px-3 py-1 text-xs font-semibold text-[#00703d]">
             Lower Tax
           </span>
         ) : null}
@@ -92,7 +94,10 @@ function RegimeColumn({
 
 export default function IncomeTaxCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
   const years = taxConfig.incomeTaxYears;
-  const [selectedFy, setSelectedFy] = useState(years[0]?.fy ?? "2025-26");
+  // null = not chosen yet: today's financial year, or the latest one we have rates for
+  const [chosenFy, setSelectedFy] = useState<string | null>(null);
+  const currentFy = fyName(fyStartYearOf(useToday()));
+  const selectedFy = chosenFy ?? years.find((y) => y.fy === currentFy)?.fy ?? years[years.length - 1]?.fy ?? "";
   const [ageBracket, setAgeBracket] = useState<AgeBracketId>("below60");
   const [grossSalary, setGrossSalary] = useState<number | null>(1500000);
   const [otherIncome, setOtherIncome] = useState<number | null>(0);
@@ -124,6 +129,7 @@ export default function IncomeTaxCalculator({ taxConfig }: { taxConfig: TaxConfi
       sec80D: sec80D ?? 0,
       sec80CCD1B: nps80CCD1B ?? 0,
       employerNps80CCD2: employerNps80CCD2 ?? 0,
+      basicPlusDa: basicSalary ?? 0,
       homeLoanInterest24b: homeLoan24b ?? 0,
       hra: showHra
         ? {
@@ -150,6 +156,9 @@ export default function IncomeTaxCalculator({ taxConfig }: { taxConfig: TaxConfi
     rentPaid,
     isMetro,
   ]);
+
+  const newNpsPercent = yearConfig.newRegime.employerNpsPercent;
+  const oldNpsPercent = yearConfig.oldRegime.employerNpsPercent;
 
   const summaryText = result
     ? `Income Tax Comparison (${yearConfig.label})\nGross Income: ${formatINR(result.newRegime.grossIncome, {
@@ -191,9 +200,9 @@ export default function IncomeTaxCalculator({ taxConfig }: { taxConfig: TaxConfi
           </div>
 
           <div className="rounded-2xl border border-[#eceef2] bg-[#f8f9fc] p-4">
-            <h3 className="text-sm font-semibold tracking-wide text-ink-black uppercase">
+            <h2 className="text-sm font-semibold tracking-wide text-ink-black uppercase">
               Deductions (Primarily Old Regime)
-            </h3>
+            </h2>
             <p className="mt-1 text-xs text-muted">
               Standard deduction ({formatINR(yearConfig.newRegime.standardDeduction, { decimals: 0 })} New /{" "}
               {formatINR(yearConfig.oldRegime.standardDeduction, { decimals: 0 })} Old) is applied automatically to salary.
@@ -216,12 +225,25 @@ export default function IncomeTaxCalculator({ taxConfig }: { taxConfig: TaxConfi
                 onChange={setHomeLoan24b}
               />
               <MoneyField
+                label="Annual Basic Salary + DA"
+                value={basicSalary}
+                onChange={setBasicSalary}
+                hint="Sets the limit for employer NPS and HRA"
+              />
+              <MoneyField
                 label="80CCD(2) Employer NPS (Both Regimes)"
                 value={employerNps80CCD2}
                 onChange={setEmployerNps80CCD2}
-                className="sm:col-span-2"
+                hint={`Up to ${newNpsPercent}% of Basic + DA (New), ${oldNpsPercent}% (Old)`}
               />
             </div>
+            {result && (employerNps80CCD2 ?? 0) > Math.min(result.employerNpsAllowed.new, result.employerNpsAllowed.old) ? (
+              <p role="status" className="mt-3 rounded-xl bg-[#fef3c7]/70 px-3.5 py-2.5 text-[13px] leading-5 text-[#92400e]">
+                Employer NPS is above the limit. Counted here: {formatINR(result.employerNpsAllowed.new, { decimals: 0 })} in the New
+                Regime ({newNpsPercent}% of Basic + DA) and {formatINR(result.employerNpsAllowed.old, { decimals: 0 })} in the Old Regime (
+                {oldNpsPercent}%). Government employees may get a higher Old Regime limit.
+              </p>
+            ) : null}
 
             <div className="mt-4 border-t border-[#e6e6e6] pt-3">
               <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink-black">
@@ -235,7 +257,6 @@ export default function IncomeTaxCalculator({ taxConfig }: { taxConfig: TaxConfi
               </label>
               {showHra ? (
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <MoneyField label="Annual Basic Salary + DA" value={basicSalary} onChange={setBasicSalary} />
                   <MoneyField label="Annual HRA Received" value={hraReceived} onChange={setHraReceived} />
                   <MoneyField label="Annual Rent Paid" value={rentPaid} onChange={setRentPaid} />
                   <RadioCards

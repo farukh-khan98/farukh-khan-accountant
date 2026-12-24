@@ -7,10 +7,14 @@ import NumberField from "@/components/tools/fields/NumberField";
 import TabBar from "@/components/tools/fields/TabBar";
 import ResultCard from "@/components/tools/result/ResultCard";
 import { calculateEmi } from "@/lib/tools/finance";
+import { withinLimits } from "@/lib/tools/limits";
 import { formatINR } from "@/lib/tools/money";
 import { downloadXlsx } from "@/lib/tools/spreadsheetIo";
 
 type Unit = "years" | "months";
+
+const RATE_LIMITS = { min: 0, max: 40 };
+const TENURE_LIMITS = { years: { min: 1, max: 50 }, months: { min: 1, max: 600, integer: true } };
 
 export default function EmiCalculator() {
   const [amount, setAmount] = useState<number | null>(2500000);
@@ -18,13 +22,14 @@ export default function EmiCalculator() {
   const [tenure, setTenure] = useState(20);
   const [unit, setUnit] = useState<Unit>("years");
 
-  const months = unit === "years" ? tenure * 12 : tenure;
+  const months = unit === "years" ? Math.round(tenure * 12) : tenure;
+  const valid = withinLimits(rate, RATE_LIMITS) && withinLimits(tenure, TENURE_LIMITS[unit]);
   const result = useMemo(
     () =>
-      amount && amount > 0 && rate >= 0 && months > 0
+      amount && amount > 0 && valid
         ? calculateEmi(amount, rate, months)
         : null,
-    [amount, rate, months],
+    [amount, rate, months, valid],
   );
 
   const yearly = useMemo(() => {
@@ -68,8 +73,7 @@ export default function EmiCalculator() {
               label="Interest Rate (per year)"
               value={rate}
               onChange={setRate}
-              min={0}
-              max={40}
+              {...RATE_LIMITS}
               step={0.05}
               suffix="%"
             />
@@ -78,8 +82,7 @@ export default function EmiCalculator() {
                 label="Loan Tenure"
                 value={tenure}
                 onChange={setTenure}
-                min={1}
-                max={unit === "years" ? 50 : 600}
+                {...TENURE_LIMITS[unit]}
               />
               <TabBar
                 label="Tenure unit"
@@ -111,6 +114,7 @@ export default function EmiCalculator() {
               result ? `For ${months} months at ${rate}% a year` : undefined
             }
             isEmpty={!result}
+            emptyMessage={valid ? undefined : "Correct the highlighted fields to see the result."}
             rows={
               result
                 ? [

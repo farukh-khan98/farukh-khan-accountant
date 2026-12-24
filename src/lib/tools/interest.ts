@@ -50,6 +50,14 @@ export function countLateMonths(dueDateStr: string, actualDateStr: string, partM
   return Math.max(1, months);
 }
 
+/** Count every calendar month touched from one date to another (30 Apr to 10 Jun = April, May, June = 3), as TRACES does. */
+export function countCalendarMonthsTouched(fromStr: string, toStr: string): number {
+  const from = parseIsoDateUtc(fromStr);
+  const to = parseIsoDateUtc(toStr);
+  if (!from || !to || to.getTime() < from.getTime()) return 0;
+  return (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + (to.getUTCMonth() - from.getUTCMonth()) + 1;
+}
+
 export interface GstLateFeeResult {
   lateDays: number;
   dailyRate: number;
@@ -154,9 +162,15 @@ export function calculateTdsInterestAndFee(
       ? countLateMonths(params.deductionDueDate, params.actualDeductionDate, partFull)
       : 0;
 
+  // Late only after the deposit due date, but the interest then runs from the day the tax was deducted.
+  const depositIsLate =
+    Boolean(params.depositDueDate && params.actualDepositDate) &&
+    countLateDays(params.depositDueDate!, params.actualDepositDate!) > 0;
   const lateMonthsDeposit =
-    params.depositDueDate && params.actualDepositDate
-      ? countLateMonths(params.depositDueDate, params.actualDepositDate, partFull)
+    depositIsLate && params.actualDeductionDate
+      ? partFull
+        ? countCalendarMonthsTouched(params.actualDeductionDate, params.actualDepositDate!)
+        : countLateMonths(params.actualDeductionDate, params.actualDepositDate!, false)
       : 0;
 
   const interestLateDeduction =

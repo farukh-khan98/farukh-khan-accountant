@@ -17,7 +17,7 @@ const p = "mt-3 text-[16px] leading-[27px] text-[#565b6b] lg:text-[17px]";
 /** Plain-language privacy notice. Review the wording with your adviser; update it when the site collects anything new. */
 export default function PrivacyPolicyPage() {
   return (
-    <main className="mx-auto w-full max-w-[820px] px-6 pt-36 pb-20 lg:pt-44">
+    <div className="mx-auto w-full max-w-[820px] px-6 pt-36 pb-20 lg:pt-44">
       <h1 className="font-heading text-[36px] leading-[44px] font-bold tracking-[-0.02em] text-ink-black lg:text-[52px] lg:leading-[60px]">Privacy Policy</h1>
       <p className={p}>Last updated: {UPDATED}. This policy explains what {absoluteUrl("/").replace(/\/$/, "")} (the &ldquo;site&rdquo;, run by Farukh Khan in Hisar, Haryana, India) does with your information.</p>
 
@@ -46,6 +46,6 @@ export default function PrivacyPolicyPage() {
 
       <h2 className={h2}>Changes</h2>
       <p className={p}>If this policy changes, the new version will appear on this page with a new date.</p>
-    </main>
+    </div>
   );
 }

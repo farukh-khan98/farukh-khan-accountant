@@ -13,9 +13,16 @@ import {
   calculateCompaniesActSchedule,
   calculateItDepreciationSchedule,
 } from "@/lib/tools/depreciation";
+import { dateError, fyDateError, withinLimits } from "@/lib/tools/limits";
 import { formatINR } from "@/lib/tools/money";
 import { downloadXlsx } from "@/lib/tools/spreadsheetIo";
+import { fyStartYearOf } from "@/lib/tools/today";
+import { useToday } from "@/components/tools/fields/useToday";
 import type { TaxConfig } from "@/types/tools";
+
+const FY_LIMITS = { min: 2000, max: 2050, integer: true };
+const YEARS_LIMITS = { min: 1, max: 20, integer: true };
+const RESIDUAL_LIMITS = { min: 0, max: 90 };
 
 export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
   const { itBlocks, companiesActAssets, residualValuePercent } = taxConfig.depreciation;
@@ -25,23 +32,34 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
   const [blockId, setBlockId] = useState(itBlocks[3]?.id ?? itBlocks[0]?.id ?? "plant-general");
   const [openingWdv, setOpeningWdv] = useState<number | null>(500000);
   const [addAmount, setAddAmount] = useState<number | null>(100000);
-  const [addDate, setAddDate] = useState("2025-11-15");
   const [deletions, setDeletions] = useState<number | null>(0);
-  const [fyStartYear, setFyStartYear] = useState(2025);
+  // null = not edited yet: this financial year, and an example date inside the chosen year
+  const currentFyStart = fyStartYearOf(useToday());
+  const [ownFyStart, setFyStartYear] = useState<number | null>(null);
+  const fyStartYear = ownFyStart ?? currentFyStart;
+  const [ownAddDate, setAddDate] = useState<string | null>(null);
+  const addDate = ownAddDate ?? `${fyStartYear}-11-15`;
   const [itYears, setItYears] = useState(5);
 
   // Companies Act state
   const [assetId, setAssetId] = useState(companiesActAssets[2]?.id ?? companiesActAssets[0]?.id ?? "plant-general");
   const [cost, setCost] = useState<number | null>(500000);
   const [residualPct, setResidualPct] = useState(residualValuePercent);
-  const [purchaseDate, setPurchaseDate] = useState("2025-04-01");
+  const [ownPurchaseDate, setPurchaseDate] = useState<string | null>(null);
+  const purchaseDate = ownPurchaseDate ?? `${currentFyStart}-04-01`;
   const [caMethod, setCaMethod] = useState<"SLM" | "WDV">("SLM");
 
   const activeBlock = itBlocks.find((b) => b.id === blockId) ?? itBlocks[0];
   const activeAsset = companiesActAssets.find((a) => a.id === assetId) ?? companiesActAssets[0];
 
+  const fyValid = withinLimits(fyStartYear, FY_LIMITS);
+  const addDateError = fyValid && addAmount && addAmount > 0 ? fyDateError(addDate, fyStartYear) : undefined;
+  const itValid = fyValid && withinLimits(itYears, YEARS_LIMITS) && !addDateError;
+  const caValid = withinLimits(residualPct, RESIDUAL_LIMITS) && !dateError(purchaseDate);
+  const valid = methodTab === "it" ? itValid : caValid;
+
   const itRows = useMemo(() => {
-    if (!activeBlock) return [];
+    if (!activeBlock || !itValid) return [];
     return calculateItDepreciationSchedule({
       openingWdv: openingWdv ?? 0,
       ratePercent: activeBlock.rate,
@@ -51,10 +69,10 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
       years: itYears,
       applyHalfRateRule: activeBlock.halfRateIfPutToUseLessThan180Days,
     });
-  }, [activeBlock, openingWdv, fyStartYear, addAmount, addDate, deletions, itYears]);
+  }, [activeBlock, itValid, openingWdv, fyStartYear, addAmount, addDate, deletions, itYears]);
 
   const caRows = useMemo(() => {
-    if (!activeAsset || !cost || cost <= 0) return [];
+    if (!activeAsset || !caValid || !cost || cost <= 0) return [];
     return calculateCompaniesActSchedule({
       cost,
       residualPercent: residualPct,
@@ -62,7 +80,7 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
       purchaseDate,
       method: caMethod,
     });
-  }, [activeAsset, cost, residualPct, purchaseDate, caMethod]);
+  }, [activeAsset, caValid, cost, residualPct, purchaseDate, caMethod]);
 
   const year1Dep = methodTab === "it" ? itRows[0]?.depreciation ?? 0 : caRows[0]?.depreciation ?? 0;
   const totalDep =
@@ -158,12 +176,13 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
                   label="Put-to-Use Date (Year 1 Addition)"
                   value={addDate}
                   onChange={setAddDate}
+                  error={addDateError}
                   hint="< 180 days in FY gets 50% of block rate"
                 />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <NumberField label="Starting FY (e.g. 2025)" value={fyStartYear} onChange={setFyStartYear} min={2000} max={2050} />
-                <NumberField label="Schedule Years" value={itYears} onChange={setItYears} min={1} max={20} />
+                <NumberField label="Starting FY (e.g. 2025)" value={fyStartYear} onChange={setFyStartYear} {...FY_LIMITS} />
+                <NumberField label="Schedule Years" value={itYears} onChange={setItYears} {...YEARS_LIMITS} />
               </div>
             </div>
           ) : (
@@ -185,12 +204,13 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
               />
               <div className="grid gap-4 sm:grid-cols-2">
                 <MoneyField label="Asset Cost" value={cost} onChange={setCost} />
-                <NumberField label="Residual Value %" value={residualPct} onChange={setResidualPct} min={0} max={90} suffix="%" />
+                <NumberField label="Residual Value %" value={residualPct} onChange={setResidualPct} {...RESIDUAL_LIMITS} suffix="%" />
               </div>
               <DateField
                 label="Purchase / Put-to-Use Date"
                 value={purchaseDate}
                 onChange={setPurchaseDate}
+                error={dateError(purchaseDate)}
                 hint="Year 1 is pro-rated by actual calendar days to 31 March."
               />
             </div>
@@ -200,6 +220,8 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
         <div className="lg:sticky lg:top-24">
           <ResultCard
             title="Year 1 Depreciation"
+            isEmpty={!valid}
+            emptyMessage="Correct the highlighted fields to see the result."
             primaryValue={formatINR(year1Dep)}
             animateNumber={year1Dep}
             formatAnimated={(n) => formatINR(n)}
@@ -225,7 +247,8 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
                 <button
                   type="button"
                   onClick={exportSchedule}
-                  className="print-hide inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-medium text-white"
+                  disabled={!valid}
+                  className="disabled:cursor-not-allowed disabled:opacity-50 print-hide inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-medium text-white"
                 >
                   <DownloadIcon />
                   <span>Download Schedule (.xlsx)</span>

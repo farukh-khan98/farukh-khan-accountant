@@ -66,7 +66,7 @@ export const contactData: ContactPageData = {
         {
           image: decor("/images/contact/help-whatsapp.png", 348, 260),
           label: "WhatsApp",
-          value: "If you have any questions regarding our Product, Connect on WhatsApp Chat.",
+          value: "Have a question about my services? Message me on WhatsApp.",
           href: "https://wa.me/917876408306",
         },
         { image: decor("/images/contact/help-location.png", 222, 256), label: "Location", value: "Hisar, Haryana" },

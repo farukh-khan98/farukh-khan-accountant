@@ -7,9 +7,16 @@ import SelectField from "@/components/tools/fields/SelectField";
 import TabBar from "@/components/tools/fields/TabBar";
 import ResultCard from "@/components/tools/result/ResultCard";
 import { calculateFd, calculateSip } from "@/lib/tools/finance";
+import { withinLimits } from "@/lib/tools/limits";
 import { formatINR } from "@/lib/tools/money";
 
 type Mode = "sip" | "fd";
+const SIP_RETURN = { min: 0, max: 50 };
+const SIP_YEARS = { min: 1, max: 50, integer: true };
+const STEP_UP = { min: 0, max: 50 };
+const FD_RATE = { min: 0, max: 25 };
+const FD_MONTHS = { min: 1, max: 240 };
+const FIX_FIELDS = "Correct the highlighted fields to see the result.";
 const COMPOUNDING = [
   { value: "4", label: "Quarterly (most banks)" },
   { value: "12", label: "Monthly" },
@@ -31,16 +38,19 @@ export default function SipFdCalculator() {
   const [fdMonths, setFdMonths] = useState(36);
   const [compounding, setCompounding] = useState("4");
 
+  const sipValid = withinLimits(sipReturn, SIP_RETURN) && withinLimits(sipYears, SIP_YEARS) && withinLimits(stepUp, STEP_UP);
+  const fdValid = withinLimits(fdRate, FD_RATE) && withinLimits(fdMonths, FD_MONTHS);
+
   const sip = useMemo(
     () =>
-      monthly && monthly > 0
+      monthly && monthly > 0 && sipValid
         ? calculateSip(monthly, sipReturn, sipYears, stepUp)
         : null,
-    [monthly, sipReturn, sipYears, stepUp],
+    [monthly, sipReturn, sipYears, stepUp, sipValid],
   );
   const fd = useMemo(
     () =>
-      principal && principal > 0
+      principal && principal > 0 && fdValid
         ? calculateFd(
             principal,
             fdRate,
@@ -48,7 +58,7 @@ export default function SipFdCalculator() {
             Number(compounding) as 0 | 1 | 2 | 4 | 12,
           )
         : null,
-    [principal, fdRate, fdMonths, compounding],
+    [principal, fdRate, fdMonths, compounding, fdValid],
   );
 
   return (
@@ -77,8 +87,7 @@ export default function SipFdCalculator() {
                   label="Expected Return (per year)"
                   value={sipReturn}
                   onChange={setSipReturn}
-                  min={0}
-                  max={50}
+                  {...SIP_RETURN}
                   step={0.5}
                   suffix="%"
                 />
@@ -86,8 +95,7 @@ export default function SipFdCalculator() {
                   label="Time Period"
                   value={sipYears}
                   onChange={setSipYears}
-                  min={1}
-                  max={50}
+                  {...SIP_YEARS}
                   suffix="years"
                 />
               </div>
@@ -95,8 +103,7 @@ export default function SipFdCalculator() {
                 label="Yearly Step-up (optional)"
                 value={stepUp}
                 onChange={setStepUp}
-                min={0}
-                max={50}
+                {...STEP_UP}
                 suffix="%"
                 hint="Raise your SIP by this percent every year."
               />
@@ -113,8 +120,7 @@ export default function SipFdCalculator() {
                   label="Interest Rate (per year)"
                   value={fdRate}
                   onChange={setFdRate}
-                  min={0}
-                  max={25}
+                  {...FD_RATE}
                   step={0.05}
                   suffix="%"
                 />
@@ -122,8 +128,7 @@ export default function SipFdCalculator() {
                   label="Tenure"
                   value={fdMonths}
                   onChange={setFdMonths}
-                  min={1}
-                  max={240}
+                  {...FD_MONTHS}
                   suffix="months"
                 />
               </div>
@@ -147,6 +152,7 @@ export default function SipFdCalculator() {
               animateNumber={sip?.maturity ?? 0}
               formatAnimated={(n) => formatINR(n, { decimals: 0 })}
               isEmpty={!sip}
+              emptyMessage={sipValid ? undefined : FIX_FIELDS}
               rows={
                 sip
                   ? [
@@ -192,6 +198,7 @@ export default function SipFdCalculator() {
               animateNumber={fd?.maturity ?? 0}
               formatAnimated={(n) => formatINR(n)}
               isEmpty={!fd}
+              emptyMessage={fdValid ? undefined : FIX_FIELDS}
               rows={
                 fd
                   ? [

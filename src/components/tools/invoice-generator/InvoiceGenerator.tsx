@@ -5,11 +5,13 @@ import { DownloadIcon, PrinterIcon } from "@/components/common/Icons";
 import DateField from "@/components/tools/fields/DateField";
 import MoneyField from "@/components/tools/fields/MoneyField";
 import SelectField from "@/components/tools/fields/SelectField";
+import { useToday } from "@/components/tools/fields/useToday";
 import SavedInputsBar from "@/components/tools/shell/SavedInputsBar";
 import { calculateInvoice, extractStateCodeFromGstinOrState, type InvoiceLineInput } from "@/lib/tools/invoice";
 import { formatINR } from "@/lib/tools/money";
 import { downloadXlsx } from "@/lib/tools/spreadsheetIo";
 import { hasLocalKey, readLocalJson, removeLocalKey, writeLocalJson } from "@/lib/tools/storage";
+import { fyName, fyStartYearOf } from "@/lib/tools/today";
 import type { TaxConfig } from "@/types/tools";
 
 /** Visible label above a plain input (the fields start pre-filled, so a placeholder alone is never seen). */
@@ -61,8 +63,12 @@ export default function InvoiceGenerator({ taxConfig }: { taxConfig: TaxConfig }
   const [buyerGstin, setBuyerGstin] = useState("06AAPFU0939F1ZV");
   const [placeOfSupply, setPlaceOfSupply] = useState("06");
 
-  const [invoiceNumber, setInvoiceNumber] = useState("INV/2026-27/001");
-  const [invoiceDate, setInvoiceDate] = useState("2026-04-15");
+  // null = not edited yet: follows today's date
+  const today = useToday();
+  const [ownNumber, setInvoiceNumber] = useState<string | null>(null);
+  const [ownDate, setInvoiceDate] = useState<string | null>(null);
+  const invoiceNumber = ownNumber ?? `INV/${fyName(fyStartYearOf(today))}/001`;
+  const invoiceDate = ownDate ?? today;
   const [otherCharges, setOtherCharges] = useState<number | null>(0);
   const [enableRoundOff, setEnableRoundOff] = useState(true);
 
@@ -327,7 +333,7 @@ export default function InvoiceGenerator({ taxConfig }: { taxConfig: TaxConfig }
                     min={0}
                     step={0.01}
                     value={line.quantity}
-                    onChange={(e) => setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, quantity: Number(e.target.value) || 0 } : l)))}
+                    onChange={(e) => setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, quantity: Math.max(0, Number(e.target.value) || 0) } : l)))}
                     className={`${CELL}`}
                   />
 </Lbl>
@@ -337,7 +343,7 @@ export default function InvoiceGenerator({ taxConfig }: { taxConfig: TaxConfig }
                     min={0}
                     step={0.01}
                     value={line.rate}
-                    onChange={(e) => setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, rate: Number(e.target.value) || 0 } : l)))}
+                    onChange={(e) => setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, rate: Math.max(0, Number(e.target.value) || 0) } : l)))}
                     className={`${CELL}`}
                   />
 </Lbl>
@@ -347,7 +353,7 @@ export default function InvoiceGenerator({ taxConfig }: { taxConfig: TaxConfig }
                     min={0}
                     max={100}
                     value={line.discountPercent}
-                    onChange={(e) => setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, discountPercent: Number(e.target.value) || 0 } : l)))}
+                    onChange={(e) => setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, discountPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) } : l)))}
                     className={`${CELL}`}
                   />
 </Lbl>
@@ -357,11 +363,18 @@ export default function InvoiceGenerator({ taxConfig }: { taxConfig: TaxConfig }
                     onChange={(e) => setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, gstRatePercent: Number(e.target.value) } : l)))}
                     className={`${CELL}`}
                   >
-                    {[0, 0.25, 3, 5, 12, 18, 28].map((r) => (
-                      <option key={r} value={r}>
-                        {r}%
+                    {taxConfig.gstRates.filter((g) => !g.historical).map((g) => (
+                      <option key={g.rate} value={g.rate}>
+                        {g.rate}%
                       </option>
                     ))}
+                    <optgroup label="Old rates (before 22 Sep 2025)">
+                      {taxConfig.gstRates.filter((g) => g.historical).map((g) => (
+                        <option key={g.rate} value={g.rate}>
+                          {g.rate}%
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
 </Lbl>
                   <div className="flex items-end justify-end pb-3 sm:col-span-1">
