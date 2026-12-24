@@ -61,7 +61,7 @@ function TocList({ toc, active, onPick }: { toc: TocItem[]; active: string | nul
             aria-current={active === t.id ? "location" : undefined}
             className={cn(
               "flex min-h-8 items-start gap-1.5 px-[22px] py-1 text-[16px] leading-[22px] transition-colors",
-              active === t.id ? "bg-[#0088ff] text-white" : "text-[#555] hover:text-brand",
+              active === t.id ? "bg-[#0068cf] text-white" : "text-[#555] hover:text-brand",
             )}
           >
             <span className="shrink-0">{t.number}.</span>

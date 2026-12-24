@@ -27,7 +27,7 @@ interface ResultCardProps {
 
 const BADGE_STYLE = {
   brand: "bg-[#e7eeff] text-brand",
-  success: "bg-[#e6f7ef] text-[#00864a]",
+  success: "bg-[#e6f7ef] text-[#00703d]",
   amber: "bg-[#fef3c7] text-[#92400e]",
   neutral: "bg-canvas text-muted",
 };
@@ -48,7 +48,8 @@ export default function ResultCard({
   isEmpty = false,
   className,
 }: ResultCardProps) {
-  const [animatedValue, setAnimatedValue] = useState<string | null>(null);
+  /** In-between figure, tied to the number it is moving to so an interrupted animation can never stay on screen */
+  const [animated, setAnimated] = useState<{ to: number; text: string } | null>(null);
   const prevNumRef = useRef<number | null>(animateNumber ?? null);
 
   useEffect(() => {
@@ -76,10 +77,10 @@ export default function ResultCard({
       const eased = 1 - (1 - t) * (1 - t);
       const val = from + (to - from) * eased;
       if (t < 1) {
-        setAnimatedValue(formatAnimated(val));
+        setAnimated({ to, text: formatAnimated(val) });
         rafId = requestAnimationFrame(tick);
       } else {
-        setAnimatedValue(null);
+        setAnimated(null);
         prevNumRef.current = to;
       }
     };
@@ -88,7 +89,7 @@ export default function ResultCard({
     return () => cancelAnimationFrame(rafId);
   }, [animateNumber, formatAnimated]);
 
-  const displayValue = animatedValue ?? primaryValue;
+  const displayValue = animated && animated.to === animateNumber ? animated.text : primaryValue;
 
   return (
     <div

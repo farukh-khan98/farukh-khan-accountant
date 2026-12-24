@@ -11,8 +11,12 @@ import {
   CAPITAL_GAINS_RATES,
   type CapitalAssetType,
 } from "@/lib/tools/capitalGains";
+import { withinLimits } from "@/lib/tools/limits";
 import { formatINR } from "@/lib/tools/money";
 import type { TaxConfigMeta } from "@/types/tools";
+
+const MONTH_LIMITS = { min: 0, max: 600 };
+const SLAB_LIMITS = { min: 0, max: 39 };
 
 const inr = (n: number) => formatINR(n, { decimals: 0 });
 
@@ -44,6 +48,7 @@ export default function CapitalGainsCalculator({
     assetType === "equity"
       ? CAPITAL_GAINS_RATES.equity.longTermMonths
       : CAPITAL_GAINS_RATES.other.longTermMonths;
+  const valid = withinLimits(months, MONTH_LIMITS) && (assetType === "equity" || withinLimits(slab, SLAB_LIMITS));
   const isLoss = result.gain < 0;
 
   return (
@@ -84,8 +89,7 @@ export default function CapitalGainsCalculator({
             label="Holding Period"
             value={months}
             onChange={setMonths}
-            min={0}
-            max={600}
+            {...MONTH_LIMITS}
             suffix="months"
             hint={`Counted as long-term after ${longAfter} months.`}
           />
@@ -94,9 +98,9 @@ export default function CapitalGainsCalculator({
               label="Your Slab Rate (for short-term gain)"
               value={slab}
               onChange={setSlab}
-              min={0}
-              max={39}
+              {...SLAB_LIMITS}
               suffix="%"
+              hint="Starts at 30%, the highest slab. Change it to your own slab. Used only when the gain is short-term."
             />
           ) : null}
         </div>
@@ -105,6 +109,8 @@ export default function CapitalGainsCalculator({
       <div className="lg:sticky lg:top-24">
         <ResultCard
           title="Capital Gains Tax"
+          isEmpty={!valid}
+          emptyMessage="Correct the highlighted fields to see the result."
           primaryValue={inr(result.totalTax)}
           animateNumber={result.totalTax}
           formatAnimated={inr}

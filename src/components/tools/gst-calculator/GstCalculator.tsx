@@ -8,8 +8,13 @@ import ResultCard from "@/components/tools/result/ResultCard";
 import type { BreakdownRow } from "@/components/tools/result/BreakdownList";
 import TaxConfigNote from "@/components/tools/shell/TaxConfigNote";
 import { calculateGst, calculateGstLines, type GstMode, type SupplyType } from "@/lib/tools/gst";
+import { withinLimits } from "@/lib/tools/limits";
 import { formatINR } from "@/lib/tools/money";
-import type { TaxConfig } from "@/types/tools";
+import type { GstRateOption, TaxConfig } from "@/types/tools";
+
+const RATE_LIMITS = { min: 0, max: 100 };
+/** Cess on some goods went far above 100% on older invoices */
+const CESS_LIMITS = { min: 0, max: 300 };
 
 interface LineDraft {
   id: string;
@@ -33,10 +38,15 @@ export default function GstCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
   // Multi-line state
   const [lines, setLines] = useState<LineDraft[]>([
     { id: "l1", label: "Item 1", amount: 10000, rate: 18, cess: 0 },
-    { id: "l2", label: "Item 2", amount: 5000, rate: 12, cess: 0 },
+    { id: "l2", label: "Item 2", amount: 5000, rate: 5, cess: 0 },
   ]);
 
+  const ratesValid = multiLine
+    ? lines.every((l) => withinLimits(l.rate, RATE_LIMITS) && withinLimits(l.cess, CESS_LIMITS))
+    : withinLimits(rate, RATE_LIMITS) && withinLimits(cess, CESS_LIMITS);
+
   const result = useMemo(() => {
+    if (!ratesValid) return null;
     if (!multiLine) {
       if (amount === null || amount <= 0) return null;
       return calculateGst({ amountRupees: amount, ratePercent: rate, mode, supplyType, cessPercent: cess });
@@ -52,7 +62,7 @@ export default function GstCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
         cessPercent: l.cess,
       })),
     );
-  }, [multiLine, amount, rate, mode, supplyType, cess, lines]);
+  }, [ratesValid, multiLine, amount, rate, mode, supplyType, cess, lines]);
 
   const breakdown: BreakdownRow[] = useMemo(() => {
     if (!result) return [];
@@ -84,6 +94,27 @@ export default function GstCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
         supplyType === "intra" ? ` (CGST ${formatINR(result.cgst)} + SGST ${formatINR(result.sgst)})` : ` (IGST ${formatINR(result.igst)})`
       }${result.cess > 0 ? `\nCess: ${formatINR(result.cess)}` : ""}\nTotal: ${formatINR(result.totalAmount)}`
     : "";
+
+  const oldRates = taxConfig.gstRates.filter((g) => g.historical);
+  const rateButton = (g: GstRateOption) => {
+    const selected = !isCustomRate && rate === g.rate;
+    return (
+      <button
+        key={g.rate}
+        type="button"
+        aria-pressed={selected}
+        onClick={() => {
+          setIsCustomRate(false);
+          setRate(g.rate);
+        }}
+        className={`min-h-[44px] rounded-full border px-4 text-sm font-medium transition ${
+          selected ? "border-brand bg-brand text-white" : "border-[#e6e6e6] bg-white text-ink-black hover:border-brand/60"
+        }`}
+      >
+        {g.rate}%
+      </button>
+    );
+  };
 
   const addLine = () => {
     setLines((prev) => [
@@ -139,26 +170,7 @@ export default function GstCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
               <div className="flex flex-col gap-2">
                 <span className="text-[16px] leading-6 font-medium text-ink-black">GST Rate (%)</span>
                 <div className="flex flex-wrap gap-2">
-                  {taxConfig.gstRates.map((g) => {
-                    const selected = !isCustomRate && rate === g.rate;
-                    return (
-                      <button
-                        key={g.rate}
-                        type="button"
-                        onClick={() => {
-                          setIsCustomRate(false);
-                          setRate(g.rate);
-                        }}
-                        className={`min-h-[44px] rounded-full border px-4 text-sm font-medium transition ${
-                          selected
-                            ? "border-brand bg-brand text-white"
-                            : "border-[#e6e6e6] bg-white text-ink-black hover:border-brand/60"
-                        }`}
-                      >
-                        {g.rate}%
-                      </button>
-                    );
-                  })}
+                  {taxConfig.gstRates.filter((g) => !g.historical).map(rateButton)}
                   <button
                     type="button"
                     onClick={() => setIsCustomRate(true)}
@@ -171,18 +183,23 @@ export default function GstCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
                     Custom
                   </button>
                 </div>
+                {oldRates.length ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm text-muted">Old rates, for invoices before 22 Sep 2025:</span>
+                    {oldRates.map(rateButton)}
+                  </div>
+                ) : null}
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 {isCustomRate ? (
-                  <NumberField label="Custom GST Rate" value={rate} onChange={setRate} min={0} max={100} step={0.25} suffix="%" />
+                  <NumberField label="Custom GST Rate" value={rate} onChange={setRate} {...RATE_LIMITS} step={0.25} suffix="%" />
                 ) : null}
                 <NumberField
                   label="Optional Cess %"
                   value={cess}
                   onChange={setCess}
-                  min={0}
-                  max={100}
+                  {...CESS_LIMITS}
                   step={0.5}
                   suffix="%"
                   hint={taxConfig.gstCessNotes}
@@ -215,8 +232,7 @@ export default function GstCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
                       label="GST %"
                       value={line.rate}
                       onChange={(val) => setLines((prev) => prev.map((l) => (l.id === line.id ? { ...l, rate: val } : l)))}
-                      min={0}
-                      max={100}
+                      {...RATE_LIMITS}
                       step={0.25}
                       suffix="%"
                     />
@@ -224,8 +240,7 @@ export default function GstCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
                       label="Cess %"
                       value={line.cess}
                       onChange={(val) => setLines((prev) => prev.map((l) => (l.id === line.id ? { ...l, cess: val } : l)))}
-                      min={0}
-                      max={100}
+                      {...CESS_LIMITS}
                       step={0.5}
                       suffix="%"
                     />
@@ -263,7 +278,7 @@ export default function GstCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
           copyText={summaryText}
           whatsappText={summaryText}
           isEmpty={!result}
-          emptyMessage="Enter a positive amount to calculate GST."
+          emptyMessage={ratesValid ? "Enter a positive amount to calculate GST." : "Correct the highlighted rate to see the result."}
           footer={<TaxConfigNote meta={taxConfig.meta} />}
         />
       </div>

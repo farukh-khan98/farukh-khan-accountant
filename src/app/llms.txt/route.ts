@@ -2,7 +2,8 @@ import { defaultTools } from "@/data/tools";
 import { absoluteUrl } from "@/lib/seo";
 import { getContactPage, getPosts, getServicePages, getSiteSettings } from "@/sanity/lib/fetch";
 
-export const dynamic = "force-dynamic";
+// Built once at deploy time, so it costs the Worker nothing per visit.
+export const dynamic = "force-static";
 
 /** /llms.txt: a short, Markdown guide to the site for AI assistants (llmstxt.org format). */
 export async function GET() {

@@ -137,6 +137,7 @@ export default function PostBrowser({ posts, copy }: { posts: PostSummary[]; cop
       </div>
 
       <div id="articles-list" className="mt-10 scroll-mt-28 lg:mt-[44px]">
+        <h2 className="sr-only">Articles</h2>
         <p role="status" aria-live="polite" className="sr-only">
           {filtered.length} / {posts.length}
         </p>

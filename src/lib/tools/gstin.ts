@@ -68,8 +68,19 @@ export function validatePan(raw: string): PanValidationResult {
   }
 
   const holderCode = normalised[3];
-  const entityType = PAN_ENTITY_TYPES[holderCode] ?? "Other / Unrecognised Entity Code";
+  const entityType = PAN_ENTITY_TYPES[holderCode] ?? null;
   const surnameInitial = normalised[4];
+  if (!entityType) {
+    return {
+      normalised,
+      valid: false,
+      entityType,
+      holderCode,
+      surnameInitial,
+      reason: `The 4th letter "${holderCode}" is not a PAN holder type. It must be one of ${Object.keys(PAN_ENTITY_TYPES).join(", ")}.`,
+      hints,
+    };
+  }
 
   return {
     normalised,

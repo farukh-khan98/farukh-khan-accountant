@@ -1,15 +1,15 @@
 import type { ComplianceDateEntry, ComplianceRule, TaxConfig } from "@/types/tools";
 
 /**
- * Placeholder tax configuration for calculators.
- * IMPORTANT: All rates, thresholds, slabs, and section numbers here are placeholders
- * marked `verified: false` until reviewed and published in Sanity by a qualified CA.
+ * Tax configuration for the calculators.
+ * IMPORTANT: a qualified CA has not reviewed these rates, thresholds, slabs and section numbers yet, so they stay
+ * `verified: false` and every calculator says so. Set `verified` and `lastChecked` only after that review.
  */
 export const defaultTaxConfig: TaxConfig = {
   meta: {
     validFrom: "2025-04-01",
     validTo: "2027-03-31",
-    label: "FY 2025-26 / FY 2026-27 (Placeholder)",
+    label: "FY 2025-26 / FY 2026-27",
     source: "https://www.incometax.gov.in/",
     sourceLabel: "Income Tax Portal & CBIC GST Portal",
     lastChecked: "2026-04-01",
@@ -19,12 +19,13 @@ export const defaultTaxConfig: TaxConfig = {
     { rate: 0, label: "0% (Exempt / Nil)", notes: "Essential unprocessed food items and exempt services" },
     { rate: 0.25, label: "0.25%", notes: "Rough diamonds and semi-precious stones" },
     { rate: 3, label: "3%", notes: "Gold, silver, jewellery, and precious metals" },
-    { rate: 5, label: "5%", notes: "Essential packaged foods, transport, small restaurants" },
-    { rate: 12, label: "12%", notes: "Processed foods, certain textiles and apparel" },
-    { rate: 18, label: "18%", notes: "Standard rate for most services, IT, electronics, capital goods" },
-    { rate: 28, label: "28%", notes: "Luxury goods, automobiles, aerated drinks, sin goods" },
+    { rate: 5, label: "5%", notes: "Essentials, daily-use goods, transport, small restaurants" },
+    { rate: 18, label: "18%", notes: "Standard rate for most goods and services" },
+    { rate: 40, label: "40%", notes: "Notified luxury and sin goods, from 22 September 2025" },
+    { rate: 12, label: "12% (old)", notes: "Withdrawn from 22 September 2025; for older invoices", historical: true },
+    { rate: 28, label: "28% (old)", notes: "Withdrawn for most goods from 22 September 2025; for older invoices", historical: true },
   ],
-  gstCessNotes: "Compensation cess may apply on notified goods (such as automobiles or aerated beverages) over and above the 28% GST rate.",
+  gstCessNotes: "Most goods have had no compensation cess since 22 September 2025. Use this for older invoices or goods where cess still applies.",
   gstStates: [
     { code: "01", name: "Jammu and Kashmir" },
     { code: "02", name: "Himachal Pradesh" },
@@ -95,6 +96,7 @@ export const defaultTaxConfig: TaxConfig = {
           { upto: null, rate: 30 },
         ],
         rebate: { limit: 1200000, maxAmount: 60000, marginalRelief: true },
+        employerNpsPercent: 14,
         allowedDeductions: ["Standard deduction", "Employer NPS 80CCD(2)"],
       },
       oldRegime: {
@@ -131,6 +133,7 @@ export const defaultTaxConfig: TaxConfig = {
           },
         ],
         rebate: { limit: 500000, maxAmount: 12500, marginalRelief: false },
+        employerNpsPercent: 10,
         deductionLimits: {
           sec80C: 150000,
           sec80D: 100000,
@@ -168,6 +171,7 @@ export const defaultTaxConfig: TaxConfig = {
           { upto: null, rate: 30 },
         ],
         rebate: { limit: 1200000, maxAmount: 60000, marginalRelief: true },
+        employerNpsPercent: 14,
         allowedDeductions: ["Standard deduction", "Employer NPS 80CCD(2)"],
       },
       oldRegime: {
@@ -204,6 +208,7 @@ export const defaultTaxConfig: TaxConfig = {
           },
         ],
         rebate: { limit: 500000, maxAmount: 12500, marginalRelief: false },
+        employerNpsPercent: 10,
         deductionLimits: {
           sec80C: 150000,
           sec80D: 100000,
@@ -217,20 +222,20 @@ export const defaultTaxConfig: TaxConfig = {
     {
       code: "194C-IND",
       oldSection: "Sec 194C",
-      newSection: "Sec 393 (IT Act 2025 — verify)",
+      newSection: "Sec 393 (IT Act 2025)",
       nature: "Contractor / Sub-contractor (Individual or HUF)",
       keywords: ["contractor", "labour", "job work", "freight", "transport", "catering"],
       payeeRates: { individualHuf: 1, company: 2, noPan: 20 },
       enforceMinNoPanRate: true,
-      threshold: { amount: 100000, basis: "annualAggregate" },
+      threshold: { amount: 100000, basis: "annualAggregate", singlePayment: 30000 },
       depositDue: "7th of next month (30th April for March)",
       returnForm: "Form 26Q (Quarterly)",
-      notes: "Single payment limit (e.g. ₹30,000) may also trigger deduction — verify single vs annual aggregate in config.",
+      notes: "TDS applies when one payment is above ₹30,000, or when the total for the year is above ₹1,00,000.",
     },
     {
       code: "194J-PROF",
       oldSection: "Sec 194J(b)",
-      newSection: "Sec 393 (IT Act 2025 — verify)",
+      newSection: "Sec 393 (IT Act 2025)",
       nature: "Professional fees (CA, Lawyer, Consultant, Doctor)",
       keywords: ["professional", "consultant", "lawyer", "ca", "audit", "architect", "retainer"],
       payeeRates: { individualHuf: 10, company: 10, noPan: 20 },
@@ -243,7 +248,7 @@ export const defaultTaxConfig: TaxConfig = {
     {
       code: "194J-TECH",
       oldSection: "Sec 194J(a)",
-      newSection: "Sec 393 (IT Act 2025 — verify)",
+      newSection: "Sec 393 (IT Act 2025)",
       nature: "Fees for technical services / Royalty (cinematographic)",
       keywords: ["technical", "software", "it support", "engineering", "royalty"],
       payeeRates: { individualHuf: 2, company: 2, noPan: 20 },
@@ -256,7 +261,7 @@ export const defaultTaxConfig: TaxConfig = {
     {
       code: "194I-LAND",
       oldSection: "Sec 194I(b)",
-      newSection: "Sec 393 (IT Act 2025 — verify)",
+      newSection: "Sec 393 (IT Act 2025)",
       nature: "Rent of land, building, or furniture",
       keywords: ["rent", "office rent", "godown", "warehouse", "shop rent", "building"],
       payeeRates: { individualHuf: 10, company: 10, noPan: 20 },
@@ -264,12 +269,12 @@ export const defaultTaxConfig: TaxConfig = {
       threshold: { amount: 50000, basis: "perPayment" },
       depositDue: "7th of next month (30th April for March)",
       returnForm: "Form 26Q (Quarterly)",
-      notes: "Verify whether monthly threshold (₹50,000/month) or annual threshold applies for your assessment year.",
+      notes: "The ₹50,000 limit is for a month or part of a month. Enter the full rent for the month, not each part-payment.",
     },
     {
       code: "194I-MACH",
       oldSection: "Sec 194I(a)",
-      newSection: "Sec 393 (IT Act 2025 — verify)",
+      newSection: "Sec 393 (IT Act 2025)",
       nature: "Rent of plant, machinery, or equipment",
       keywords: ["machinery rent", "equipment hire", "crane", "vehicle hire"],
       payeeRates: { individualHuf: 2, company: 2, noPan: 20 },
@@ -277,12 +282,12 @@ export const defaultTaxConfig: TaxConfig = {
       threshold: { amount: 50000, basis: "perPayment" },
       depositDue: "7th of next month (30th April for March)",
       returnForm: "Form 26Q (Quarterly)",
-      notes: "Equipment lease without driver/operator generally falls under 194I(a).",
+      notes: "The ₹50,000 limit is for a month or part of a month. Equipment hired without a driver or operator generally falls under 194I(a).",
     },
     {
       code: "194H",
       oldSection: "Sec 194H",
-      newSection: "Sec 393 (IT Act 2025 — verify)",
+      newSection: "Sec 393 (IT Act 2025)",
       nature: "Commission or brokerage",
       keywords: ["commission", "brokerage", "agent", "dealer"],
       payeeRates: { individualHuf: 2, company: 2, noPan: 20 },
@@ -290,12 +295,12 @@ export const defaultTaxConfig: TaxConfig = {
       threshold: { amount: 20000, basis: "annualAggregate" },
       depositDue: "7th of next month (30th April for March)",
       returnForm: "Form 26Q (Quarterly)",
-      notes: "Verify reduced rate & threshold applicable for the selected financial year.",
+      notes: "The rate is 2% from 1 October 2024, and the ₹20,000 yearly limit applies from 1 April 2025.",
     },
     {
       code: "194A",
       oldSection: "Sec 194A",
-      newSection: "Sec 393 (IT Act 2025 — verify)",
+      newSection: "Sec 393 (IT Act 2025)",
       nature: "Interest other than interest on securities",
       keywords: ["interest", "loan interest", "unsecured loan", "deposit interest"],
       payeeRates: { individualHuf: 10, company: 10, noPan: 20 },
@@ -308,7 +313,7 @@ export const defaultTaxConfig: TaxConfig = {
     {
       code: "192",
       oldSection: "Sec 192",
-      newSection: "Sec 392 (IT Act 2025 — verify)",
+      newSection: "Sec 392 (IT Act 2025)",
       nature: "Salary payments to employees (slab-based)",
       keywords: ["salary", "payroll", "wages", "employee"],
       payeeRates: { individualHuf: 0, company: 0, noPan: 20 },

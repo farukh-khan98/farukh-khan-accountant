@@ -280,7 +280,7 @@ export default function ExcelToTallyTool() {
               </ul>
             </div>
           ) : (
-            <div className="rounded-2xl bg-[#e6f7ef] px-4 py-3 text-sm font-medium text-[#00864a]">
+            <div className="rounded-2xl bg-[#e6f7ef] px-4 py-3 text-sm font-medium text-[#00703d]">
               All vouchers are balanced and ready for Tally test import.
             </div>
           )}

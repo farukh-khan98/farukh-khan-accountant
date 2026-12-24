@@ -13,7 +13,9 @@ export default function AmountInWordsTool() {
   const [majorSingular, setMajorSingular] = useState("Rupee");
   const [minorPlural, setMinorPlural] = useState("Paise");
 
-  const parsed = useMemo(() => parseAmountToPaiseBigInt(rawAmount), [rawAmount]);
+  const amount = useMemo(() => parseAmountToPaiseBigInt(rawAmount), [rawAmount]);
+  const negative = rawAmount.trim().startsWith("-");
+  const parsed = negative ? null : amount;
   const words = useMemo(() => {
     if (!parsed) return "";
     return amountToWords(parsed.paise, {
@@ -54,7 +56,7 @@ export default function AmountInWordsTool() {
             </div>
             {invalid ? (
               <p role="alert" className="text-sm text-[#f83434]">
-                Enter a valid numeric amount (up to 15 integer digits).
+                {negative ? "Enter an amount without a minus sign." : "Enter a valid numeric amount (up to 15 integer digits)."}
               </p>
             ) : parsed?.wasRounded ? (
               <p className="text-xs text-[#b45309]">More than 2 decimals entered — rounded half-up to nearest paisa.</p>

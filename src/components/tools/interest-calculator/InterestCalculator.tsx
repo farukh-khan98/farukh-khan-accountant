@@ -13,6 +13,9 @@ import {
   calculateTdsInterestAndFee,
 } from "@/lib/tools/interest";
 import { formatINR } from "@/lib/tools/money";
+import { dateError } from "@/lib/tools/limits";
+import { gstExampleDates, tdsExampleDates } from "@/lib/tools/today";
+import { useToday } from "@/components/tools/fields/useToday";
 import type { TaxConfig } from "@/types/tools";
 
 type InterestTab = "gst-fee" | "gst-interest" | "tds";
@@ -21,27 +24,34 @@ export default function InterestCalculator({ taxConfig }: { taxConfig: TaxConfig
   const rules = taxConfig.interestFeeRules;
   const [tab, setTab] = useState<InterestTab>("gst-fee");
 
+  // Dates the visitor has edited; the rest are examples worked out from today's date
+  const [dates, setDates] = useState<Record<string, string>>({});
+  const setDate = (key: string) => (value: string) => setDates((o) => ({ ...o, [key]: value }));
+  const today = useToday();
+  const gstDates = useMemo(() => gstExampleDates(today), [today]);
+  const tdsDates = useMemo(() => tdsExampleDates(today), [today]);
+
   // GST Late Fee
   const [returnType, setReturnType] = useState<"GSTR-1" | "GSTR-3B">("GSTR-3B");
-  const [feeDueDate, setFeeDueDate] = useState("2026-04-20");
-  const [feeFilingDate, setFeeFilingDate] = useState("2026-05-05");
+  const feeDueDate = dates.feeDueDate ?? gstDates.due;
+  const feeFilingDate = dates.feeFilingDate ?? gstDates.actual;
   const [isNil, setIsNil] = useState<"non-nil" | "nil">("non-nil");
   const [turnoverBand, setTurnoverBand] = useState(rules.gstLateFee[0]?.turnoverBands[0]?.id ?? "upto1.5cr");
 
   // GST Interest
   const [gstPrincipal, setGstPrincipal] = useState<number | null>(100000);
-  const [intDueDate, setIntDueDate] = useState("2026-04-20");
-  const [intPaidDate, setIntPaidDate] = useState("2026-05-05");
+  const intDueDate = dates.intDueDate ?? gstDates.due;
+  const intPaidDate = dates.intPaidDate ?? gstDates.actual;
   const [intKind, setIntKind] = useState<"latePayment" | "wrongItc">("latePayment");
 
   // TDS Interest & Fee
   const [tdsAmount, setTdsAmount] = useState<number | null>(15000);
-  const [tdsDedDue, setTdsDedDue] = useState("2026-04-30");
-  const [tdsDedActual, setTdsDedActual] = useState("2026-04-30");
-  const [tdsDepDue, setTdsDepDue] = useState("2026-05-07");
-  const [tdsDepActual, setTdsDepActual] = useState("2026-06-10");
-  const [tdsRetDue, setTdsRetDue] = useState("2026-07-31");
-  const [tdsRetActual, setTdsRetActual] = useState("2026-08-12");
+  const tdsDedDue = dates.tdsDedDue ?? tdsDates.deduction;
+  const tdsDedActual = dates.tdsDedActual ?? tdsDates.deduction;
+  const tdsDepDue = dates.tdsDepDue ?? tdsDates.depositDue;
+  const tdsDepActual = dates.tdsDepActual ?? tdsDates.depositActual;
+  const tdsRetDue = dates.tdsRetDue ?? tdsDates.returnDue;
+  const tdsRetActual = dates.tdsRetActual ?? tdsDates.returnActual;
 
   const activeFeeRule = rules.gstLateFee.find((r) => r.returnType === returnType) ?? rules.gstLateFee[0];
 
@@ -68,6 +78,22 @@ export default function InterestCalculator({ taxConfig }: { taxConfig: TaxConfig
     [rules, gstPrincipal, intDueDate, intPaidDate, intKind],
   );
 
+  // Each part (deduction, deposit, return) can be skipped by leaving both of its dates empty.
+  const pairErrors = (due: string, actual: string) =>
+    !due && !actual ? [undefined, undefined] : [dateError(due), dateError(actual)];
+  const [dedDueError, dedActualError] = pairErrors(tdsDedDue, tdsDedActual);
+  const [depDueError, depActualError] = pairErrors(tdsDepDue, tdsDepActual);
+  const [retDueError, retActualError] = pairErrors(tdsRetDue, tdsRetActual);
+  const tdsErrors = {
+    tdsDedDue: dedDueError,
+    tdsDedActual: dedActualError ?? (tdsDepActual && !tdsDedActual ? "Needed to work out deposit interest." : undefined),
+    tdsDepDue: depDueError,
+    tdsDepActual:
+      depActualError ?? (tdsDepActual && tdsDedActual && tdsDepActual < tdsDedActual ? "Cannot be before the deduction date." : undefined),
+    tdsRetDue: retDueError,
+    tdsRetActual: retActualError,
+  };
+
   const tdsRes = useMemo(
     () =>
       calculateTdsInterestAndFee(rules, {
@@ -81,6 +107,10 @@ export default function InterestCalculator({ taxConfig }: { taxConfig: TaxConfig
       }),
     [rules, tdsAmount, tdsDedDue, tdsDedActual, tdsDepDue, tdsDepActual, tdsRetDue, tdsRetActual],
   );
+
+  const feeDatesOk = !dateError(feeDueDate) && !dateError(feeFilingDate);
+  const intDatesOk = !dateError(intDueDate) && !dateError(intPaidDate);
+  const tdsDatesOk = !Object.values(tdsErrors).some(Boolean);
 
   return (
     <div className="flex flex-col gap-6">
@@ -141,8 +171,8 @@ export default function InterestCalculator({ taxConfig }: { taxConfig: TaxConfig
                 />
               ) : null}
               <div className="grid gap-4 sm:grid-cols-2">
-                <DateField label="Due Date (Editable if extended)" value={feeDueDate} onChange={setFeeDueDate} />
-                <DateField label="Actual / Expected Filing Date" value={feeFilingDate} onChange={setFeeFilingDate} />
+                <DateField label="Due Date (Editable if extended)" value={feeDueDate} onChange={setDate("feeDueDate")} error={dateError(feeDueDate)} />
+                <DateField label="Actual / Expected Filing Date" value={feeFilingDate} onChange={setDate("feeFilingDate")} error={dateError(feeFilingDate)} />
               </div>
               <p className="text-xs text-muted">
                 Convention: Filing on or before the due date incurs ₹0 late fee; the day after the due date counts as day 1.
@@ -163,8 +193,8 @@ export default function InterestCalculator({ taxConfig }: { taxConfig: TaxConfig
               />
               <MoneyField label="Tax / ITC Principal Amount" value={gstPrincipal} onChange={setGstPrincipal} />
               <div className="grid gap-4 sm:grid-cols-2">
-                <DateField label="Due Date" value={intDueDate} onChange={setIntDueDate} />
-                <DateField label="Payment / Reversal Date" value={intPaidDate} onChange={setIntPaidDate} />
+                <DateField label="Due Date" value={intDueDate} onChange={setDate("intDueDate")} error={dateError(intDueDate)} />
+                <DateField label="Payment / Reversal Date" value={intPaidDate} onChange={setDate("intPaidDate")} error={dateError(intPaidDate)} />
               </div>
             </div>
           ) : null}
@@ -173,19 +203,19 @@ export default function InterestCalculator({ taxConfig }: { taxConfig: TaxConfig
             <div className="flex flex-col gap-5">
               <MoneyField label="TDS Amount" value={tdsAmount} onChange={setTdsAmount} />
               <div className="grid gap-4 sm:grid-cols-2">
-                <DateField label="Deduction Due Date" value={tdsDedDue} onChange={setTdsDedDue} />
-                <DateField label="Actual Deduction Date" value={tdsDedActual} onChange={setTdsDedActual} />
+                <DateField label="Deduction Due Date" value={tdsDedDue} onChange={setDate("tdsDedDue")} error={tdsErrors.tdsDedDue} />
+                <DateField label="Actual Deduction Date" value={tdsDedActual} onChange={setDate("tdsDedActual")} error={tdsErrors.tdsDedActual} />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <DateField label="Deposit Due Date" value={tdsDepDue} onChange={setTdsDepDue} />
-                <DateField label="Actual Deposit Date" value={tdsDepActual} onChange={setTdsDepActual} />
+                <DateField label="Deposit Due Date" value={tdsDepDue} onChange={setDate("tdsDepDue")} error={tdsErrors.tdsDepDue} />
+                <DateField label="Actual Deposit Date" value={tdsDepActual} onChange={setDate("tdsDepActual")} error={tdsErrors.tdsDepActual} />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <DateField label="Quarterly Return Due Date" value={tdsRetDue} onChange={setTdsRetDue} />
-                <DateField label="Actual Return Filing Date" value={tdsRetActual} onChange={setTdsRetActual} />
+                <DateField label="Quarterly Return Due Date" value={tdsRetDue} onChange={setDate("tdsRetDue")} error={tdsErrors.tdsRetDue} />
+                <DateField label="Actual Return Filing Date" value={tdsRetActual} onChange={setDate("tdsRetActual")} error={tdsErrors.tdsRetActual} />
               </div>
               <p className="text-xs text-muted">
-                Part of a month counts as a full month for TDS interest (1% late deduction, 1.5% late deposit). Section 234E late return fee is capped at total TDS amount.
+                Part of a month counts as a full month for TDS interest (1% late deduction, 1.5% late deposit). Late deposit interest counts every calendar month from the deduction date to the deposit date. Leave both dates of a pair empty to skip that part. Section 234E late return fee is capped at total TDS amount.
               </p>
             </div>
           ) : null}
@@ -195,6 +225,8 @@ export default function InterestCalculator({ taxConfig }: { taxConfig: TaxConfig
           {tab === "gst-fee" ? (
             <ResultCard
               title="Total GST Late Fee"
+              isEmpty={!feeDatesOk}
+              emptyMessage="Enter valid dates to see the result."
               primaryValue={formatINR(gstFeeRes.totalLateFee)}
               animateNumber={gstFeeRes.totalLateFee}
               formatAnimated={(n) => formatINR(n)}
@@ -221,6 +253,8 @@ export default function InterestCalculator({ taxConfig }: { taxConfig: TaxConfig
           {tab === "gst-interest" ? (
             <ResultCard
               title="GST Interest Payable"
+              isEmpty={!intDatesOk}
+              emptyMessage="Enter valid dates to see the result."
               primaryValue={formatINR(gstIntRes.interest)}
               animateNumber={gstIntRes.interest}
               formatAnimated={(n) => formatINR(n)}
@@ -241,6 +275,8 @@ export default function InterestCalculator({ taxConfig }: { taxConfig: TaxConfig
           {tab === "tds" ? (
             <ResultCard
               title="Total TDS Interest & Late Fee"
+              isEmpty={!tdsDatesOk}
+              emptyMessage="Enter valid dates to see the result."
               primaryValue={formatINR(tdsRes.totalInterestAndFee)}
               animateNumber={tdsRes.totalInterestAndFee}
               formatAnimated={(n) => formatINR(n)}

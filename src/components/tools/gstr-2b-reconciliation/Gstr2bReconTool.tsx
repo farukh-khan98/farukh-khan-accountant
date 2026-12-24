@@ -371,7 +371,7 @@ export default function Gstr2bReconTool() {
               ? "bg-[#fee2e2] text-[#b91c1c]"
               : p.matchKind === "fuzzy"
                 ? "bg-[#fef3c7] text-[#92400e]"
-                : "bg-[#e6f7ef] text-[#00864a]"
+                : "bg-[#e6f7ef] text-[#00703d]"
           }`}
         >
           {p.matchKind === "fuzzy" ? "Probable" : p.matchKind}
@@ -523,7 +523,7 @@ export default function Gstr2bReconTool() {
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-2xl bg-[#e6f7ef]/80 p-4">
-              <div className="text-xs font-medium text-[#00864a]">Matched</div>
+              <div className="text-xs font-medium text-[#00703d]">Matched</div>
               <div className="mt-1 font-heading text-2xl font-semibold text-ink">{result.summary.matchedCount}</div>
               <div className="text-xs text-muted">Tax: {formatINR(result.summary.matchedTaxTotal)}</div>
             </div>

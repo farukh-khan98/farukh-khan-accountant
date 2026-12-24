@@ -10,10 +10,6 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   cacheComponents: false,
   poweredByHeader: false,
-  experimental: {
-    // Put the (small) stylesheet in the HTML so it never blocks the first paint.
-    inlineCss: true,
-  },
   images: {
     // Sanity images are resized by Sanity's CDN (see the loader); local /public images use Next's optimiser.
     loaderFile: "./src/sanity/lib/imageLoader.ts",

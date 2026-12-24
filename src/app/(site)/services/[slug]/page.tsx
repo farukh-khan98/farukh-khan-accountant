@@ -10,8 +10,14 @@ import { defaultTools } from "@/data/tools";
 import { absoluteUrl, defaultOgImage, siteUrl } from "@/lib/seo";
 import { getExpertisePage, getHomePage, getServicePage, getServicePages, getSiteSettings } from "@/sanity/lib/fetch";
 
-/** Rendered on every request so edits published in Sanity show up right away. */
-export const dynamic = "force-dynamic";
+/**
+ * Built once at deploy time like the rest of the site: rendering these on every visit used up the Worker's CPU limit
+ * (error 1102). Edits published in Sanity go live with the next deploy.
+ */
+export async function generateStaticParams() {
+  const pages = await getServicePages();
+  return pages.map((s) => ({ slug: s.slug }));
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;

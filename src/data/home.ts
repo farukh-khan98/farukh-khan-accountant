@@ -112,14 +112,14 @@ export const homeData: HomePageData = {
       period: "2017",
       title: "Education",
       subtitle: "Commerce & Financial Studies",
-      description: "Education and certifications go here.",
+      description: "Foundation in commerce and finance, followed by hands-on accounting, GST and income tax work since 2017.",
     },
     accountant: {
       period: "2017-2021",
       title: "Accountant",
       subtitle: "Accounting & Taxation Services",
       description:
-        "Bookkeeping and return filing for a portfolio of small businesses and individuals. Replace this line with your real role.",
+        "Bookkeeping and return filing for a portfolio of small businesses and individuals.",
     },
     headOfFinance: {
       period: "2021-Present",
@@ -128,7 +128,7 @@ export const homeData: HomePageData = {
       description:
         "Manage the complete finance function: books of accounts, GST and TDS compliance, vendor payments, client invoicing and collections, and monthly MIS for the founders.",
       image: { src: "/images/home/career-head.png", alt: "Farukh Khan, Head of Finance at Innovaft", width: 153, height: 116 },
-      cta: { label: "Visit Innovaft", href: "#" },
+      cta: { label: "Visit Innovaft", href: "https://learn.innovaft.com" },
     },
   },
 

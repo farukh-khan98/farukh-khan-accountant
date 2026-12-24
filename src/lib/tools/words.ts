@@ -96,14 +96,14 @@ function integerToIndianWords(num: bigint): string {
   return parts.join(" ").trim();
 }
 
-/** Parse a decimal rupee string safely into BigInt paise (rounds half-up beyond 2 decimals). */
+/** Parse a decimal rupee string safely into BigInt paise (rounds half-up beyond 2 decimals). ".05" and "5." are accepted. */
 export function parseAmountToPaiseBigInt(raw: string): { paise: bigint; wasRounded: boolean; negative: boolean } | null {
   const cleaned = raw.replace(/[₹,\s]/g, "").trim();
   if (!cleaned) return null;
-  const match = cleaned.match(/^(-)?(\d+)(?:\.(\d+))?$/);
-  if (!match) return null;
+  const match = cleaned.match(/^(-)?(\d*)(?:\.(\d*))?$/);
+  if (!match || !/\d/.test(cleaned)) return null;
   const negative = Boolean(match[1]);
-  const intStr = match[2];
+  const intStr = match[2] || "0";
   if (intStr.length > 15) return null;
   const fracRaw = match[3] ?? "";
   const wasRounded = fracRaw.length > 2;

@@ -2,7 +2,7 @@
 
 @theme {
   /* Darker light-blue for TEXT on white (4.9:1). #0088ff is only 3.5:1 and fails WCAG AA. */
-  --color-brand-sky-text: #006fdb;
+  --color-brand-sky-text: #0068cf;
   /* Colors (Figma) */
   --color-brand: #1256ff;
   --color-brand-sky: #0088ff;

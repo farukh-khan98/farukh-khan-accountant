@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { UploadIcon } from "@/components/common/Icons";
 import { cn } from "@/components/common/helper";
 
@@ -26,7 +26,6 @@ export default function FileDropzone({
   className,
 }: FileDropzoneProps) {
   const inputId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,16 +59,8 @@ export default function FileDropzone({
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       <span className="text-[16px] leading-6 font-medium text-ink-black">{label}</span>
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => inputRef.current?.click()}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            inputRef.current?.click();
-          }
-        }}
+      <label
+        htmlFor={inputId}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -81,16 +72,22 @@ export default function FileDropzone({
           validateAndEmit(e.dataTransfer.files);
         }}
         className={cn(
-          "flex min-h-[124px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-6 text-center transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+          "flex min-h-[124px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-6 text-center transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand",
           dragging ? "border-brand bg-[#e7eeff]/50" : "border-[#d8dde8] bg-[#f8f9fc] hover:border-brand/60",
         )}
       >
         <input
-          ref={inputRef}
           id={inputId}
           type="file"
           accept={accept}
           multiple={multiple}
+          onKeyDown={(e) => {
+            // Space opens the file picker by itself; make Enter do the same
+            if (e.key === "Enter") {
+              e.preventDefault();
+              e.currentTarget.click();
+            }
+          }}
           onChange={(e) => {
             validateAndEmit(e.target.files);
             e.target.value = "";
@@ -102,18 +99,18 @@ export default function FileDropzone({
           <UploadIcon />
         </span>
         {selectedNames.length > 0 ? (
-          <p className="text-[15px] font-medium text-ink-black">
+          <span className="text-[15px] font-medium text-ink-black">
             Loaded: <span className="text-brand">{selectedNames.join(", ")}</span>
-          </p>
+          </span>
         ) : (
-          <p className="text-[15px] font-medium text-ink-black">
+          <span className="text-[15px] font-medium text-ink-black">
             Drop {multiple ? "files" : "file"} here or <span className="text-brand underline">browse</span>
-          </p>
+          </span>
         )}
-        <p className="mt-1 text-xs text-muted">
+        <span className="mt-1 text-xs text-muted">
           {helperText ?? `Accepts ${accept} · Max ${maxSizeMb} MB · Processed locally in your browser`}
-        </p>
-      </div>
+        </span>
+      </label>
       {error ? (
         <p role="alert" className="text-sm text-[#f83434]">
           {error}

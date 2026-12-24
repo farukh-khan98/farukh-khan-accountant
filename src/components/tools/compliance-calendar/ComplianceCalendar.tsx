@@ -258,7 +258,7 @@ export default function ComplianceCalendar({
                         onClick={() => toggleDone(item.id)}
                         className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
                           isDone
-                            ? "border-[#00864a] bg-[#e6f7ef] text-[#00864a]"
+                            ? "border-[#00703d] bg-[#e6f7ef] text-[#00703d]"
                             : "border-[#e6e6e6] bg-white text-ink-black hover:border-brand"
                         }`}
                       >
@@ -301,7 +301,7 @@ export default function ComplianceCalendar({
                         type="button"
                         onClick={() => setSelectedItem(it)}
                         className={`truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium ${
-                          doneIds[it.id] ? "bg-[#e6f7ef] text-[#00864a] line-through" : "bg-[#e7eeff] text-brand"
+                          doneIds[it.id] ? "bg-[#e6f7ef] text-[#00703d] line-through" : "bg-[#e7eeff] text-brand"
                         }`}
                       >
                         {it.form}

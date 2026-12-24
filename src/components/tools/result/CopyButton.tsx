@@ -33,7 +33,7 @@ export default function CopyButton({ text, label = "Copy result", className }: C
         className,
       )}
     >
-      {copied ? <CheckIcon className="text-[#00864a]" /> : <CopyIcon />}
+      {copied ? <CheckIcon className="text-[#00703d]" /> : <CopyIcon />}
       <span aria-live="polite">{copied ? "Copied!" : label}</span>
     </button>
   );

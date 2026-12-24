@@ -19,6 +19,8 @@ export interface IncomeTaxInput {
   sec80D?: number;
   sec80CCD1B?: number;
   employerNps80CCD2?: number;
+  /** Yearly Basic + DA; the employer NPS deduction is limited to a percentage of it */
+  basicPlusDa?: number;
   homeLoanInterest24b?: number;
   hra?: HraInput;
 }
@@ -51,6 +53,8 @@ export interface RegimeTaxBreakdown {
 }
 
 export interface IncomeTaxComparisonResult {
+  /** Employer NPS allowed after the Basic + DA limit */
+  employerNpsAllowed: { new: number; old: number };
   newRegime: RegimeTaxBreakdown;
   oldRegime: RegimeTaxBreakdown;
   recommended: "new" | "old" | "equal";
@@ -214,6 +218,12 @@ export function calculateIncomeTax(input: IncomeTaxInput): IncomeTaxComparisonRe
   const grossIncome = grossSalary + otherIncome;
 
   const employerNps = Math.max(0, input.employerNps80CCD2 || 0);
+  const basicPlusDa = Math.min(grossSalary, Math.max(0, input.basicPlusDa || 0));
+  const npsAllowed = (percent: number) => Math.min(employerNps, roundHalfUp((basicPlusDa * percent) / 100, 0));
+  const employerNpsAllowed = {
+    new: npsAllowed(yearConfig.newRegime.employerNpsPercent),
+    old: npsAllowed(yearConfig.oldRegime.employerNpsPercent),
+  };
 
   // New regime
   const newStdDed = grossSalary > 0 ? Math.min(grossSalary, yearConfig.newRegime.standardDeduction) : 0;
@@ -222,7 +232,7 @@ export function calculateIncomeTax(input: IncomeTaxInput): IncomeTaxComparisonRe
     grossIncome,
     newStdDed,
     0,
-    employerNps,
+    employerNpsAllowed.new,
     yearConfig.newRegime.slabs,
     yearConfig.newRegime.rebate,
     yearConfig.surchargeBands,
@@ -241,7 +251,7 @@ export function calculateIncomeTax(input: IncomeTaxInput): IncomeTaxComparisonRe
   const d80d = Math.min(Math.max(0, input.sec80D || 0), limits.sec80D);
   const d80ccd1b = Math.min(Math.max(0, input.sec80CCD1B || 0), limits.sec80CCD1B);
   const d24b = Math.min(Math.max(0, input.homeLoanInterest24b || 0), limits.sec24b);
-  const oldOtherDeductions = d80c + d80d + d80ccd1b + d24b + employerNps;
+  const oldOtherDeductions = d80c + d80d + d80ccd1b + d24b + employerNpsAllowed.old;
 
   const bracket =
     yearConfig.oldRegime.ageBrackets.find((b) => b.id === ageBracket) ?? yearConfig.oldRegime.ageBrackets[0];
@@ -268,5 +278,5 @@ export function calculateIncomeTax(input: IncomeTaxInput): IncomeTaxComparisonRe
     savings = newRegime.totalTax - oldRegime.totalTax;
   }
 
-  return { newRegime, oldRegime, recommended, savings };
+  return { newRegime, oldRegime, recommended, savings, employerNpsAllowed };
 }

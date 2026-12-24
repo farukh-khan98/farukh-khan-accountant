@@ -19,7 +19,7 @@ export const aboutData: AboutPageData = {
     rays: decor("/images/home/hero-bg.png", 1126, 567),
     heading: { lead: "A Clearer Perspective", accent: "on Finance." },
     description:
-      "I'm Farukh Khan, an accounting professional helping individuals and businesses simplify accounting, taxation, and compliance with clarity and confidence. Is this conversation helpful so far?",
+      "I'm Farukh Khan, an accounting professional helping individuals and businesses simplify accounting, taxation, and compliance with clarity and confidence.",
     cta: { label: "Get In Touch", href: "/contact" },
     portrait: { src: "/images/about/portrait.png", alt: "Farukh Khan, accountant in Hisar, Haryana, smiling with arms crossed", width: 1100, height: 1467 },
     arrow: decor("/images/about/arrow-hero.svg", 58, 17),

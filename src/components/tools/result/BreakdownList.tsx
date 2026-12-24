@@ -11,7 +11,7 @@ export interface BreakdownRow {
 const TONE_CLASS: Record<NonNullable<BreakdownRow["tone"]>, string> = {
   default: "text-ink-black",
   brand: "text-brand",
-  success: "text-[#00864a]",
+  success: "text-[#00703d]",
   warning: "text-[#b45309]",
   danger: "text-[#f83434]",
 };

@@ -13,8 +13,10 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <Header logo={site.logo} logoLabel={site.logoAlt} nav={site.nav} cvLabel={site.cvLabel} cvHref={site.cvHref} />
       <main>{children}</main>
       <ScrollReveal />
-      <CtaBand data={site.ctaBand} />
-      <WhatsAppButton />
+      <aside aria-label="Get in touch">
+        <CtaBand data={site.ctaBand} />
+        <WhatsAppButton />
+      </aside>
       <Footer copyright={site.copyright} wordmark={site.footerWordmark} />
     </>
   );

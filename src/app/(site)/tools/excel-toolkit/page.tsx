@@ -25,6 +25,7 @@ export default async function ExcelToolkitPage() {
 
   return (
     <ToolPage tool={tool} relatedTools={related} disclaimer={taxConfig.disclaimer}>
+      <h2 className="sr-only">Excel tools</h2>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {subTools.map((sub, i) => (
           <ToolCard key={sub.slug} tool={sub} index={i} />

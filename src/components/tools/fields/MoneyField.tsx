@@ -89,7 +89,7 @@ export default function MoneyField({
   const activeError = error ?? localError;
 
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-2", className)}>
       <label htmlFor={id} className="text-[16px] leading-6 font-medium text-ink-black">
         {label}
       </label>

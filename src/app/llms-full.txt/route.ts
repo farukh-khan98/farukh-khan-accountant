@@ -2,7 +2,8 @@ import { absoluteUrl } from "@/lib/seo";
 import { portableTextToMarkdown } from "@/lib/llms";
 import { getPost, getPosts } from "@/sanity/lib/fetch";
 
-export const dynamic = "force-dynamic";
+// Built once at deploy time, so it costs the Worker nothing per visit.
+export const dynamic = "force-static";
 
 /** /llms-full.txt: every article as Markdown in one file, for AI assistants. */
 export async function GET() {

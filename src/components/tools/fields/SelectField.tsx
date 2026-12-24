@@ -110,7 +110,7 @@ export default function SelectField({
   };
 
   return (
-    <div ref={root} className={cn("relative flex flex-col gap-2", className)}>
+    <div ref={root} className={cn("relative flex min-w-0 flex-col gap-2", className)}>
       <label htmlFor={id} className="text-[16px] leading-6 font-medium text-ink-black">
         {label}
       </label>

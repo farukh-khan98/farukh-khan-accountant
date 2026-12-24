@@ -103,6 +103,7 @@ export default function ServiceSelect({ id, name, options, placeholder, invalid,
         id={id}
         role="combobox"
         aria-haspopup="listbox"
+        aria-required
         aria-expanded={open}
         aria-controls={listId}
         aria-invalid={invalid || undefined}
