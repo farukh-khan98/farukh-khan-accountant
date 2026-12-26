@@ -7,6 +7,7 @@ import MediaImage from "@/components/common/MediaImage";
 import SectionHeading from "@/components/common/SectionHeading";
 import { after, reveal } from "@/components/common/helper";
 import ArticleBody from "@/components/insights/ArticleBody";
+import ArticleSkeleton from "@/components/insights/ArticleSkeleton";
 import ArticleSidebar, { MobileToc, ShareButtons, ShareIconButton } from "@/components/insights/ArticleSidebar";
 import NewsletterBox from "@/components/insights/NewsletterBox";
 import PostCard from "@/components/insights/PostCard";
@@ -55,7 +56,7 @@ export async function generateMetadata({ params }: PageProps<"/insights/[slug]">
 export default function InsightPage({ params }: PageProps<"/insights/[slug]">) {
   // `params` is read inside <Suspense> so a freshly published article can open without a redeploy.
   return (
-    <Suspense fallback={<div className="min-h-[70vh]" aria-busy="true" />}>
+    <Suspense fallback={<ArticleSkeleton />}>
       <Article params={params} />
     </Suspense>
   );

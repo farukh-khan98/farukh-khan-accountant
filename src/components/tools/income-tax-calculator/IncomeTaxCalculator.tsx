@@ -275,7 +275,7 @@ export default function IncomeTaxCalculator({ taxConfig }: { taxConfig: TaxConfi
         </div>
       </div>
 
-      <div className="flex flex-col gap-5">
+      <div className="print-area flex flex-col gap-5">
         {result ? (
           <>
             <div
@@ -303,7 +303,7 @@ export default function IncomeTaxCalculator({ taxConfig }: { taxConfig: TaxConfi
               </div>
             </div>
 
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid gap-5 md:grid-cols-2 print:grid-cols-2">
               <RegimeColumn data={result.newRegime} isWinner={result.recommended === "new"} />
               <RegimeColumn data={result.oldRegime} isWinner={result.recommended === "old"} />
             </div>

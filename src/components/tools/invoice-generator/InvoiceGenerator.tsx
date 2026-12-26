@@ -448,7 +448,7 @@ export default function InvoiceGenerator({ taxConfig }: { taxConfig: TaxConfig }
       </div>
 
       {/* Live A4 Invoice Sheet */}
-      <div className="invoice-print-sheet mx-auto w-full max-w-[820px] rounded-2xl border border-[#e6e6e6] bg-white p-6 text-[13px] leading-5 text-ink-black shadow-[0_24px_50px_-20px_rgb(15_23_42/0.16)] sm:p-10 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
+      <div className="print-area mx-auto w-full max-w-[820px] rounded-2xl border border-[#e6e6e6] bg-white p-6 text-[13px] leading-5 text-ink-black shadow-[0_24px_50px_-20px_rgb(15_23_42/0.16)] sm:p-10 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
         <div className="flex flex-wrap items-start justify-between gap-6 border-b-2 border-brand pb-5">
           <div className="flex items-start gap-4">
             {logoDataUrl ? (
