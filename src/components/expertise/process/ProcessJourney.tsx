@@ -25,6 +25,8 @@ const END = REACH[2];
 const DRAW = 0.93;
 const DURATION = 5000;
 const SAMPLES = 160;
+/** Set once the art has played to the end. It lives until the page is refreshed, so moving between pages does not replay it. */
+let played = false;
 
 interface ProcessJourneyProps {
   /** Icon for step 1 (folded paper) and its small chat badge */
@@ -38,8 +40,8 @@ interface ProcessJourneyProps {
  * The process art. A solid white line fills the dotted wave from left to right while an icon rides its tip; every time
  * the line reaches a stop dot the icon becomes the next step's icon (paper, then 2, 3 and 4), the dot lights up and the
  * highlight moves to the next step card (card 1 from the start).
- * It plays once all the step cards are on screen, and is rewound after the section leaves the screen so it plays again
- * next time. Up to 768px the cards are a row that slides itself to the highlighted one (Web Animations API, so no markup is changed and server rendering stays safe). Without JS or with reduced
+ * It plays once, when all the step cards are on screen, and then stays on the finished picture until the page is
+ * refreshed. Up to 768px the cards are a row that slides itself to the highlighted one (Web Animations API, so no markup is changed and server rendering stays safe). Without JS or with reduced
  * motion you simply see the finished picture.
  */
 export default function ProcessJourney({
@@ -207,9 +209,8 @@ export default function ProcessJourney({
       ]);
     });
 
-    // Playback: starts when every card is on screen, runs on its own, rewinds once the whole section part is gone.
+    // Playback: starts when every card is on screen and runs to the end on its own, even if the visitor scrolls away.
     let started = 0; // timestamp of the first frame; 0 = waiting
-    let playing = false;
     let raf = 0;
     // Sliding row (up to 768px): the highlighted card slides into the first card's spot and the one before it moves off
     // to the left. The position is worked out from the same clock as the line, on every frame, so they cannot drift.
@@ -241,6 +242,7 @@ export default function ProcessJourney({
       const current = Math.min(1, (now - started) / DURATION);
       show(current);
       raf = current < 1 ? requestAnimationFrame(tick) : 0;
+      if (current === 1) played = true;
     };
     const check = () => {
       const vh = window.innerHeight;
@@ -249,16 +251,6 @@ export default function ProcessJourney({
       const slider = list && list.scrollWidth > list.clientWidth + 1;
       const cardsBox = ((slider ? cards[0] : list) ?? root).getBoundingClientRect();
       if (!artBox.height || !cardsBox.height) return; // page is hidden
-      if (playing) {
-        if (artBox.top > vh || cardsBox.bottom < 0) {
-          cancelAnimationFrame(raf);
-          raf = 0;
-          started = 0;
-          playing = false;
-          show(0);
-        }
-        return;
-      }
       const seen = Math.min(cardsBox.bottom, vh) - Math.max(cardsBox.top, 0);
       let ready: boolean;
       if (slider && cardsBox.bottom - artBox.top <= vh) {
@@ -271,22 +263,32 @@ export default function ProcessJourney({
         ready = artBox.top <= vh * 0.2 && artBox.bottom > 0;
       }
       if (ready) {
-        playing = true;
+        window.removeEventListener("scroll", check);
+        window.removeEventListener("resize", check);
         raf = requestAnimationFrame(tick);
       }
     };
-    show(0);
-    check();
-    window.addEventListener("scroll", check, { passive: true });
-    // after a resize or rotation the row is put back on the highlighted card
+    // after a rotation the row is put back on the highlighted card (phones also send "resize" while scrolling, when the
+    // address bar hides; the width stays the same then and a card the visitor swiped to is left alone)
+    let width = window.innerWidth;
     const onResize = () => {
-      follow(progress);
-      check();
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      show(progress);
     };
     window.addEventListener("resize", onResize, { passive: true });
+    if (played) {
+      show(1);
+    } else {
+      show(0);
+      window.addEventListener("scroll", check, { passive: true });
+      window.addEventListener("resize", check, { passive: true });
+      check();
+    }
 
     return () => {
       window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
       window.removeEventListener("resize", onResize);
       if (raf) cancelAnimationFrame(raf);
       anims.forEach((a) => a.cancel());
