@@ -40,12 +40,8 @@ export const homeData: HomePageData = {
 
   logoStrip: {
     logos: [
-      { src: "/images/logos/logo-1.png", alt: "Kotak Bank logo", width: 155, height: 46 },
-      { src: "/images/logos/logo-2.png", alt: "Citi logo", width: 71, height: 46 },
-      { src: "/images/logos/logo-3.png", alt: "Yes Bank logo", width: 167, height: 39 },
       { src: "/images/logos/logo-4.png", alt: "Ramsons Stainless logo", width: 319, height: 46 },
-      { src: "/images/logos/logo-5.png", alt: "State Bank of India logo", width: 82, height: 46 },
-      { src: "/images/logos/logo-6.png", alt: "Axis Bank logo", width: 178, height: 46 },
+      { src: "/images/about/innovaft-logo.png", alt: "Innovaft logo", width: 560, height: 162 },
     ],
   },
 

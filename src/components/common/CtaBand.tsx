@@ -2,6 +2,7 @@ import CmsImage from "./CmsImage";
 import Button from "./Button";
 import SectionHeading from "./SectionHeading";
 import type { AccentHeading, Cta, Media } from "@/types/common";
+import { withWhatsAppMessage } from "@/lib/whatsapp";
 import { reveal } from "./helper";
 
 export interface CtaBandData {
@@ -34,7 +35,7 @@ export default function CtaBand({ data }: { data: CtaBandData }) {
           <Button href={primaryHref} variant="white" size="md">
             {data.primary.label}
           </Button>
-          <Button href={data.secondary.href} variant="outline" size="md" icon={<CmsImage image={{ ...data.secondaryIcon, alt: "" }} className="h-[27px] w-[26px] object-contain" />}>
+          <Button href={withWhatsAppMessage(data.secondary.href)} variant="outline" size="md" icon={<CmsImage image={{ ...data.secondaryIcon, alt: "" }} className="h-[27px] w-[26px] object-contain" />}>
             {data.secondary.label}
           </Button>
         </div>

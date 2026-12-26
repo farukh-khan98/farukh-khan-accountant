@@ -3,9 +3,8 @@ import Button from "@/components/common/Button";
 import CmsImage from "@/components/common/CmsImage";
 import SectionHeading from "@/components/common/SectionHeading";
 import { after, cn } from "@/components/common/helper";
+import { WHATSAPP_URL, withWhatsAppMessage } from "@/lib/whatsapp";
 import type { ServicePageData } from "@/types/services";
-
-const WHATSAPP = "https://wa.me/917876408306";
 
 /** Small tick used in the floating chips. */
 function Tick() {
@@ -65,7 +64,7 @@ export default function ServiceHero({ s }: { s: ServicePageData }) {
                 {s.labels.ctaLabel}
               </Button>
               <a
-                href={WHATSAPP}
+                href={withWhatsAppMessage(WHATSAPP_URL, `Hi Farukh, I visited your website and I am interested in your ${s.name} service. Please share the details.`)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-[54px] w-full items-center justify-center gap-2 rounded-full sm:w-auto border border-brand/25 bg-white px-6 text-[18px] font-semibold text-brand transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-10px_rgb(18_86_255/0.5)]"
