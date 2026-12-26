@@ -128,6 +128,41 @@ function nextIsoDay(dateStr: string): string {
   return `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}`;
 }
 
+/** Calendar apps expect lines of at most 75 bytes; longer ones continue on the next line after a space. */
+function foldIcsLine(line: string): string {
+  const parts: string[] = [];
+  let part = "";
+  let bytes = 0;
+  for (const ch of line) {
+    const size = new TextEncoder().encode(ch).length;
+    if (bytes + size > 74) {
+      parts.push(part);
+      part = "";
+      bytes = 0;
+    }
+    part += ch;
+    bytes += size;
+  }
+  parts.push(part);
+  return parts.join("\r\n ");
+}
+
+const eventTitle = (e: ComplianceDateEntry) => `[${e.category}] ${e.title} (${e.form})`;
+const eventDetails = (e: ComplianceDateEntry) =>
+  `Period: ${e.period}\nApplies to: ${e.appliesTo}${e.extendedTo ? `\nExtended from ${e.dueDate}` : ""}\n${e.notes}\nSource: ${e.source}`;
+
+/** Opens Google Calendar with one deadline filled in as an all-day event, ready to save. */
+export function googleCalendarUrl(e: ComplianceDateEntry): string {
+  const effective = e.extendedTo || e.dueDate;
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: eventTitle(e),
+    dates: `${effective.replace(/-/g, "")}/${nextIsoDay(effective)}`,
+    details: eventDetails(e),
+  });
+  return `https://calendar.google.com/calendar/render?${params}`;
+}
+
 export function buildIcsContent(entries: ComplianceDateEntry[], stampDate = new Date()): string {
   const dtStamp = `${stampDate.getUTCFullYear()}${pad2(stampDate.getUTCMonth() + 1)}${pad2(
     stampDate.getUTCDate(),
@@ -145,10 +180,8 @@ export function buildIcsContent(entries: ComplianceDateEntry[], stampDate = new 
     const effective = e.extendedTo || e.dueDate;
     const dtStart = effective.replace(/-/g, "");
     const dtEnd = nextIsoDay(effective);
-    const summary = escapeIcsText(`[${e.category}] ${e.title} (${e.form})`);
-    const desc = escapeIcsText(
-      `Period: ${e.period}\nApplies to: ${e.appliesTo}${e.extendedTo ? `\nExtended from ${e.dueDate}` : ""}\n${e.notes}\nSource: ${e.source}`,
-    );
+    const summary = escapeIcsText(eventTitle(e));
+    const desc = escapeIcsText(eventDetails(e));
 
     lines.push(
       "BEGIN:VEVENT",
@@ -159,7 +192,8 @@ export function buildIcsContent(entries: ComplianceDateEntry[], stampDate = new 
       `SUMMARY:${summary}`,
       `DESCRIPTION:${desc}`,
       "BEGIN:VALARM",
-      "TRIGGER:-P2D",
+      // 9 am two days before: an all-day event starts at midnight, so a plain "2 days" would ring at midnight
+      "TRIGGER:-P1DT15H",
       "ACTION:DISPLAY",
       `DESCRIPTION:Reminder: ${summary} due in 2 days`,
       "END:VALARM",
@@ -168,5 +202,5 @@ export function buildIcsContent(entries: ComplianceDateEntry[], stampDate = new 
   }
 
   lines.push("END:VCALENDAR");
-  return lines.join("\r\n") + "\r\n";
+  return lines.map(foldIcsLine).join("\r\n") + "\r\n";
 }

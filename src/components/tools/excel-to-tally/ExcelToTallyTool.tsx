@@ -1,43 +1,29 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { DownloadIcon } from "@/components/common/Icons";
 import FileDropzone from "@/components/tools/fields/FileDropzone";
 import SelectField from "@/components/tools/fields/SelectField";
-import type { CellScalar } from "@/lib/tools/excel";
-import { downloadXlsx, readSpreadsheetFile, triggerBlobDownload } from "@/lib/tools/spreadsheetIo";
+import { DownloadButton } from "@/components/tools/result/DownloadExcelButton";
+import { type CellScalar, findHeaderRow } from "@/lib/tools/excel";
+import { downloadXlsx, readRawSpreadsheetGrid, triggerBlobDownload } from "@/lib/tools/spreadsheetIo";
 import {
+  buildTallyLedgersXml,
   buildTallyXml,
+  detectTallyColumns,
+  guessLedgerGroups,
   parseTallyVouchers,
+  TALLY_GROUPS,
   type TallyColumnMapping,
   type TallyVoucherType,
 } from "@/lib/tools/tally";
 
-const VOUCHER_TYPES: TallyVoucherType[] = ["Purchase", "Sales", "Payment", "Receipt", "Journal", "Contra"];
-
-function autoDetectTallyMapping(headers: string[]): TallyColumnMapping {
-  const norm = headers.map((h) => h.toLowerCase().trim());
-  const findCol = (re: RegExp) => {
-    const i = norm.findIndex((h) => re.test(h));
-    return i >= 0 ? i : null;
-  };
-  const debitCol = findCol(/\b(debit|dr)\b/);
-  const creditCol = findCol(/\b(credit|cr)\b/);
-  return {
-    dateCol: findCol(/date/) ?? 0,
-    voucherTypeCol: findCol(/voucher\s*type|vch\s*type|type/),
-    voucherNumberCol: findCol(/voucher\s*(no|num|number)|vch\s*no|inv/) ?? Math.min(1, headers.length - 1),
-    ledgerCol: findCol(/ledger|particular|party|account/) ?? Math.min(2, headers.length - 1),
-    debitCol,
-    creditCol,
-    amountCol: debitCol === null && creditCol === null ? findCol(/amount|amt/) : null,
-    narrationCol: findCol(/narration|remark|note|desc/),
-  };
-}
+const VOUCHER_TYPES: TallyVoucherType[] = ["Purchase", "Sales", "Payment", "Receipt", "Journal", "Contra", "Credit Note", "Debit Note"];
+const IN_TALLY = "in-tally";
 
 export default function ExcelToTallyTool() {
   const [fileName, setFileName] = useState<string | null>(null);
   const [headers, setHeaders] = useState<string[]>([]);
+  const [firstRowNumber, setFirstRowNumber] = useState(2);
   const [rows, setRows] = useState<CellScalar[][]>([]);
   const [mapping, setMapping] = useState<TallyColumnMapping>({
     dateCol: 0,
@@ -50,11 +36,11 @@ export default function ExcelToTallyTool() {
     narrationCol: 5,
   });
 
-  const [companyName, setCompanyName] = useState("My Test Company");
+  const [companyName, setCompanyName] = useState("");
   const [defaultVchType, setDefaultVchType] = useState<TallyVoucherType>("Purchase");
   const [createMissingLedgers, setCreateMissingLedgers] = useState(false);
-  const [existingLedgersText, setExistingLedgersText] = useState("");
-  const [defaultParentGroup, setDefaultParentGroup] = useState("Sundry Creditors");
+  /** the user's own choice of group, by ledger name in small letters */
+  const [chosenGroups, setChosenGroups] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
 
   const handleFile = async (files: File[]) => {
@@ -62,23 +48,28 @@ export default function ExcelToTallyTool() {
     if (!file) return;
     setError(null);
     try {
-      const sheets = await readSpreadsheetFile(file);
-      const first = sheets[0];
-      if (!first || first.rows.length === 0) {
-        setError("Uploaded file contains no data rows.");
+      const sheets = (await readRawSpreadsheetGrid(file)).filter((x) => x.grid.length > 1);
+      // The sheet with ledger names on it, else the first one
+      const sheet = sheets.find((x) => x.grid[findHeaderRow(x.grid)].some((c) => /ledger|particular/i.test(String(c ?? "")))) ?? sheets[0];
+      if (!sheet) {
+        setError("This file has no voucher rows.");
         return;
       }
+      const top = findHeaderRow(sheet.grid);
+      const names = sheet.grid[top].map((c, i) => String(c ?? "").trim() || `Column ${i + 1}`);
       setFileName(file.name);
-      setHeaders(first.headers);
-      setRows(first.rows);
-      setMapping(autoDetectTallyMapping(first.headers));
+      setHeaders(names);
+      setRows(sheet.grid.slice(top + 1));
+      setFirstRowNumber(top + 2);
+      setMapping(detectTallyColumns(names));
+      setChosenGroups({});
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to read file.");
+      setError(err instanceof Error ? err.message : "This file could not be read.");
     }
   };
 
-  const downloadTemplate = async () => {
-    await downloadXlsx(
+  const downloadTemplate = () =>
+    downloadXlsx(
       [
         {
           name: "Vouchers",
@@ -88,55 +79,41 @@ export default function ExcelToTallyTool() {
             ["15-04-2026", "Purchase", "PUR-001", "Input CGST", 900, 0, "Office Laptop"],
             ["15-04-2026", "Purchase", "PUR-001", "Input SGST", 900, 0, "Office Laptop"],
             ["15-04-2026", "Purchase", "PUR-001", "ABC Infotech Pvt Ltd", 0, 11800, "Office Laptop"],
+            ["20-04-2026", "Payment", "PAY-001", "ABC Infotech Pvt Ltd", 11800, 0, "Paid by NEFT"],
+            ["20-04-2026", "Payment", "PAY-001", "HDFC Bank", 0, 11800, "Paid by NEFT"],
           ],
+          moneyColumns: [4, 5],
         },
       ],
       "tally-voucher-template.xlsx",
     );
-  };
 
   const parsed = useMemo(() => {
     if (!rows.length) return null;
-    return parseTallyVouchers({ rows, mapping, defaultVoucherType: defaultVchType });
-  }, [rows, mapping, defaultVchType]);
+    return parseTallyVouchers({ rows, mapping, defaultVoucherType: defaultVchType, firstRowNumber });
+  }, [rows, mapping, defaultVchType, firstRowNumber]);
 
   const xmlPreview = useMemo(() => {
     if (!parsed || !parsed.vouchers.length) return "";
-    return buildTallyXml({
-      companyName,
-      vouchers: parsed.vouchers,
-      createMissingLedgers,
-      existingLedgers: existingLedgersText
-        .split(/\r?\n|,/)
-        .map((s) => s.trim())
-        .filter(Boolean),
-      defaultLedgerParent: defaultParentGroup,
-    });
-  }, [parsed, companyName, createMissingLedgers, existingLedgersText, defaultParentGroup]);
+    return buildTallyXml({ companyName, vouchers: parsed.vouchers });
+  }, [parsed, companyName]);
 
-  const downloadXml = () => {
-    if (!xmlPreview) return;
-    const blob = new Blob([xmlPreview], { type: "application/xml;charset=utf-8" });
-    triggerBlobDownload(blob, "tally-vouchers-import.xml");
-  };
+  const guessedGroups = useMemo(() => guessLedgerGroups(parsed?.vouchers ?? []), [parsed]);
+  const groupOf = (ledger: string) => chosenGroups[ledger.toLowerCase()] ?? guessedGroups.get(ledger.toLowerCase()) ?? "Suspense A/c";
+  const newLedgers = (parsed?.uniqueLedgers ?? []).map((name) => ({ name, group: groupOf(name) })).filter((l) => l.group !== IN_TALLY);
+
+  const saveXml = (xml: string, name: string) => triggerBlobDownload(new Blob([xml], { type: "application/xml;charset=utf-8" }), name);
 
   return (
     <div className="flex flex-col gap-6">
       <div role="note" className="rounded-2xl border border-[#f59e0b]/40 bg-[#fef3c7]/70 px-5 py-3.5 text-sm text-[#92400e]">
-        <strong>Beta Notice:</strong> Tally Prime &amp; Tally.ERP 9 XML schemas vary slightly across versions and GST ledger setups. Always import this XML into a <strong>backup or test company</strong> first.
+        <strong>Try it on a copy first:</strong> Tally versions differ a little, so import this file into a <strong>backup or test company</strong> before your real books.
       </div>
 
       <div className="rounded-3xl border border-[#e6e6e6] bg-white p-5 shadow-[0_24px_50px_-20px_rgb(15_23_42/0.14)] sm:p-7">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-h4 text-ink">1. Template & Upload</h2>
-          <button
-            type="button"
-            onClick={downloadTemplate}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-brand px-4 text-xs font-semibold text-brand hover:bg-brand hover:text-white"
-          >
-            <DownloadIcon />
-            <span>Download Sample Template (.xlsx)</span>
-          </button>
+          <h2 className="text-h4 text-ink">1. Upload Your Vouchers</h2>
+          <DownloadButton outline label="Download Sample Excel" onDownload={downloadTemplate} />
         </div>
 
         <FileDropzone
@@ -154,7 +131,7 @@ export default function ExcelToTallyTool() {
 
         {headers.length > 0 ? (
           <div className="mt-6 flex flex-col gap-5 border-t border-[#eceef2] pt-5">
-            <h3 className="text-h4 text-ink">2. Map Columns & Tally Settings</h3>
+            <h3 className="text-h4 text-ink">2. Check Columns</h3>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {(
                 [
@@ -164,14 +141,15 @@ export default function ExcelToTallyTool() {
                   ["voucherTypeCol", "Voucher Type", false],
                   ["debitCol", "Debit Amount", false],
                   ["creditCol", "Credit Amount", false],
-                  ["amountCol", "Signed Amount (if 1 col)", false],
+                  ["amountCol", "Amount (one column for both)", false],
+                  ["drCrCol", "Dr / Cr Column", false],
                   ["narrationCol", "Narration", false],
                 ] as const
               ).map(([key, label, req]) => (
                 <div key={key} className="flex flex-col gap-1">
                   <label className="text-xs font-medium text-muted">{label}</label>
                   <select
-                    value={mapping[key] === null ? "" : String(mapping[key])}
+                    value={String(mapping[key] ?? "")}
                     onChange={(e) => {
                       const val = e.target.value === "" ? null : Number(e.target.value);
                       setMapping((prev) => ({ ...prev, [key]: req ? (val ?? 0) : val }));
@@ -192,57 +170,23 @@ export default function ExcelToTallyTool() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="tally-company" className="text-sm font-medium text-ink-black">
-                  Target Tally Company Name
+                  Company Name in Tally (optional)
                 </label>
                 <input
                   id="tally-company"
                   type="text"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
+                  placeholder="Blank = the company open in Tally"
                   className="h-12 rounded-2xl border border-[#e6e6e6] px-4 text-sm outline-none focus:border-brand"
                 />
               </div>
               <SelectField
-                label="Default Voucher Type (when column not mapped)"
+                label="Voucher Type (when the sheet has none)"
                 value={defaultVchType}
                 onChange={(v) => setDefaultVchType(v as TallyVoucherType)}
                 options={VOUCHER_TYPES.map((v) => ({ value: v, label: v }))}
               />
-            </div>
-
-            <div className="rounded-2xl bg-[#f8f9fc] p-4">
-              <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink-black">
-                <input
-                  type="checkbox"
-                  checked={createMissingLedgers}
-                  onChange={(e) => setCreateMissingLedgers(e.target.checked)}
-                  className="size-4 accent-brand"
-                />
-                <span>Include Ledger Master creation XML for missing ledgers</span>
-              </label>
-              {createMissingLedgers ? (
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-medium text-muted">Default Parent Group for new ledgers</label>
-                    <input
-                      type="text"
-                      value={defaultParentGroup}
-                      onChange={(e) => setDefaultParentGroup(e.target.value)}
-                      className="h-10 rounded-xl border border-[#e6e6e6] bg-white px-3 text-xs"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-medium text-muted">Existing Tally Ledgers to skip (comma or line separated)</label>
-                    <textarea
-                      rows={2}
-                      value={existingLedgersText}
-                      onChange={(e) => setExistingLedgersText(e.target.value)}
-                      placeholder="Cash, HDFC Bank, Input CGST"
-                      className="rounded-xl border border-[#e6e6e6] bg-white p-2 text-xs"
-                    />
-                  </div>
-                </div>
-              ) : null}
             </div>
           </div>
         ) : null}
@@ -250,47 +194,95 @@ export default function ExcelToTallyTool() {
 
       {parsed ? (
         <div className="flex flex-col gap-5 rounded-3xl border border-[#e6e6e6] bg-white p-5 sm:p-7">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-h4 text-ink">3. Validation & XML Export</h3>
-              <p className="text-sm text-muted">
-                {parsed.vouchers.length} voucher(s) grouped · {parsed.uniqueLedgers.length} unique ledger(s) · {parsed.issues.length} issue(s)
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={!xmlPreview}
-              onClick={downloadXml}
-              className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-brand px-6 text-sm font-semibold text-white disabled:opacity-40"
-            >
-              <DownloadIcon />
-              <span>Download Tally XML (.xml)</span>
-            </button>
+          <div>
+            <h3 className="text-h4 text-ink">3. Check and Download</h3>
+            <p className="text-sm text-muted">
+              {parsed.vouchers.length} voucher(s) ready · {parsed.uniqueLedgers.length} ledger(s)
+              {parsed.skippedCount ? ` · ${parsed.skippedCount} voucher(s) left out` : ""}
+            </p>
           </div>
 
           {parsed.issues.length > 0 ? (
             <div role="alert" className="rounded-2xl border border-[#f83434]/40 bg-[#fee2e2]/50 p-4 text-sm text-[#b91c1c]">
-              <strong>Validation Issues ({parsed.issues.length}):</strong>
-              <ul className="mt-2 list-disc pl-5 text-xs">
-                {parsed.issues.slice(0, 20).map((iss, idx) => (
+              <strong>These vouchers are left out of the Tally file. Fix them in your sheet and upload it again:</strong>
+              <ul className="mt-2 max-h-[260px] list-disc overflow-auto pl-5 text-sm">
+                {parsed.issues.slice(0, 100).map((iss, idx) => (
                   <li key={`${iss.voucherNumber}-${idx}`}>
                     Voucher {iss.voucherNumber}: {iss.message}
                   </li>
                 ))}
               </ul>
+              {parsed.issues.length > 100 ? <p className="mt-2">And {parsed.issues.length - 100} more.</p> : null}
             </div>
+          ) : parsed.vouchers.length ? (
+            <div className="rounded-2xl bg-[#e6f7ef] px-4 py-3 text-sm font-medium text-[#00703d]">Debit and credit are equal in every voucher.</div>
           ) : (
-            <div className="rounded-2xl bg-[#e6f7ef] px-4 py-3 text-sm font-medium text-[#00703d]">
-              All vouchers are balanced and ready for Tally test import.
-            </div>
+            <p className="text-sm text-muted">No vouchers could be read. Check the columns chosen above.</p>
           )}
+
+          {parsed.vouchers.length ? (
+            <div className="rounded-2xl bg-[#f8f9fc] p-4">
+              <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink-black">
+                <input
+                  type="checkbox"
+                  checked={createMissingLedgers}
+                  onChange={(e) => setCreateMissingLedgers(e.target.checked)}
+                />
+                <span>Some of these ledgers are not in my Tally yet</span>
+              </label>
+              {createMissingLedgers ? (
+                <div className="mt-3 flex flex-col gap-3">
+                  <p className="text-sm text-muted">
+                    Check the group of each new ledger, or mark it as already in Tally. Import this ledger file before the voucher file.
+                  </p>
+                  <ul className="flex max-h-[320px] flex-col gap-2 overflow-auto">
+                    {parsed.uniqueLedgers.map((name) => (
+                      <li key={name} className="flex flex-col gap-1 rounded-xl bg-white px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between">
+                        <span className="min-w-0 break-words">{name}</span>
+                        <select
+                          aria-label={`Group for ${name}`}
+                          value={groupOf(name)}
+                          onChange={(e) => setChosenGroups((prev) => ({ ...prev, [name.toLowerCase()]: e.target.value }))}
+                          className="h-10 rounded-xl border border-[#e6e6e6] bg-white px-2.5 text-sm sm:w-56"
+                        >
+                          <option value={IN_TALLY}>Already in Tally</option>
+                          {TALLY_GROUPS.map((g) => (
+                            <option key={g} value={g}>
+                              {g}
+                            </option>
+                          ))}
+                        </select>
+                      </li>
+                    ))}
+                  </ul>
+                  <DownloadButton
+                    outline
+                    label={`Download Ledger File (${newLedgers.length})`}
+                    disabled={!newLedgers.length}
+                    onDownload={() => saveXml(buildTallyLedgersXml(companyName, newLedgers), "tally-ledgers.xml")}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          <DownloadButton
+            label={`Download Tally File (${parsed.vouchers.length} vouchers)`}
+            disabled={!xmlPreview}
+            onDownload={() => saveXml(xmlPreview, "tally-vouchers.xml")}
+          />
+          {xmlPreview ? (
+            <p className="text-sm text-muted">
+              In TallyPrime press Alt+O (Import), choose Transactions, and pick this file. In Tally.ERP 9 use Import of Data, then Vouchers.
+            </p>
+          ) : null}
 
           {xmlPreview ? (
             <details className="rounded-2xl bg-[#f8f9fc] p-4">
-              <summary className="cursor-pointer text-sm font-medium text-ink-black">Preview XML output</summary>
+              <summary className="cursor-pointer text-sm font-medium text-ink-black">See the file’s contents</summary>
               <pre className="mt-3 max-h-[320px] overflow-auto rounded-xl bg-[#111] p-4 text-xs text-white">
                 {xmlPreview.slice(0, 8000)}
-                {xmlPreview.length > 8000 ? "\n... (truncated in preview)" : ""}
+                {xmlPreview.length > 8000 ? "\n... (the downloaded file has the rest)" : ""}
               </pre>
             </details>
           ) : null}

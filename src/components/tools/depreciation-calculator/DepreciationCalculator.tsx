@@ -1,21 +1,22 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { DownloadIcon } from "@/components/common/Icons";
 import DateField from "@/components/tools/fields/DateField";
 import MoneyField from "@/components/tools/fields/MoneyField";
 import NumberField from "@/components/tools/fields/NumberField";
 import RadioCards from "@/components/tools/fields/RadioCards";
 import SelectField from "@/components/tools/fields/SelectField";
+import DownloadExcelButton from "@/components/tools/result/DownloadExcelButton";
 import ResultCard from "@/components/tools/result/ResultCard";
 import TaxConfigNote from "@/components/tools/shell/TaxConfigNote";
 import {
   calculateCompaniesActSchedule,
   calculateItDepreciationSchedule,
 } from "@/lib/tools/depreciation";
+import { formatDmy } from "@/lib/tools/dateInput";
 import { dateError, fyDateError, withinLimits } from "@/lib/tools/limits";
 import { formatINR } from "@/lib/tools/money";
-import { downloadXlsx } from "@/lib/tools/spreadsheetIo";
+import type { SheetExport } from "@/lib/tools/spreadsheetIo";
 import { fyStartYearOf } from "@/lib/tools/today";
 import { useToday } from "@/components/tools/fields/useToday";
 import type { TaxConfig } from "@/types/tools";
@@ -23,6 +24,7 @@ import type { TaxConfig } from "@/types/tools";
 const FY_LIMITS = { min: 2000, max: 2050, integer: true };
 const YEARS_LIMITS = { min: 1, max: 20, integer: true };
 const RESIDUAL_LIMITS = { min: 0, max: 90 };
+const ESTIMATE_NOTE = "Estimate only. Confirm the rates before you file or pay.";
 
 export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
   const { itBlocks, companiesActAssets, residualValuePercent } = taxConfig.depreciation;
@@ -88,46 +90,55 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
       ? itRows.reduce((s, r) => s + r.depreciation, 0)
       : caRows.reduce((s, r) => s + r.depreciation, 0);
 
-  const exportSchedule = async () => {
-    if (methodTab === "it") {
-      await downloadXlsx(
-        [
+  const scheduleSheets = (): SheetExport[] =>
+    methodTab === "it"
+      ? [
           {
-            name: "IT Depreciation",
-            headers: ["FY", "Opening WDV", "Add (>=180d)", "Add (<180d)", "Deletions", "Depreciation", "Closing WDV"],
-            rows: itRows.map((r) => [
-              r.fyLabel,
-              r.openingWdv,
-              r.additionsFullRate,
-              r.additionsHalfRate,
-              r.deletions,
-              r.depreciation,
-              r.closingWdv,
-            ]),
+            name: "Depreciation schedule",
+            headers: ["Financial year", "Opening WDV", "Added (180 days or more)", "Added (under 180 days)", "Deletions", "Depreciation", "Closing WDV"],
+            rows: itRows.map((r) => [r.fyLabel, r.openingWdv, r.additionsFullRate, r.additionsHalfRate, r.deletions, r.depreciation, r.closingWdv]),
+            moneyColumns: [1, 2, 3, 4, 5, 6],
           },
-        ],
-        "income-tax-depreciation-schedule.xlsx",
-      );
-    } else {
-      await downloadXlsx(
-        [
           {
-            name: "Companies Act",
-            headers: ["FY", "Days", "Opening NBV", "Depreciation", "Accumulated Dep.", "Closing NBV"],
-            rows: caRows.map((r) => [
-              r.fyLabel,
-              r.daysInPeriod,
-              r.openingNbv,
-              r.depreciation,
-              r.accumulatedDepreciation,
-              r.closingNbv,
-            ]),
+            name: "Details",
+            headers: ["Detail", "Value"],
+            rows: [
+              ["Method", "Income Tax Act (block of assets, WDV)"],
+              ["Block of assets", activeBlock?.name ?? ""],
+              ["Rate", `${activeBlock?.rate ?? 0}%`],
+              ["Opening WDV", formatINR(openingWdv ?? 0)],
+              ["Additions in year 1", formatINR(addAmount ?? 0)],
+              ...(addAmount ? [["Put-to-use date", formatDmy(addDate)]] : []),
+              ["Deletions / sale proceeds", formatINR(deletions ?? 0)],
+              [`Total depreciation (${itRows.length} years)`, formatINR(totalDep)],
+              ["Note", ESTIMATE_NOTE],
+            ],
+            moneyColumns: [],
           },
-        ],
-        `companies-act-${caMethod.toLowerCase()}-schedule.xlsx`,
-      );
-    }
-  };
+        ]
+      : [
+          {
+            name: "Depreciation schedule",
+            headers: ["Financial year", "Days", "Opening NBV", "Depreciation", "Accumulated depreciation", "Closing NBV"],
+            rows: caRows.map((r) => [r.fyLabel, r.daysInPeriod, r.openingNbv, r.depreciation, r.accumulatedDepreciation, r.closingNbv]),
+            moneyColumns: [2, 3, 4, 5],
+          },
+          {
+            name: "Details",
+            headers: ["Detail", "Value"],
+            rows: [
+              ["Method", `Companies Act, ${caMethod === "SLM" ? "Straight Line (SLM)" : "Written Down Value (WDV)"}`],
+              ["Asset class", activeAsset?.name ?? ""],
+              ["Useful life", `${activeAsset?.usefulLifeYears ?? 0} years`],
+              ["Asset cost", formatINR(cost ?? 0)],
+              ["Residual value", `${residualPct}%`],
+              ["Purchase / put-to-use date", formatDmy(purchaseDate)],
+              ["Total depreciation", formatINR(totalDep)],
+              ["Note", ESTIMATE_NOTE],
+            ],
+            moneyColumns: [],
+          },
+        ];
 
   return (
     <div className="flex flex-col gap-6">
@@ -244,15 +255,11 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
             whatsappText={`Depreciation Estimate — Year 1: ${formatINR(year1Dep)}, Total: ${formatINR(totalDep)}`}
             footer={
               <div className="flex flex-col gap-3">
-                <button
-                  type="button"
-                  onClick={exportSchedule}
-                  disabled={!valid}
-                  className="disabled:cursor-not-allowed disabled:opacity-50 print-hide inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-medium text-white"
-                >
-                  <DownloadIcon />
-                  <span>Download Schedule (.xlsx)</span>
-                </button>
+                <DownloadExcelButton
+                  sheets={scheduleSheets}
+                  fileName={methodTab === "it" ? "income-tax-depreciation-schedule.xlsx" : `companies-act-${caMethod.toLowerCase()}-schedule.xlsx`}
+                  disabled={!valid || !(methodTab === "it" ? itRows : caRows).length}
+                />
                 <TaxConfigNote meta={taxConfig.meta} />
               </div>
             }

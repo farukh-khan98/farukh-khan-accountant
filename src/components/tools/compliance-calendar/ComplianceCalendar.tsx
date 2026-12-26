@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CheckIcon, DownloadIcon } from "@/components/common/Icons";
-import { buildIcsContent, getComplianceForMonth } from "@/lib/tools/dates";
-import { triggerBlobDownload } from "@/lib/tools/spreadsheetIo";
+import { CheckIcon } from "@/components/common/Icons";
+import { getComplianceForMonth } from "@/lib/tools/dates";
 import { readLocalJson, writeLocalJson } from "@/lib/tools/storage";
 import type { ComplianceCategory, ComplianceDateEntry, ComplianceRule } from "@/types/tools";
+import AddToCalendar from "./AddToCalendar";
 
 const CATEGORIES: ComplianceCategory[] = ["GST", "TDS", "Income tax", "ROC", "PF/ESI", "Other"];
 const MONTH_NAMES = [
@@ -41,6 +41,7 @@ export default function ComplianceCalendar({
   const [selectedCats, setSelectedCats] = useState<Set<ComplianceCategory>>(new Set(CATEGORIES));
   const [appliesQuery, setAppliesQuery] = useState("");
   const [selectedItem, setSelectedItem] = useState<ComplianceDateEntry | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
   const [doneIds, setDoneIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -92,12 +93,6 @@ export default function ComplianceCalendar({
     }
     setMonth(nextM);
     setYear(nextY);
-  };
-
-  const downloadMonthIcs = () => {
-    const content = buildIcsContent(monthEntries);
-    const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
-    triggerBlobDownload(blob, `compliance-${year}-${String(month).padStart(2, "0")}.ics`);
   };
 
   // Calendar grid helpers
@@ -163,12 +158,17 @@ export default function ComplianceCalendar({
             </div>
             <button
               type="button"
-              onClick={downloadMonthIcs}
+              onClick={() => setAddOpen((v) => !v)}
               disabled={!monthEntries.length}
+              aria-expanded={addOpen}
+              aria-controls="add-to-calendar"
               className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-brand px-4 text-sm font-medium text-white disabled:opacity-40"
             >
-              <DownloadIcon />
-              <span>Download .ics</span>
+              <svg aria-hidden viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 9h16M8 3v3m8-3v3M12 12.5v5M9.5 15h5" />
+                <rect x="4" y="5" width="16" height="16" rx="3" />
+              </svg>
+              <span>Add to Calendar</span>
             </button>
           </div>
         </div>
@@ -200,6 +200,14 @@ export default function ComplianceCalendar({
             className="h-10 w-full rounded-xl border border-[#e6e6e6] px-3.5 text-sm outline-none focus:border-brand sm:w-64"
           />
         </div>
+
+        {addOpen && monthEntries.length ? (
+          <AddToCalendar
+            entries={monthEntries}
+            monthLabel={`${MONTH_NAMES[month - 1]} ${year}`}
+            fileName={`compliance-${year}-${String(month).padStart(2, "0")}.ics`}
+          />
+        ) : null}
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">

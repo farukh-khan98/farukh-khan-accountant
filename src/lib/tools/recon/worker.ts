@@ -10,6 +10,7 @@ export type ReconWorkerRequest = {
   portalMode: "table" | "json";
   portalRows?: CellScalar[][];
   portalMapping?: ReconColumnMapping;
+  /** invoices already read: the whole JSON file, or the credit and debit notes sheet of an Excel file */
   portalPreParsed?: ReconInvoiceRow[];
   options: ReconToleranceOptions;
 };
@@ -24,13 +25,18 @@ self.addEventListener("message", (event: MessageEvent<ReconWorkerRequest>) => {
   if (!msg || msg.type !== "reconcile") return;
 
   try {
-    self.postMessage({ type: "progress", percent: 5, stage: "Normalising rows..." } satisfies ReconWorkerResponse);
+    self.postMessage({ type: "progress", percent: 5, stage: "Reading rows..." } satisfies ReconWorkerResponse);
 
     const booksMapped = mapRowsToReconInvoices(msg.booksRows, msg.booksMapping, "books");
     const portalMapped =
       msg.portalMode === "json"
         ? { invoices: msg.portalPreParsed ?? [], b2cIgnored: 0 }
         : mapRowsToReconInvoices(msg.portalRows ?? [], msg.portalMapping!, "2b");
+
+    if (msg.portalMode === "table") portalMapped.invoices.push(...(msg.portalPreParsed ?? []));
+
+    const unread = !booksMapped.invoices.length ? "purchase register" : !portalMapped.invoices.length ? "GSTR-2B file" : null;
+    if (unread) throw new Error(`No invoices with a supplier GSTIN were found in your ${unread}. Check the Supplier GSTIN and Invoice Number columns chosen above.`);
 
     const result = reconcileInvoices({
       books: booksMapped.invoices,
@@ -47,7 +53,7 @@ self.addEventListener("message", (event: MessageEvent<ReconWorkerRequest>) => {
   } catch (err) {
     self.postMessage({
       type: "error",
-      message: err instanceof Error ? err.message : "Reconciliation failed in worker.",
+      message: err instanceof Error ? err.message : "The files could not be matched. Please try again.",
     } satisfies ReconWorkerResponse);
   }
 });

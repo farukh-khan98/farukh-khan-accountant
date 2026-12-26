@@ -3,7 +3,8 @@
 import { useState } from "react";
 
 interface SavedInputsBarProps {
-  onSave: () => void;
+  /** Return a message to show in place of "Saved locally", for example when there is nothing to save. */
+  onSave: () => string | void;
   onClear: () => void;
   hasSaved?: boolean;
   saveLabel?: string;
@@ -29,9 +30,8 @@ export default function SavedInputsBar({
         <button
           type="button"
           onClick={() => {
-            onSave();
-            setStatus("Saved locally");
-            setTimeout(() => setStatus(null), 2000);
+            setStatus(onSave() || "Saved locally");
+            setTimeout(() => setStatus(null), 3000);
           }}
           className="font-medium text-brand-sky-text underline hover:text-brand"
         >

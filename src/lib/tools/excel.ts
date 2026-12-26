@@ -9,10 +9,39 @@ export interface TabularDataset {
   name: string;
   headers: string[];
   rows: CellScalar[][];
+  /** title lines above the headings that are not part of the table */
+  skippedRows?: number;
+}
+
+const isBlank = (c: CellScalar | undefined) => c === null || c === undefined || String(c).trim() === "";
+
+/** 01-04-2026 for a date, plain text for anything else. */
+export function cellText(c: CellScalar | undefined): string {
+  if (c === null || c === undefined) return "";
+  if (!(c instanceof Date)) return String(c);
+  return c.toISOString().slice(0, 10).split("-").reverse().join("-");
+}
+
+/** The first row about as wide as the table itself; company names and report titles above it fill only a cell or two. */
+export function findHeaderRow(grid: CellScalar[][]): number {
+  const filled = grid.slice(0, 60).map((r) => r.filter((c) => !isBlank(c)).length);
+  const width = Math.max(0, ...filled);
+  return Math.max(0, filled.findIndex((n) => n > 0 && n >= width * 0.7));
+}
+
+/** Keeps names apart when shortening or replacing characters would make two of them the same. */
+export function uniqueNames(names: string[], maxLength: number): string[] {
+  const used = new Set<string>();
+  return names.map((name) => {
+    let next = name.slice(0, maxLength);
+    for (let i = 2; used.has(next.toLowerCase()); i++) next = `${name.slice(0, maxLength - String(i).length - 3)} (${i})`;
+    used.add(next.toLowerCase());
+    return next;
+  });
 }
 
 export function sanitizeSheetName(name: string, fallback = "Sheet"): string {
-  const cleaned = name.replace(/[\\/?*[\]:]/g, "_").trim().slice(0, 31);
+  const cleaned = name.replace(/[\\/?*[\]:]/g, "_").replace(/^'+|'+$/g, "").trim().slice(0, 31);
   return cleaned || fallback;
 }
 
@@ -26,40 +55,35 @@ export function mergeTables(
   options: { includeSourceColumn?: boolean } = {},
 ): { headers: string[]; rows: CellScalar[][]; totalRows: number } {
   const includeSource = Boolean(options.includeSourceColumn);
-  const headerSet: string[] = [];
-  const seen = new Set<string>();
-
-  for (const ds of datasets) {
-    for (const h of ds.headers) {
-      const key = h || "Column";
-      if (!seen.has(key)) {
-        seen.add(key);
-        headerSet.push(key);
-      }
-    }
-  }
-
-  const finalHeaders = includeSource ? ["Source File", ...headerSet] : headerSet;
-  const rows: CellScalar[][] = [];
-
-  for (const ds of datasets) {
-    const colIndexByHeader = new Map<string, number>();
-    ds.headers.forEach((h, idx) => {
-      if (!colIndexByHeader.has(h)) colIndexByHeader.set(h, idx);
+  // "Amount", "amount " and "AMOUNT" are one column; a heading used twice in a file stays two columns
+  const keysOf = (headers: string[]) => {
+    const count = new Map<string, number>();
+    return headers.map((h) => {
+      const base = h.trim().replace(/\s+/g, " ").toLowerCase();
+      const nth = (count.get(base) ?? 0) + 1;
+      count.set(base, nth);
+      return `${base}#${nth}`;
     });
+  };
+  const keys = datasets.map((ds) => keysOf(ds.headers));
+  const position = new Map<string, number>();
+  const headers: string[] = [];
+  datasets.forEach((ds, d) =>
+    ds.headers.forEach((h, i) => {
+      if (position.has(keys[d][i])) return;
+      position.set(keys[d][i], headers.length);
+      headers.push(h);
+    }),
+  );
 
-    for (const row of ds.rows) {
-      const outRow: CellScalar[] = [];
-      if (includeSource) outRow.push(ds.name);
-      for (const h of headerSet) {
-        const idx = colIndexByHeader.get(h);
-        outRow.push(idx !== undefined ? (row[idx] ?? null) : null);
-      }
-      rows.push(outRow);
-    }
-  }
-
-  return { headers: finalHeaders, rows, totalRows: rows.length };
+  const rows = datasets.flatMap((ds, d) =>
+    ds.rows.map((row) => {
+      const out = new Array<CellScalar>(headers.length).fill(null);
+      keys[d].forEach((k, i) => (out[position.get(k)!] = row[i] ?? null));
+      return includeSource ? [ds.name, ...out] : out;
+    }),
+  );
+  return { headers: includeSource ? ["Source File", ...headers] : headers, rows, totalRows: rows.length };
 }
 
 export function splitTableByColumn(
@@ -67,21 +91,16 @@ export function splitTableByColumn(
   rows: CellScalar[][],
   columnIndex: number,
 ): Array<{ groupKey: string; headers: string[]; rows: CellScalar[][] }> {
-  const groups = new Map<string, CellScalar[][]>();
+  const groups = new Map<string, { label: string; rows: CellScalar[][] }>();
 
   for (const row of rows) {
-    const raw = row[columnIndex];
-    const key = raw === null || raw === undefined || String(raw).trim() === "" ? "Blank" : String(raw).trim();
-    const bucket = groups.get(key);
-    if (bucket) bucket.push(row);
-    else groups.set(key, [row]);
+    const label = cellText(row[columnIndex]).trim().replace(/\s+/g, " ") || "Blank";
+    const group = groups.get(label.toLowerCase());
+    if (group) group.rows.push(row);
+    else groups.set(label.toLowerCase(), { label, rows: [row] });
   }
 
-  return Array.from(groups.entries()).map(([groupKey, groupRows]) => ({
-    groupKey,
-    headers,
-    rows: groupRows,
-  }));
+  return Array.from(groups.values(), (g) => ({ groupKey: g.label, headers, rows: g.rows }));
 }
 
 export function removeDuplicatesFromTable(
@@ -89,9 +108,9 @@ export function removeDuplicatesFromTable(
   rows: CellScalar[][],
   keyColumns: number[],
   options: { keep: "first" | "last"; caseSensitive?: boolean; trimSpaces?: boolean },
-): { headers: string[]; rows: CellScalar[][]; removedCount: number; originalCount: number } {
+): { headers: string[]; rows: CellScalar[][]; removed: CellScalar[][]; removedCount: number; originalCount: number } {
   if (!keyColumns.length) {
-    return { headers, rows, removedCount: 0, originalCount: rows.length };
+    return { headers, rows, removed: [], removedCount: 0, originalCount: rows.length };
   }
   const { keep, caseSensitive = false, trimSpaces = true } = options;
 
@@ -99,30 +118,24 @@ export function removeDuplicatesFromTable(
     keyColumns
       .map((c) => {
         let s = row[c] === null || row[c] === undefined ? "" : String(row[c]);
-        if (trimSpaces) s = s.trim();
+        if (trimSpaces) s = s.replace(/\s+/g, " ").trim();
         if (!caseSensitive) s = s.toLowerCase();
         return s;
       })
       .join("\u0001");
 
   const indicesToKeep = new Set<number>();
-  const seen = new Map<string, number>();
-
-  if (keep === "first") {
-    rows.forEach((row, idx) => {
-      const k = makeKey(row);
-      if (!seen.has(k)) {
-        seen.set(k, idx);
-        indicesToKeep.add(idx);
-      }
-    });
-  } else {
-    for (let idx = rows.length - 1; idx >= 0; idx--) {
+  const seen = new Set<string>();
+  const order = rows.map((_, i) => i);
+  if (keep === "last") order.reverse();
+  for (const idx of order) {
+    // Rows with nothing in the chosen columns are not duplicates of each other
+    if (keyColumns.every((c) => isBlank(rows[idx][c]))) indicesToKeep.add(idx);
+    else {
       const k = makeKey(rows[idx]);
-      if (!seen.has(k)) {
-        seen.set(k, idx);
-        indicesToKeep.add(idx);
-      }
+      if (seen.has(k)) continue;
+      seen.add(k);
+      indicesToKeep.add(idx);
     }
   }
 
@@ -130,6 +143,7 @@ export function removeDuplicatesFromTable(
   return {
     headers,
     rows: keptRows,
+    removed: rows.filter((_, idx) => !indicesToKeep.has(idx)),
     removedCount: rows.length - keptRows.length,
     originalCount: rows.length,
   };
@@ -150,6 +164,16 @@ const MONTH_MAP: Record<string, number> = {
   dec: 12,
 };
 
+/** The first heading that fits the most specific pattern; `skip` rules out look-alikes such as "IGST rate" for IGST. */
+export function findColumn(headers: string[], patterns: RegExp[], skip?: RegExp): number | null {
+  const norm = headers.map((h) => h.toLowerCase().replace(/\s+/g, " ").trim());
+  for (const re of patterns) {
+    const i = norm.findIndex((h) => re.test(h) && !skip?.test(h));
+    if (i >= 0) return i;
+  }
+  return null;
+}
+
 export function parseFlexibleDate(val: CellScalar, dayFirst = true): Date | null {
   if (val instanceof Date && !Number.isNaN(val.getTime())) {
     return new Date(Date.UTC(val.getUTCFullYear(), val.getUTCMonth(), val.getUTCDate()));
@@ -160,7 +184,8 @@ export function parseFlexibleDate(val: CellScalar, dayFirst = true): Date | null
     const d = new Date(utcMs);
     return Number.isNaN(d.getTime()) ? null : d;
   }
-  const s = String(val ?? "").trim();
+  // A time after the date ("01/04/2026 10:15:00") is ignored
+  const s = String(val ?? "").trim().replace(/[\sT]+\d{1,2}:\d{2}(:\d{2}(\.\d+)?)?\s*([ap]\.?m\.?)?(Z|[+-]\d{2}:?\d{2})?$/i, "");
   if (!s) return null;
 
   // YYYY-MM-DD
@@ -212,8 +237,9 @@ export function parseFlexibleNumber(val: CellScalar): number | null {
     negative = true;
     s = s.slice(1, -1).trim();
   }
-  s = s.replace(/[₹,\s]/g, "").replace(/^(INR|RS\.?)/i, "").trim();
-  if (!s || !/^-?\d+(\.\d+)?$/.test(s)) return null;
+  // Also reads 500/- and 500- (minus at the end)
+  s = s.replace(/[₹,\s]/g, "").replace(/^([-+]?)(INR|RS\.?)/i, "$1").replace(/\/-$/, "").replace(/^([\d.]+)-$/, "-$1");
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
   const num = Number(s);
   if (!Number.isFinite(num)) return null;
   return negative ? -Math.abs(num) : num;
@@ -225,24 +251,29 @@ export function fixDatesAndNumbersInTable(
   dateColumns: number[],
   numberColumns: number[],
   dayFirst = true,
-): { headers: string[]; rows: CellScalar[][]; datesFixed: number; numbersFixed: number; unparsedCount: number } {
+): { headers: string[]; rows: CellScalar[][]; datesFixed: number; numbersFixed: number; unparsedCount: number; unparsedSamples: string[] } {
   const dateSet = new Set(dateColumns);
   const numSet = new Set(numberColumns);
   let datesFixed = 0;
   let numbersFixed = 0;
   let unparsedCount = 0;
+  const unparsedSamples = new Set<string>();
+  const skip = (cell: CellScalar) => {
+    unparsedCount += 1;
+    if (unparsedSamples.size < 5) unparsedSamples.add(String(cell));
+    return cell;
+  };
 
   const nextRows = rows.map((row) =>
     row.map((cell, colIdx) => {
       if (cell === null || cell === undefined || String(cell).trim() === "") return cell;
       if (dateSet.has(colIdx)) {
-        const parsed = parseFlexibleDate(cell, dayFirst);
-        if (parsed) {
-          datesFixed += 1;
-          return parsed;
-        }
-        unparsedCount += 1;
-        return cell;
+        if (cell instanceof Date) return cell;
+        const serial = typeof cell === "string" && /^\d{5}$/.test(cell.trim()) ? Number(cell) : cell;
+        const parsed = parseFlexibleDate(serial, dayFirst);
+        if (!parsed) return skip(cell);
+        datesFixed += 1;
+        return parsed;
       }
       if (numSet.has(colIdx)) {
         const parsed = parseFlexibleNumber(cell);
@@ -250,14 +281,27 @@ export function fixDatesAndNumbersInTable(
           if (typeof cell !== "number") numbersFixed += 1;
           return parsed;
         }
-        unparsedCount += 1;
-        return cell;
+        return skip(cell);
       }
       return cell;
     }),
   );
 
-  return { headers, rows: nextRows, datesFixed, numbersFixed, unparsedCount };
+  return { headers, rows: nextRows, datesFixed, numbersFixed, unparsedCount, unparsedSamples: [...unparsedSamples] };
+}
+
+/** Columns that hold dates or amounts written as text, so the Fix tool can start with them selected. */
+export function suggestFixColumns(headers: string[], rows: CellScalar[][]): { dateColumns: number[]; numberColumns: number[] } {
+  const dateColumns: number[] = [];
+  const numberColumns: number[] = [];
+  headers.forEach((h, i) => {
+    const text = rows.slice(0, 300).map((r) => r[i]).filter((c): c is string => typeof c === "string" && c.trim() !== "");
+    const most = (test: (c: string) => boolean) => text.length > 0 && text.filter(test).length >= text.length * 0.6;
+    if (most((c) => parseFlexibleDate(c, true) !== null || parseFlexibleDate(c, false) !== null)) dateColumns.push(i);
+    // Phone, account and invoice numbers must stay text
+    else if (most((c) => parseFlexibleNumber(c) !== null) && !/\b(no|num|number|id|code|pin|phone|mobile|contact|a\/c|account|hsn|sac|ref|utr|cheque|chq|gstin|pan|aadhaar)\b/i.test(h)) numberColumns.push(i);
+  });
+  return { dateColumns, numberColumns };
 }
 
 export type TextCaseMode = "none" | "title" | "upper" | "lower";
@@ -275,14 +319,15 @@ export function trimAndCleanTextInTable(
   const toTitleCase = (str: string) =>
     str
       .toLowerCase()
-      .replace(/(^|\s)\S/g, (ch) => ch.toUpperCase());
+      .replace(/(^|[\s(/&.-])\p{Ll}/gu, (ch) => ch.toUpperCase());
 
   const nextRows = rows.map((row) =>
     row.map((cell, colIdx) => {
       if (!targetSet.has(colIdx) || typeof cell !== "string") return cell;
       let next = cell;
       if (stripNonPrinting) {
-        next = next.replace(/[\u0000-\u001F\u007F\u00A0\u200B-\u200D\uFEFF]/g, " ");
+        // Invisible marks go; tabs, line breaks and web-page spaces become a normal space
+        next = next.replace(/[\u200B\u2060\uFEFF\u00AD]/g, "").replace(/[\u0000-\u001F\u007F\u00A0]/g, " ");
       }
       if (trimCollapse) {
         next = next.replace(/\s+/g, " ").trim();
@@ -340,7 +385,7 @@ export function buildZipArchive(files: Array<{ name: string; data: Uint8Array }>
     lv.setUint16(6, 0x0800, true); // UTF-8
     lv.setUint16(8, 0, true); // STORE
     lv.setUint16(10, 0, true);
-    lv.setUint16(12, 0, true);
+    lv.setUint16(12, 0x21, true); // 1 January 1980, as ZIP has no "no date"
     lv.setUint32(14, crc, true);
     lv.setUint32(18, data.length, true);
     lv.setUint32(22, data.length, true);
@@ -359,7 +404,7 @@ export function buildZipArchive(files: Array<{ name: string; data: Uint8Array }>
     cv.setUint16(8, 0x0800, true);
     cv.setUint16(10, 0, true);
     cv.setUint16(12, 0, true);
-    cv.setUint16(14, 0, true);
+    cv.setUint16(14, 0x21, true);
     cv.setUint32(16, crc, true);
     cv.setUint32(20, data.length, true);
     cv.setUint32(24, data.length, true);

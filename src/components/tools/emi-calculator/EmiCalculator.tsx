@@ -1,20 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { DownloadIcon } from "@/components/common/Icons";
 import MoneyField from "@/components/tools/fields/MoneyField";
 import NumberField from "@/components/tools/fields/NumberField";
 import TabBar from "@/components/tools/fields/TabBar";
+import DownloadExcelButton from "@/components/tools/result/DownloadExcelButton";
 import ResultCard from "@/components/tools/result/ResultCard";
 import { calculateEmi } from "@/lib/tools/finance";
 import { withinLimits } from "@/lib/tools/limits";
 import { formatINR } from "@/lib/tools/money";
-import { downloadXlsx } from "@/lib/tools/spreadsheetIo";
 
 type Unit = "years" | "months";
 
 const RATE_LIMITS = { min: 0, max: 40 };
-const TENURE_LIMITS = { years: { min: 1, max: 50 }, months: { min: 1, max: 600, integer: true } };
+const TENURE_LIMITS = { years: { min: 0.08, max: 50 }, months: { min: 1, max: 600, integer: true } };
 
 export default function EmiCalculator() {
   const [amount, setAmount] = useState<number | null>(2500000);
@@ -90,8 +89,8 @@ export default function EmiCalculator() {
                 onChange={(u) => {
                   setTenure((t) =>
                     u === "months"
-                      ? Math.min(600, t * 12)
-                      : Math.max(1, Math.round(t / 12)),
+                      ? Math.min(600, Math.round(t * 12))
+                      : Math.round((t / 12) * 100) / 100,
                   );
                   setUnit(u);
                 }}
@@ -152,37 +151,30 @@ export default function EmiCalculator() {
             }
             footer={
               result ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    downloadXlsx(
-                      [
-                        {
-                          name: "EMI schedule",
-                          headers: [
-                            "Month",
-                            "EMI",
-                            "Principal",
-                            "Interest",
-                            "Balance",
-                          ],
-                          rows: result.rows.map((r) => [
-                            r.month,
-                            r.emi,
-                            r.principal,
-                            r.interest,
-                            r.balance,
-                          ]),
-                        },
+                <DownloadExcelButton
+                  fileName="emi-schedule.xlsx"
+                  sheets={() => [
+                    {
+                      name: "EMI schedule",
+                      headers: ["Month", "EMI", "Principal", "Interest", "Balance"],
+                      rows: result.rows.map((r) => [r.month, r.emi, r.principal, r.interest, r.balance]),
+                      moneyColumns: [1, 2, 3, 4],
+                    },
+                    {
+                      name: "Details",
+                      headers: ["Detail", "Value"],
+                      rows: [
+                        ["Loan amount", formatINR(amount ?? 0)],
+                        ["Interest rate", `${rate}% a year`],
+                        ["Tenure", `${months} months`],
+                        ["Monthly EMI", formatINR(result.emi)],
+                        ["Total interest", formatINR(result.totalInterest)],
+                        ["Total payment", formatINR(result.totalPayment)],
                       ],
-                      "emi-schedule.xlsx",
-                    )
-                  }
-                  className="print-hide inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-medium text-white"
-                >
-                  <DownloadIcon />
-                  <span>Download Schedule (.xlsx)</span>
-                </button>
+                      moneyColumns: [],
+                    },
+                  ]}
+                />
               ) : null
             }
           />

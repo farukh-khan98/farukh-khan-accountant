@@ -5,12 +5,13 @@ import type {
   ReconInvoiceRow,
   ReconMatchedPair,
   ReconResult,
+  ReconSummary,
   ReconToleranceOptions,
 } from "./types";
 
 function isWithinTolerance(book: ReconInvoiceRow, portal: ReconInvoiceRow, opts: ReconToleranceOptions): boolean {
   const pctTol = opts.percentTolerance ? (Math.abs(portal.total) * opts.percentTolerance) / 100 : 0;
-  const tol = Math.max(opts.amountTolerance, pctTol);
+  const tol = Math.max(opts.amountTolerance, pctTol) + 0.001; // decimals such as 100.5 - 99.5 are not exact
 
   const bookTax = book.igst + book.cgst + book.sgst + book.cess;
   const portalTax = portal.igst + portal.cgst + portal.sgst + portal.cess;
@@ -24,12 +25,12 @@ function isWithinTolerance(book: ReconInvoiceRow, portal: ReconInvoiceRow, opts:
   );
 }
 
-function buildPair(
+export function buildPair(
   book: ReconInvoiceRow,
   portal: ReconInvoiceRow,
   matchKind: MatchKind,
   similarity: number,
-  idx: number,
+  idx: number | string,
 ): ReconMatchedPair {
   return {
     id: `pair-${idx}`,
@@ -43,6 +44,34 @@ function buildPair(
     sgstDiff: roundHalfUp(book.sgst - portal.sgst, 2),
     cessDiff: roundHalfUp(book.cess - portal.cess, 2),
     totalDiff: roundHalfUp(book.total - portal.total, 2),
+  };
+}
+
+const taxSum = (r: ReconInvoiceRow) => r.igst + r.cgst + r.sgst + r.cess;
+
+/** Counts and totals for the current lists; also used after a manual match. */
+export function summarise(
+  lists: Pick<ReconResult, "matched" | "mismatched" | "onlyInBooks" | "onlyIn2b">,
+  counts: Pick<ReconSummary, "booksCount" | "portalCount" | "b2cIgnoredBooks" | "b2cIgnoredPortal">,
+): ReconSummary {
+  const { matched, mismatched, onlyInBooks, onlyIn2b } = lists;
+  const ofKind = (kind: MatchKind) => matched.filter((m) => m.matchKind === kind).length;
+  return {
+    booksCount: counts.booksCount,
+    portalCount: counts.portalCount,
+    b2cIgnoredBooks: counts.b2cIgnoredBooks,
+    b2cIgnoredPortal: counts.b2cIgnoredPortal,
+    matchedCount: matched.length,
+    exactCount: ofKind("exact"),
+    looseCount: ofKind("loose"),
+    fuzzyCount: ofKind("fuzzy"),
+    mismatchCount: mismatched.length,
+    onlyInBooksCount: onlyInBooks.length,
+    onlyIn2bCount: onlyIn2b.length,
+    matchedTaxTotal: roundHalfUp(matched.reduce((s, m) => s + taxSum(m.portal), 0), 2),
+    mismatchDiffTotal: roundHalfUp(mismatched.reduce((s, m) => s + (m.igstDiff + m.cgstDiff + m.sgstDiff + m.cessDiff), 0), 2),
+    onlyInBooksTaxTotal: roundHalfUp(onlyInBooks.reduce((s, r) => s + taxSum(r), 0), 2),
+    onlyIn2bTaxTotal: roundHalfUp(onlyIn2b.reduce((s, r) => s + taxSum(r), 0), 2),
   };
 }
 
@@ -71,62 +100,43 @@ export function reconcileInvoices(params: {
   const mismatched: ReconMatchedPair[] = [];
   let pairSeq = 0;
 
-  onProgress?.(15, "Pass 1: Exact matching...");
-  // Pass 1: Exact GSTIN + exactKey + within tolerance
-  for (let bIdx = 0; bIdx < books.length; bIdx++) {
-    const b = books[bIdx];
-    const candidates = portalByGstin.get(b.gstin);
-    if (!candidates) continue;
-
-    let bestP: number | null = null;
-    let bestDiff = Infinity;
-    for (const pIdx of candidates) {
-      if (usedPortal.has(pIdx)) continue;
-      const p = portal[pIdx];
-      if (p.exactKey === b.exactKey && isWithinTolerance(b, p, options)) {
+  // Pairs each invoice left in the books with the closest one left in 2B under the same GSTIN and invoice key
+  const pairByKey = (keyOf: (r: ReconInvoiceRow) => string, needsTolerance: boolean, kind: MatchKind, similarity: number, into: ReconMatchedPair[]) => {
+    const index = new Map<string, number[]>();
+    portal.forEach((p, pIdx) => {
+      if (usedPortal.has(pIdx)) return;
+      const key = `${p.gstin}|${keyOf(p)}`;
+      const at = index.get(key);
+      if (at) at.push(pIdx);
+      else index.set(key, [pIdx]);
+    });
+    books.forEach((b, bIdx) => {
+      if (usedBooks.has(bIdx)) return;
+      let bestP: number | null = null;
+      let bestDiff = Infinity;
+      for (const pIdx of index.get(`${b.gstin}|${keyOf(b)}`) ?? []) {
+        const p = portal[pIdx];
+        if (usedPortal.has(pIdx) || (needsTolerance && !isWithinTolerance(b, p, options))) continue;
         const diff = Math.abs(b.total - p.total);
         if (diff < bestDiff) {
           bestDiff = diff;
           bestP = pIdx;
         }
       }
-    }
-    if (bestP !== null) {
+      if (bestP === null) return;
       usedBooks.add(bIdx);
       usedPortal.add(bestP);
-      matched.push(buildPair(b, portal[bestP], "exact", 1, ++pairSeq));
-    }
-  }
+      into.push(buildPair(b, portal[bestP], kind, similarity, ++pairSeq));
+    });
+  };
 
-  onProgress?.(40, "Pass 2: Loose invoice number matching...");
-  // Pass 2: Same GSTIN + looseKey + within tolerance
-  for (let bIdx = 0; bIdx < books.length; bIdx++) {
-    if (usedBooks.has(bIdx)) continue;
-    const b = books[bIdx];
-    const candidates = portalByGstin.get(b.gstin);
-    if (!candidates) continue;
+  onProgress?.(15, "Matching same invoice numbers...");
+  pairByKey((r) => r.exactKey, true, "exact", 1, matched);
 
-    let bestP: number | null = null;
-    let bestDiff = Infinity;
-    for (const pIdx of candidates) {
-      if (usedPortal.has(pIdx)) continue;
-      const p = portal[pIdx];
-      if (p.looseKey === b.looseKey && isWithinTolerance(b, p, options)) {
-        const diff = Math.abs(b.total - p.total);
-        if (diff < bestDiff) {
-          bestDiff = diff;
-          bestP = pIdx;
-        }
-      }
-    }
-    if (bestP !== null) {
-      usedBooks.add(bIdx);
-      usedPortal.add(bestP);
-      matched.push(buildPair(b, portal[bestP], "loose", 0.98, ++pairSeq));
-    }
-  }
+  onProgress?.(40, "Matching numbers written differently...");
+  pairByKey((r) => r.looseKey, true, "loose", 0.98, matched);
 
-  onProgress?.(65, "Pass 3: Fuzzy invoice matching...");
+  onProgress?.(65, "Looking for similar invoice numbers...");
   // Pass 3: Same GSTIN + Levenshtein >= threshold + date window + within tolerance
   interface FuzzyCandidate {
     bIdx: number;
@@ -161,65 +171,14 @@ export function reconcileInvoices(params: {
     matched.push(buildPair(books[fc.bIdx], portal[fc.pIdx], "fuzzy", fc.score, ++pairSeq));
   }
 
-  onProgress?.(85, "Pass 4: Value mismatch detection...");
-  // Pass 4: Same GSTIN + exact or loose invoice key, amounts differ beyond tolerance
-  for (let bIdx = 0; bIdx < books.length; bIdx++) {
-    if (usedBooks.has(bIdx)) continue;
-    const b = books[bIdx];
-    const candidates = portalByGstin.get(b.gstin);
-    if (!candidates) continue;
-
-    let bestP: number | null = null;
-    let bestDiff = Infinity;
-    for (const pIdx of candidates) {
-      if (usedPortal.has(pIdx)) continue;
-      const p = portal[pIdx];
-      if (p.exactKey === b.exactKey || p.looseKey === b.looseKey) {
-        const diff = Math.abs(b.total - p.total);
-        if (diff < bestDiff) {
-          bestDiff = diff;
-          bestP = pIdx;
-        }
-      }
-    }
-    if (bestP !== null) {
-      usedBooks.add(bIdx);
-      usedPortal.add(bestP);
-      mismatched.push(buildPair(b, portal[bestP], "mismatch", 1, ++pairSeq));
-    }
-  }
+  onProgress?.(85, "Checking amounts that differ...");
+  pairByKey((r) => r.looseKey, false, "mismatch", 1, mismatched);
 
   const onlyInBooks = books.filter((_, idx) => !usedBooks.has(idx));
   const onlyIn2b = portal.filter((_, idx) => !usedPortal.has(idx));
 
   onProgress?.(100, "Done");
 
-  const taxSum = (r: ReconInvoiceRow) => r.igst + r.cgst + r.sgst + r.cess;
-
-  return {
-    summary: {
-      booksCount: books.length,
-      portalCount: portal.length,
-      b2cIgnoredBooks,
-      b2cIgnoredPortal,
-      matchedCount: matched.length,
-      exactCount: matched.filter((m) => m.matchKind === "exact").length,
-      looseCount: matched.filter((m) => m.matchKind === "loose").length,
-      fuzzyCount: matched.filter((m) => m.matchKind === "fuzzy").length,
-      mismatchCount: mismatched.length,
-      onlyInBooksCount: onlyInBooks.length,
-      onlyIn2bCount: onlyIn2b.length,
-      matchedTaxTotal: roundHalfUp(matched.reduce((s, m) => s + taxSum(m.portal), 0), 2),
-      mismatchDiffTotal: roundHalfUp(
-        mismatched.reduce((s, m) => s + (m.igstDiff + m.cgstDiff + m.sgstDiff + m.cessDiff), 0),
-        2,
-      ),
-      onlyInBooksTaxTotal: roundHalfUp(onlyInBooks.reduce((s, r) => s + taxSum(r), 0), 2),
-      onlyIn2bTaxTotal: roundHalfUp(onlyIn2b.reduce((s, r) => s + taxSum(r), 0), 2),
-    },
-    matched,
-    mismatched,
-    onlyInBooks,
-    onlyIn2b,
-  };
+  const lists = { matched, mismatched, onlyInBooks, onlyIn2b };
+  return { ...lists, summary: summarise(lists, { booksCount: books.length, portalCount: portal.length, b2cIgnoredBooks, b2cIgnoredPortal }) };
 }
