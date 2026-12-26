@@ -117,6 +117,9 @@ function prepare(el: HTMLElement): Animation[] {
   return list;
 }
 
+/** Chart wipes already played, by page. It lives until the page is refreshed, so coming back to a page does not replay them. */
+const drawn = new Set<string>();
+
 export default function ScrollReveal() {
   const pathname = usePathname();
   const bar = useRef<HTMLDivElement>(null);
@@ -150,11 +153,11 @@ export default function ScrollReveal() {
     );
 
     // A chart wipe ("draw") has its lines near the bottom of a tall box, so it waits until most of the box is on screen,
-    // plays even if the page opened there, and rewinds once out of view so it is seen again on the way back.
+    // and plays even if the page opened there. It plays once, then the chart stays until the page is refreshed.
     // It also waits for its picture: a wipe over a still-downloading image shows nothing, then the chart just pops in.
     const drawers: IntersectionObserver[] = [];
     const teardown = new AbortController();
-    const drawWhenSeen = (el: HTMLElement) => {
+    const drawWhenSeen = (el: HTMLElement, key: string) => {
       const box = el.parentElement ?? el;
       const [anim] = prepare(el);
       all.push(anim);
@@ -164,7 +167,17 @@ export default function ScrollReveal() {
       let loaded = !img || img.complete;
       let seen = false;
       const start = () => {
-        if (loaded && seen && anim.playState === "paused") anim.play();
+        if (!loaded || !seen || anim.playState !== "paused") return;
+        observer.disconnect();
+        anim.play();
+        anim.finished
+          .then(() => {
+            drawn.add(key);
+            anim.cancel(); // the chart's own styles show it in full
+          })
+          .catch((err: unknown) => {
+            if (err instanceof Error && err.name !== "AbortError") console.debug(err);
+          });
       };
       if (img && !loaded) {
         const done = () => {
@@ -176,14 +189,8 @@ export default function ScrollReveal() {
       }
       const observer = new IntersectionObserver(
         ([entry]) => {
-          if (!entry.isIntersecting) {
-            seen = false;
-            anim.pause();
-            anim.currentTime = 0;
-          } else if (entry.intersectionRatio >= needed - 0.01) {
-            seen = true;
-            start();
-          }
+          seen = entry.isIntersecting && entry.intersectionRatio >= needed - 0.01;
+          start();
         },
         { threshold: [0, needed] },
       );
@@ -191,9 +198,10 @@ export default function ScrollReveal() {
       drawers.push(observer);
     };
 
-    for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"))) {
+    for (const [i, el] of Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]")).entries()) {
       if (el.dataset.reveal === "draw") {
-        drawWhenSeen(el);
+        const key = `${pathname}#${i}`;
+        if (!drawn.has(key)) drawWhenSeen(el, key);
         continue;
       }
       const { top, bottom } = el.getBoundingClientRect();
