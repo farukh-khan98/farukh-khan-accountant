@@ -1,10 +1,10 @@
-/** Floating WhatsApp chat button, fixed bottom-right on every page (Figma: 60px, 24px from the right, 16px from the bottom). */
-const WHATSAPP_URL = "https://wa.me/917876408306";
+import { WHATSAPP_URL, withWhatsAppMessage } from "@/lib/whatsapp";
 
+/** Floating WhatsApp chat button, fixed bottom-right on every page (Figma: 60px, 24px from the right, 16px from the bottom). */
 export default function WhatsAppButton() {
   return (
     <a
-      href={WHATSAPP_URL}
+      href={withWhatsAppMessage(WHATSAPP_URL)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat on WhatsApp"

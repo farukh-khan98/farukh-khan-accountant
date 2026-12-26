@@ -1,6 +1,7 @@
 import CmsImage from "@/components/common/CmsImage";
 import SectionHeading from "@/components/common/SectionHeading";
 import { reveal } from "@/components/common/helper";
+import { withWhatsAppMessage } from "@/lib/whatsapp";
 import type { ContactData, HelpCard } from "@/types/home";
 
 const card =
@@ -18,7 +19,7 @@ function Card({ c }: { c: HelpCard }) {
   );
   const external = c.href && /^https?:\/\//.test(c.href);
   return c.href ? (
-    <a href={c.href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={card}>
+    <a href={withWhatsAppMessage(c.href)} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={card}>
       {body}
     </a>
   ) : (

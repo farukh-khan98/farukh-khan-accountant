@@ -1,4 +1,5 @@
 import { escapeHtml, oneLine } from "@/lib/sendEmail";
+import { WHATSAPP_URL, withWhatsAppMessage } from "@/lib/whatsapp";
 
 /**
  * The two emails sent by the contact form: the enquiry for the owner and the confirmation for the visitor.
@@ -21,7 +22,7 @@ export interface EmailContent {
 }
 
 const SITE = "https://farukhkhan.com";
-const WHATSAPP = "https://wa.me/917876408306";
+const WHATSAPP_CHAT = withWhatsAppMessage(WHATSAPP_URL, "Hi Farukh, I sent a request through your website and would like to add something.");
 /** The site logo as PNG: Gmail and Outlook do not show SVG, so Sanity's CDN converts it. */
 const LOGO = "https://cdn.sanity.io/images/8cv9t1ef/production/e17b9f0db15c766be3a84a3e4f241efac46c9d08-169x42.svg?fm=png&amp;w=507";
 
@@ -158,7 +159,7 @@ ${paragraph(`Hi ${escapeHtml(name)},`, "16px 0 0")}
 ${paragraph("Thank you for getting in touch. Your request has been sent, and Farukh will get back to you within one working day.", "8px 0 0")}
 ${detailsCard(rows)}
 ${paragraph("Need to add something? Reply to this email, or send a message on WhatsApp.", "24px 0 20px")}
-${button(WHATSAPP, "Chat on WhatsApp")}`;
+${button(WHATSAPP_CHAT, "Chat on WhatsApp")}`;
 
   return {
     subject: "We’ve received your request | Farukh Khan",
@@ -168,6 +169,6 @@ ${button(WHATSAPP, "Chat on WhatsApp")}`;
       content,
       footer: `Farukh Khan, Accountant in Hisar, Haryana<br>${link(SITE, "farukhkhan.com")}<br><br>You got this email because this address was entered in the contact form. If that wasn’t you, you can ignore it.`,
     }),
-    text: `Hi ${name},\n\nThank you for getting in touch. Your request has been sent, and Farukh will get back to you within one working day.\n\nService needed: ${service}\n${e.phone ? `Phone number: ${e.phone}\n` : ""}Your message:\n${message}\n\nNeed to add something? Reply to this email, or send a message on WhatsApp: ${WHATSAPP}\n\nFarukh Khan, Accountant in Hisar, Haryana\n${SITE}\n\nYou got this email because this address was entered in the contact form. If that wasn’t you, you can ignore it.`,
+    text: `Hi ${name},\n\nThank you for getting in touch. Your request has been sent, and Farukh will get back to you within one working day.\n\nService needed: ${service}\n${e.phone ? `Phone number: ${e.phone}\n` : ""}Your message:\n${message}\n\nNeed to add something? Reply to this email, or send a message on WhatsApp: ${WHATSAPP_URL}\n\nFarukh Khan, Accountant in Hisar, Haryana\n${SITE}\n\nYou got this email because this address was entered in the contact form. If that wasn’t you, you can ignore it.`,
   };
 }
