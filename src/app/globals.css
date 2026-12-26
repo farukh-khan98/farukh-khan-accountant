@@ -722,6 +722,52 @@ body {
   .bg-canvas {
     background: #fff !important;
   }
+
+  /* Tools: a page with a .print-area prints only that (the result), never the form, tabs or floating buttons around it. */
+  body:has(.print-area) {
+    min-height: 0 !important;
+    padding-inline: 1px; /* keeps the cards' side borders inside the paper edge */
+  }
+  body:has(.print-area) :not(:has(.print-area), .print-area, .print-area *) {
+    display: none !important;
+  }
+  body :has(.print-area):not(.print-area) {
+    display: block !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .print-area,
+  .print-area * {
+    box-shadow: none !important;
+  }
+  .print-area {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  :has(.print-area) + .print-area {
+    margin-top: 16px;
+  }
+  /* wide tables: fit the paper instead of being cut at the scroll box */
+  .print-area .overflow-x-auto {
+    overflow: visible !important;
+  }
+  .print-area table {
+    min-width: 0 !important;
+    font-size: 11px;
+  }
+  .print-area table :is(th, td) {
+    padding-inline: 8px;
+  }
+  .print-area tr,
+  .print-area dl > div {
+    break-inside: avoid;
+  }
+  /* a closed "view details" line is a button, not part of the result */
+  .print-area details:not([open]) {
+    display: none;
+  }
 }
 
 /* Article body (Insights): numbered headings count up on their own, so editors never type "01." by hand. */

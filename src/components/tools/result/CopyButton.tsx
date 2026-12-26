@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckIcon, CopyIcon } from "@/components/common/Icons";
 import { cn } from "@/components/common/helper";
+import { copyText } from "@/lib/share";
 
 interface CopyButtonProps {
   text: string;
@@ -14,13 +15,9 @@ export default function CopyButton({ text, label = "Copy result", className }: C
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.warn("Clipboard write failed", err);
-    }
+    if (!(await copyText(text))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (

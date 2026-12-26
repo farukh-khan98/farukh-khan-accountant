@@ -95,7 +95,7 @@ export default function ResultCard({
     <div
       aria-live="polite"
       className={cn(
-        "rounded-3xl border border-[#e6e6e6] bg-white p-5 shadow-[0_24px_50px_-20px_rgb(15_23_42/0.14)] sm:p-7",
+        "print-area rounded-3xl border border-[#e6e6e6] bg-white p-5 shadow-[0_24px_50px_-20px_rgb(15_23_42/0.14)] sm:p-7",
         className,
       )}
     >

@@ -1,5 +1,9 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import { ShareIcon } from "@/components/common/Icons";
 import { cn } from "@/components/common/helper";
+import { shareUrl } from "@/lib/share";
 
 interface ShareWhatsAppProps {
   text: string;
@@ -7,8 +11,10 @@ interface ShareWhatsAppProps {
   className?: string;
 }
 
+/** Sends the result with a link back to the tool, so the person who gets it can open it and try their own numbers. */
 export default function ShareWhatsApp({ text, label = "Share on WhatsApp", className }: ShareWhatsAppProps) {
-  const href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  const toolUrl = shareUrl(usePathname());
+  const href = `https://wa.me/?text=${encodeURIComponent(`${text}\n\nFree tool: ${toolUrl}`)}`;
   return (
     <a
       href={href}

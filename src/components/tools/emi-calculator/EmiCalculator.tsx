@@ -190,7 +190,7 @@ export default function EmiCalculator() {
       </div>
 
       {result ? (
-        <div className="rounded-3xl border border-[#e6e6e6] bg-white p-5 shadow-[0_18px_36px_-20px_rgb(15_23_42/0.1)] sm:p-7">
+        <div className="print-area rounded-3xl border border-[#e6e6e6] bg-white p-5 shadow-[0_18px_36px_-20px_rgb(15_23_42/0.1)] sm:p-7">
           <h2 className="text-h4 text-ink">Year-by-Year Repayment Summary</h2>
           <div
             tabIndex={0}

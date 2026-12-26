@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Container from "@/components/common/Container";
 import JsonLd from "@/components/common/JsonLd";
 import SectionHeading from "@/components/common/SectionHeading";
+import { shareUrl } from "@/lib/share";
 import { buildToolJsonLd } from "@/lib/tools/seo";
 import type { ToolDoc } from "@/types/tools";
 import RelatedTools from "./RelatedTools";
@@ -36,6 +37,7 @@ export default function ToolPage({ tool, relatedTools, disclaimer, parentCrumb, 
         chips={chips}
         badge={tool.badge}
         compactTitle={compactTitle}
+        share={{ title: tool.title, url: shareUrl(`/tools/${tool.slug}`) }}
       />
 
       <section className="relative bg-canvas pb-14 sm:pb-16">

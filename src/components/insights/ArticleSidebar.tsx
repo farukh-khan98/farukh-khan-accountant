@@ -1,9 +1,11 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CheckIcon } from "@/components/common/Icons";
 import { cn } from "@/components/common/helper";
 import type { TocItem } from "@/lib/insights";
+import { copyText, shareOrCopy, shareUrl } from "@/lib/share";
 import type { InsightsPageData } from "@/types/insights";
 import NewsletterBox from "./NewsletterBox";
 import { FacebookIcon, InstagramIcon, WhatsAppIcon, XIcon } from "./InsightIcons";
@@ -75,56 +77,59 @@ function TocList({ toc, active, onPick }: { toc: TocItem[]; active: string | nul
 
 const NETWORKS = [
   { name: "Facebook", url: (u: string) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u)}`, icon: <FacebookIcon /> },
-  { name: "X", url: (u: string, t: string) => `https://twitter.com/intent/tweet?url=${encodeURIComponent(u)}&text=${encodeURIComponent(t)}`, icon: <XIcon /> },
-  { name: "WhatsApp", url: (u: string, t: string) => `https://wa.me/?text=${encodeURIComponent(`${t} ${u}`)}`, icon: <WhatsAppIcon /> },
+  { name: "X", url: (u: string, t: string) => `https://x.com/intent/tweet?url=${encodeURIComponent(u)}&text=${encodeURIComponent(t)}`, icon: <XIcon /> },
+  { name: "WhatsApp", url: (u: string, t: string) => `https://wa.me/?text=${encodeURIComponent(`${t}\n\n${u}`)}`, icon: <WhatsAppIcon /> },
 ];
 
 export function ShareButtons({ title, labels }: { title: string; labels: Labels }) {
-  const [copied, setCopied] = useState(false);
-  const open = (build: (u: string, t: string) => string) => () => window.open(build(window.location.href, title), "_blank", "noopener,noreferrer");
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard blocked: nothing to do */
+  const url = shareUrl(usePathname());
+  const [message, setMessage] = useState("");
+  const say = (text: string) => {
+    setMessage(text);
+    setTimeout(() => setMessage(""), 5000);
+  };
+  // Instagram has no web share link. Phones get the share sheet (Instagram is in it); on a computer the link is copied
+  // and Instagram opens, ready to paste.
+  const instagram = async () => {
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      const outcome = await shareOrCopy({ title, url });
+      if (outcome === "copied") say(`${labels.copiedLabel}. Paste it in Instagram.`);
+      if (outcome === "failed") say("Could not copy the link.");
+      return;
     }
+    if (!(await copyText(url))) return say("Could not copy the link.");
+    say(`${labels.copiedLabel}. Paste it in your Instagram message or story.`);
+    window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
   };
   const btn =
     "grid size-12 place-items-center rounded-full border border-[#0088ff] bg-white transition-[background-color,transform] hover:bg-[#eaf3ff] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
   return (
-    <div className="flex flex-wrap items-center gap-[11px]">
-      {/* Instagram has no web share link, so (as on most blogs) this one copies the article link to paste into a post or story */}
-      <button type="button" onClick={copy} aria-label={copied ? labels.copiedLabel : labels.copyLabel} className={btn}>
-        {copied ? <CheckIcon className="size-7 text-[#0088ff]" /> : <InstagramIcon />}
-      </button>
-      {NETWORKS.map((n) => (
-        <button key={n.name} type="button" onClick={open(n.url)} aria-label={`${labels.shareOnLabel} ${n.name}`} className={btn}>
-          {n.icon}
+    <div>
+      <div className="flex flex-wrap items-center gap-[11px]">
+        <button type="button" onClick={instagram} aria-label={`${labels.shareOnLabel} Instagram`} title={labels.copyLabel} className={btn}>
+          <InstagramIcon />
         </button>
-      ))}
-      <span role="status" className="sr-only">
-        {copied ? labels.copiedLabel : ""}
-      </span>
+        {NETWORKS.map((n) => (
+          <a key={n.name} href={n.url(url, title)} target="_blank" rel="noopener noreferrer" aria-label={`${labels.shareOnLabel} ${n.name}`} className={btn}>
+            {n.icon}
+          </a>
+        ))}
+      </div>
+      <p role="status" className="text-[15px] leading-6 font-medium text-brand not-empty:mt-3">
+        {message}
+      </p>
     </div>
   );
 }
 
-/** The small share icon at the end of the date row: the phone's share sheet where there is one, otherwise copies the link. */
+/** The small share icon at the end of the date row: the device's share sheet where there is one, otherwise copies the link. */
 export function ShareIconButton({ title, label }: { title: string; label: string }) {
+  const url = shareUrl(usePathname());
   const [done, setDone] = useState(false);
   const share = async () => {
-    try {
-      if (navigator.share) await navigator.share({ title, url: window.location.href });
-      else {
-        await navigator.clipboard.writeText(window.location.href);
-        setDone(true);
-        setTimeout(() => setDone(false), 2000);
-      }
-    } catch {
-      /* cancelled or blocked */
-    }
+    if ((await shareOrCopy({ title, url })) !== "copied") return;
+    setDone(true);
+    setTimeout(() => setDone(false), 2000);
   };
   return (
     <button type="button" onClick={share} aria-label={label} className="grid size-10 place-items-center rounded-full text-brand transition-colors hover:bg-[#e7eeff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">

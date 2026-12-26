@@ -3,6 +3,7 @@ import Container from "@/components/common/Container";
 import SectionHeading from "@/components/common/SectionHeading";
 import { after } from "@/components/common/helper";
 import type { AccentHeading } from "@/types/common";
+import ShareToolButton from "./ShareToolButton";
 
 interface ToolHeroProps {
   heading: AccentHeading;
@@ -11,6 +12,8 @@ interface ToolHeroProps {
   chips?: string[];
   badge?: string;
   compactTitle?: boolean;
+  /** Name and full web address used by the "Share this tool" button */
+  share: { title: string; url: string };
 }
 
 export default function ToolHero({
@@ -20,6 +23,7 @@ export default function ToolHero({
   chips = ["100% Free", "No Sign-up", "Runs In Your Browser"],
   badge,
   compactTitle = false,
+  share,
 }: ToolHeroProps) {
   return (
     <section className="print-hide relative overflow-hidden bg-canvas pt-[104px] pb-10 sm:pt-[118px] sm:pb-12">
@@ -67,6 +71,9 @@ export default function ToolHero({
               </li>
             ))}
           </ul>
+          <div style={after(900)} className="intro mt-5">
+            <ShareToolButton {...share} />
+          </div>
         </div>
       </Container>
     </section>
