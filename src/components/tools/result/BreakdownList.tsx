@@ -27,7 +27,7 @@ export default function BreakdownList({ rows, className }: { rows: BreakdownRow[
           </dt>
           <dd
             className={cn(
-              "shrink-0 text-right font-heading tabular-nums",
+              "max-w-[65%] shrink-0 text-right font-heading tabular-nums",
               row.emphasize ? "text-[17px] font-semibold" : "text-[15px] font-medium",
               TONE_CLASS[row.tone ?? "default"],
             )}

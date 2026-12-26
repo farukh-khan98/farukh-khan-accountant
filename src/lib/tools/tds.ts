@@ -44,14 +44,17 @@ const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 /** The section's limit in words, e.g. "₹30,000 per payment or ₹1,00,000 a year". */
 export function tdsLimitLabel(section: TdsSectionConfig): string {
   if (isSlabBasedSection(section)) return "By income-tax slab";
-  const { amount, basis, singlePayment } = section.threshold;
-  if (basis === "perPayment") return `${inr(amount)} per payment`;
+  const { amount, basis, singlePayment, perMonth, atOrAbove, onExcessOnly } = section.threshold;
+  if (atOrAbove) return `${inr(amount)} or more`;
+  if (basis === "perPayment") return `${inr(amount)} ${perMonth ? "a month" : "per payment"}`;
+  if (onExcessOnly) return `${inr(amount)} a year (tax only on the part above it)`;
   return singlePayment ? `${inr(singlePayment)} per payment or ${inr(amount)} a year` : `${inr(amount)} a year`;
 }
 
 /** Earlier payments are taxed together with the payment that crosses the yearly limit. */
 export const needsCatchUp = (section: TdsSectionConfig, amount: number, alreadyPaid: number) =>
   section.threshold.basis === "annualAggregate" &&
+  !section.threshold.onExcessOnly &&
   alreadyPaid > 0 &&
   alreadyPaid <= section.threshold.amount &&
   alreadyPaid + amount > section.threshold.amount;
@@ -80,7 +83,9 @@ export function calculateTds(input: TdsCalculationInput): TdsCalculationResult {
     if (thresholdBasis === "annualAggregate") {
       thresholdCrossed = aggregateAmount > thresholdAmount;
       if (thresholdCrossed) {
-        if (needsCatchUp(section, amount, alreadyPaid)) {
+        if (section.threshold.onExcessOnly) {
+          taxableBaseForTds = fromPaise(toPaise(aggregateAmount) - toPaise(Math.max(alreadyPaid, thresholdAmount)));
+        } else if (needsCatchUp(section, amount, alreadyPaid)) {
           // Crossing payment triggers catch-up TDS on prior un-deducted aggregate
           catchUpApplied = true;
           taxableBaseForTds = aggregateAmount;
@@ -94,7 +99,7 @@ export function calculateTds(input: TdsCalculationInput): TdsCalculationResult {
         taxableBaseForTds = amount;
       }
     } else {
-      thresholdCrossed = amount > thresholdAmount;
+      thresholdCrossed = section.threshold.atOrAbove ? amount >= thresholdAmount : amount > thresholdAmount;
       if (thresholdCrossed) {
         taxableBaseForTds = amount;
       }
@@ -112,11 +117,11 @@ export function calculateTds(input: TdsCalculationInput): TdsCalculationResult {
   if (isSlabBasedSection(section)) {
     note = "Salary TDS (Sec 192 / 392) depends on the employee's slab rate and regime choice. Use the Income Tax Calculator to estimate annual slab tax.";
   } else if (!thresholdCrossed && amount > 0) {
-    note = `No TDS required: the amount is within the ₹${thresholdAmount.toLocaleString("en-IN")} (${thresholdBasis === "annualAggregate" ? "annual aggregate" : "per payment"}) limit${singlePaymentLimit !== null ? ` and the ₹${singlePaymentLimit.toLocaleString("en-IN")} single-payment limit` : ""}.`;
+    note = `No TDS on this payment. TDS starts ${section.threshold.atOrAbove ? "at" : "above"} ${tdsLimitLabel(section)}.`;
   } else if (singlePaymentCrossed && singlePaymentLimit !== null) {
     note = `This payment is above the ₹${singlePaymentLimit.toLocaleString("en-IN")} single-payment limit, so TDS applies to it even though the yearly total is within ₹${thresholdAmount.toLocaleString("en-IN")}.`;
   } else if (catchUpApplied) {
-    note = `Aggregate payments (${aggregateAmount.toLocaleString("en-IN")}) crossed the annual threshold on this payment; catch-up TDS applies on the full aggregate${adjustedPaise > 0 ? ", less the TDS you already deducted" : ""}.`;
+    note = `Payments this year (${inr(aggregateAmount)}) crossed the annual threshold on this payment; catch-up TDS applies on the full aggregate${adjustedPaise > 0 ? ", less the TDS you already deducted" : ""}.`;
   }
 
   return {

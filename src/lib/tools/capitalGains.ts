@@ -65,15 +65,15 @@ export function calculateCapitalGains(
       ratePercent = rates.equity.longTermRate;
       exemption = rates.equity.ltcgExemption;
       rule =
-        "Section 112A: long-term gain on listed equity / equity funds, with an annual exemption";
+        "Section 112A (198 in the new Act): long-term gain on listed equity / equity funds, with an annual exemption";
     } else {
       ratePercent = rates.equity.shortTermRate;
-      rule = "Section 111A: short-term gain on listed equity / equity funds";
+      rule = "Section 111A (196 in the new Act): short-term gain on listed equity / equity funds";
     }
   } else if (term === "long") {
     ratePercent = rates.other.longTermRate;
     rule =
-      "Section 112: long-term gain on property, gold and other assets (no indexation)";
+      "Section 112 (197 in the new Act): long-term gain on property, gold and other assets (no indexation)";
   } else {
     ratePercent = Math.max(0, input.slabRatePercent || 0);
     rule =

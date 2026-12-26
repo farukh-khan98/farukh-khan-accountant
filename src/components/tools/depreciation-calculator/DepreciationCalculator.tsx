@@ -24,6 +24,10 @@ import type { TaxConfig } from "@/types/tools";
 const FY_LIMITS = { min: 2000, max: 2050, integer: true };
 const YEARS_LIMITS = { min: 1, max: 20, integer: true };
 const RESIDUAL_LIMITS = { min: 0, max: 90 };
+/** The WDV rate comes from the residual value, so it cannot be zero */
+const WDV_RESIDUAL_LIMITS = { min: 1, max: 90 };
+const LIFE_LIMITS = { min: 1, max: 100, integer: true };
+const OWN_LIFE = "own-life";
 const ESTIMATE_NOTE = "Estimate only. Confirm the rates before you file or pay.";
 
 export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
@@ -45,6 +49,7 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
 
   // Companies Act state
   const [assetId, setAssetId] = useState(companiesActAssets[2]?.id ?? companiesActAssets[0]?.id ?? "plant-general");
+  const [ownLife, setOwnLife] = useState(10);
   const [cost, setCost] = useState<number | null>(500000);
   const [residualPct, setResidualPct] = useState(residualValuePercent);
   const [ownPurchaseDate, setPurchaseDate] = useState<string | null>(null);
@@ -52,12 +57,15 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
   const [caMethod, setCaMethod] = useState<"SLM" | "WDV">("SLM");
 
   const activeBlock = itBlocks.find((b) => b.id === blockId) ?? itBlocks[0];
-  const activeAsset = companiesActAssets.find((a) => a.id === assetId) ?? companiesActAssets[0];
+  const listedAsset = companiesActAssets.find((a) => a.id === assetId) ?? companiesActAssets[0];
+  const assetName = assetId === OWN_LIFE ? "Other asset" : (listedAsset?.name ?? "");
+  const usefulLife = assetId === OWN_LIFE ? ownLife : (listedAsset?.usefulLifeYears ?? 0);
+  const residualLimits = caMethod === "WDV" ? WDV_RESIDUAL_LIMITS : RESIDUAL_LIMITS;
 
   const fyValid = withinLimits(fyStartYear, FY_LIMITS);
   const addDateError = fyValid && addAmount && addAmount > 0 ? fyDateError(addDate, fyStartYear) : undefined;
   const itValid = fyValid && withinLimits(itYears, YEARS_LIMITS) && !addDateError;
-  const caValid = withinLimits(residualPct, RESIDUAL_LIMITS) && !dateError(purchaseDate);
+  const caValid = withinLimits(residualPct, residualLimits) && withinLimits(usefulLife, LIFE_LIMITS) && !dateError(purchaseDate);
   const valid = methodTab === "it" ? itValid : caValid;
 
   const itRows = useMemo(() => {
@@ -74,16 +82,17 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
   }, [activeBlock, itValid, openingWdv, fyStartYear, addAmount, addDate, deletions, itYears]);
 
   const caRows = useMemo(() => {
-    if (!activeAsset || !caValid || !cost || cost <= 0) return [];
+    if (!caValid || !cost || cost <= 0) return [];
     return calculateCompaniesActSchedule({
       cost,
       residualPercent: residualPct,
-      usefulLifeYears: activeAsset.usefulLifeYears,
+      usefulLifeYears: usefulLife,
       purchaseDate,
       method: caMethod,
     });
-  }, [activeAsset, caValid, cost, residualPct, purchaseDate, caMethod]);
+  }, [usefulLife, caValid, cost, residualPct, purchaseDate, caMethod]);
 
+  const excessSale = itValid ? Math.max(0, (deletions ?? 0) - (openingWdv ?? 0) - (addAmount ?? 0)) : 0;
   const year1Dep = methodTab === "it" ? itRows[0]?.depreciation ?? 0 : caRows[0]?.depreciation ?? 0;
   const totalDep =
     methodTab === "it"
@@ -128,8 +137,8 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
             headers: ["Detail", "Value"],
             rows: [
               ["Method", `Companies Act, ${caMethod === "SLM" ? "Straight Line (SLM)" : "Written Down Value (WDV)"}`],
-              ["Asset class", activeAsset?.name ?? ""],
-              ["Useful life", `${activeAsset?.usefulLifeYears ?? 0} years`],
+              ["Asset class", assetName],
+              ["Useful life", `${usefulLife} years`],
               ["Asset cost", formatINR(cost ?? 0)],
               ["Residual value", `${residualPct}%`],
               ["Purchase / put-to-use date", formatDmy(purchaseDate)],
@@ -195,6 +204,11 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
                 <NumberField label="Starting FY (e.g. 2025)" value={fyStartYear} onChange={setFyStartYear} {...FY_LIMITS} />
                 <NumberField label="Schedule Years" value={itYears} onChange={setItYears} {...YEARS_LIMITS} />
               </div>
+              {excessSale > 0 ? (
+                <p role="status" className="rounded-xl bg-[#fef3c7]/70 px-3.5 py-2.5 text-[13px] leading-5 text-[#92400e]">
+                  The sale is {formatINR(excessSale)} more than the whole block. No depreciation is allowed, and this extra amount is a short-term capital gain.
+                </p>
+              ) : null}
             </div>
           ) : (
             <div className="flex flex-col gap-5">
@@ -211,11 +225,17 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
                 label="Asset Class (Schedule II Useful Life)"
                 value={assetId}
                 onChange={setAssetId}
-                options={companiesActAssets.map((a) => ({ value: a.id, label: `${a.name} (${a.usefulLifeYears} yrs)` }))}
+                options={[
+                  ...companiesActAssets.map((a) => ({ value: a.id, label: `${a.name} (${a.usefulLifeYears} yrs)` })),
+                  { value: OWN_LIFE, label: "Other asset (enter its life)" },
+                ]}
               />
+              {assetId === OWN_LIFE ? (
+                <NumberField label="Useful Life" value={ownLife} onChange={setOwnLife} {...LIFE_LIMITS} suffix="years" />
+              ) : null}
               <div className="grid gap-4 sm:grid-cols-2">
                 <MoneyField label="Asset Cost" value={cost} onChange={setCost} />
-                <NumberField label="Residual Value %" value={residualPct} onChange={setResidualPct} {...RESIDUAL_LIMITS} suffix="%" />
+                <NumberField label="Residual Value %" value={residualPct} onChange={setResidualPct} {...residualLimits} suffix="%" />
               </div>
               <DateField
                 label="Purchase / Put-to-Use Date"
@@ -245,7 +265,7 @@ export default function DepreciationCalculator({ taxConfig }: { taxConfig: TaxCo
                     { label: `Total Depreciation (${itRows.length} yrs)`, value: formatINR(totalDep), tone: "brand" },
                   ]
                 : [
-                    { label: "Useful Life", value: `${activeAsset?.usefulLifeYears ?? 0} years` },
+                    { label: "Useful Life", value: `${usefulLife} years` },
                     { label: "Year 1 Days Pro-rata", value: `${caRows[0]?.daysInPeriod ?? 0} days` },
                     { label: "Year 1 Closing NBV", value: formatINR(caRows[0]?.closingNbv ?? 0), emphasize: true },
                     { label: "Total Depreciable Amount", value: formatINR(totalDep), tone: "brand" },

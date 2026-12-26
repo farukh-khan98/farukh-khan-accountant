@@ -26,7 +26,7 @@ export function countLateDays(dueDateStr: string, actualDateStr: string, dueDate
   return dueDateCountsAsLate ? diffDays + 1 : diffDays;
 }
 
-/** Count months (or part of a month) between two dates for TDS 201(1A) interest. */
+/** Count months between two dates, day to day. TDS interest uses `countCalendarMonthsTouched` instead, as TRACES does. */
 export function countLateMonths(dueDateStr: string, actualDateStr: string, partMonthCountsAsFull = true): number {
   const due = parseIsoDateUtc(dueDateStr);
   const actual = parseIsoDateUtc(actualDateStr);
@@ -157,9 +157,12 @@ export function calculateTdsInterestAndFee(
   const tds = Math.max(0, params.tdsAmount || 0);
   const partFull = rules.tdsRules.partMonthCountsAsFull;
 
+  const monthsBetween = (from: string, to: string) =>
+    partFull ? countCalendarMonthsTouched(from, to) : countLateMonths(from, to, false);
+
   const lateMonthsDeduction =
-    params.deductionDueDate && params.actualDeductionDate
-      ? countLateMonths(params.deductionDueDate, params.actualDeductionDate, partFull)
+    params.deductionDueDate && params.actualDeductionDate && countLateDays(params.deductionDueDate, params.actualDeductionDate) > 0
+      ? monthsBetween(params.deductionDueDate, params.actualDeductionDate)
       : 0;
 
   // Late only after the deposit due date, but the interest then runs from the day the tax was deducted.
@@ -167,11 +170,7 @@ export function calculateTdsInterestAndFee(
     Boolean(params.depositDueDate && params.actualDepositDate) &&
     countLateDays(params.depositDueDate!, params.actualDepositDate!) > 0;
   const lateMonthsDeposit =
-    depositIsLate && params.actualDeductionDate
-      ? partFull
-        ? countCalendarMonthsTouched(params.actualDeductionDate, params.actualDepositDate!)
-        : countLateMonths(params.actualDeductionDate, params.actualDepositDate!, false)
-      : 0;
+    depositIsLate && params.actualDeductionDate ? monthsBetween(params.actualDeductionDate, params.actualDepositDate!) : 0;
 
   const interestLateDeduction =
     tds > 0 && lateMonthsDeduction > 0

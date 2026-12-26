@@ -1,5 +1,5 @@
 import type { ToolDoc, ToolsHubData } from "@/types/tools";
-export { defaultComplianceDates, defaultComplianceRules, defaultTaxConfig } from "./taxConfig";
+export { COMPLIANCE_FY_STARTS, defaultComplianceDates, defaultComplianceRules, defaultTaxConfig } from "./taxConfig";
 
 const decor = (src: string, width: number, height: number) => ({ src, alt: "", width, height });
 
@@ -160,10 +160,10 @@ export const defaultTools: ToolDoc[] = [
       "Choose the nature of payment (such as professional fees, contractor, rent, or commission) or search in the Section Finder tab.",
       "Select the payee category: Individual / HUF, Company / Firm / Other, or No PAN.",
       "Enter the current payment amount and any amount already paid to the same payee during the financial year.",
-      "Review whether the threshold is crossed, the TDS rate applied, TDS deductible, net amount payable, deposit due date, and quarterly return form.",
+      "Review whether the limit is crossed, the TDS rate applied, TDS deductible, net amount payable, deposit due date, and return form.",
     ],
     formulaText:
-      "For annual aggregate sections, Aggregate = Prior Payments + Current Payment. Once Aggregate exceeds the threshold, TDS applies on the entire aggregate, less any TDS already deducted. For contractors (194C), one payment above ₹30,000 is also taxed on its own, even while the yearly total is within ₹1,00,000.",
+      "For annual aggregate sections, Aggregate = Prior Payments + Current Payment. Once Aggregate exceeds the threshold, TDS applies on the entire aggregate, less any TDS already deducted. For contractors (194C), one payment above ₹30,000 is also taxed on its own, even while the yearly total is within ₹1,00,000. For goods (194Q), only the part above ₹50 lakh is taxed.",
     workedExample:
       "If you already paid ₹35,000 to a consultant this year (below a ₹50,000 annual threshold) and now pay ₹25,000, the aggregate becomes ₹60,000. At 10%, TDS of ₹6,000 applies on the crossing aggregate (or ₹2,500 if TDS was already deducted earlier).",
     faqs: [
@@ -180,26 +180,26 @@ export const defaultTools: ToolDoc[] = [
       {
         question: "Why are both old and new section references shown?",
         answer:
-          "The Income-tax Act, 2025 renumbers sections effective 1 April 2026. Showing both references helps teams transition smoothly across assessment years.",
+          "The Income-tax Act, 2025 renumbers sections effective 1 April 2026. The TDS return forms changed too: 24Q is now Form 138, 26Q is Form 140 and 27Q is Form 144. Showing both helps you match old papers with new ones.",
       },
       {
-        question: "What if my vendor has a Lower Deduction Certificate (Form 13)?",
+        question: "What if my vendor has a Lower Deduction Certificate?",
         answer:
           "Verify the certificate number, validity period, and approved rate on the TRACES portal before applying a reduced rate instead of the standard section rate.",
       },
       {
         question: "Does this cover non-resident payments under Section 195?",
         answer:
-          "No. Cross-border payments depend on DTAA treaties, nature of remittance, and Form 15CA/15CB review, and should be evaluated individually.",
+          "No. Cross-border payments depend on DTAA treaties, the nature of the payment and the foreign remittance forms, and should be checked one by one.",
       },
       {
         question: "When must deducted TDS be deposited?",
         answer:
-          "For non-government deductors, TDS deducted in a month is generally due by the 7th of the following month (and 30th April for March deductions).",
+          "For non-government deductors, TDS deducted in a month is generally due by the 7th of the following month (and 30th April for March deductions). For property purchase, rent paid by an individual and 194M payments, it is due within 30 days after the month ends.",
       },
     ],
     relatedSlugs: ["gst-tds-interest-late-fee-calculator", "compliance-calendar", "income-tax-calculator"],
-    ctaText: "Need monthly TDS deduction checks and quarterly 24Q / 26Q filing support?",
+    ctaText: "Need monthly TDS deduction checks and quarterly TDS return filing support?",
     ctaLabel: "Ask About TDS Filing",
     updatedAt: "2026-04-01",
     status: "live",
@@ -225,7 +225,7 @@ export const defaultTools: ToolDoc[] = [
       "Review both regimes side-by-side along with the 'Better for you' banner showing exact annual savings.",
     ],
     formulaText:
-      "Taxable Income = Gross Income − Standard Deduction − Eligible Regime Deductions. Tax = Slab Tax − Rebate (with marginal relief if configured) + Surcharge (with marginal relief) + 4% Health & Education Cess.",
+      "Taxable Income = Gross Income − Standard Deduction − Eligible Regime Deductions. Tax = Slab Tax − Rebate (with marginal relief if configured) + Surcharge (with marginal relief) + 4% Health & Education Cess. Taxable income and the final tax are rounded to the nearest ₹10, as in the income tax return.",
     workedExample:
       "On a salaried income of ₹12,50,000 with ₹75,000 standard deduction in the New Regime, taxable income is ₹11,75,000. If within the rebate limit configured for that FY, rebate reduces basic tax to zero before cess.",
     faqs: [
@@ -286,9 +286,9 @@ export const defaultTools: ToolDoc[] = [
       "Click 'Mark done' (stored only in your browser) or 'Add to Calendar' to save the dates in your own calendar.",
     ],
     formulaText:
-      "Recurring monthly and quarterly filings (such as GSTR-1 on the 11th, GSTR-3B on the 20th, and TDS challans on the 7th) combine with annual statutory deadlines and any official extensions published in Sanity.",
+      "Recurring monthly and quarterly filings (such as GSTR-1 on the 11th, GSTR-3B on the 20th, and TDS challans on the 7th) combine with yearly deadlines and official extensions.",
     workedExample:
-      "For June 2026, recurring rules generate TDS Challan 281 (7 June), GSTR-1 (11 June), PF/ESI (15 June), and GSTR-3B (20 June), alongside the Q1 Advance Tax instalment on 15 June.",
+      "June 2026 shows the TDS challan (7 June), GSTR-1 (11 June), PF/ESI (15 June) and GSTR-3B (20 June), along with the first Advance Tax instalment on 15 June.",
     faqs: [
       {
         question: "Do due dates automatically shift on Sundays or public holidays?",
@@ -313,7 +313,7 @@ export const defaultTools: ToolDoc[] = [
       {
         question: "Are QRMP quarterly GST dates included?",
         answer:
-          "Yes, quarterly GSTR-1 QRMP filings appear after each quarter end alongside monthly GSTR-1 and GSTR-3B entries.",
+          "Yes. Quarterly GSTR-1 (13th) and GSTR-3B (22nd or 24th, depending on your state) appear after each quarter, and the optional IFF (13th) and PMT-06 tax payment (25th) appear for the first two months.",
       },
       {
         question: "Can I filter dates for just GST or just TDS?",
@@ -346,7 +346,7 @@ export const defaultTools: ToolDoc[] = [
       "Click Copy Result to paste straight into your invoice, cheque, or Tally narration.",
     ],
     formulaText:
-      "Indian numbering groups digits as 3-2-2-2-2-2 (Hundreds, Thousands, Lakhs, Crores, Arab, Kharab) and processes integer paise using exact BigInt arithmetic to prevent floating-point rounding bugs.",
+      "Indian numbering groups the last three digits as hundreds and the rest in twos (thousands, lakhs, crores) and processes integer paise using exact BigInt arithmetic to prevent floating-point rounding bugs.",
     workedExample:
       "1,23,45,678.90 converts to: 'One Crore Twenty Three Lakh Forty Five Thousand Six Hundred Seventy Eight Rupees and Ninety Paise Only'.",
     faqs: [
@@ -358,7 +358,7 @@ export const defaultTools: ToolDoc[] = [
       {
         question: "How large a number can this converter handle accurately?",
         answer:
-          "Because it parses strings into exact BigInt paise instead of JavaScript floats, it handles up to 15 digits (999 Kharab / ₹9,99,99,99,99,99,999.99) with zero precision loss.",
+          "Because it parses strings into exact BigInt paise instead of JavaScript floats, it handles up to 15 digits (₹99,99,99,99,99,99,999.99) exactly. For 100 crore and more you can choose 'One Hundred Crore' or 'One Arab'.",
       },
       {
         question: "How are paise handled when the rupee part is zero?",
@@ -368,7 +368,7 @@ export const defaultTools: ToolDoc[] = [
       {
         question: "Can I use singular Rupee for ₹1?",
         answer:
-          "Yes. Exactly ₹1 outputs 'One Rupee Only', while ₹2 and above automatically use 'Rupees'.",
+          "Yes. Exactly ₹1 outputs 'One Rupee Only' and 1 paisa outputs 'One Paisa Only', while larger amounts use 'Rupees' and 'Paise'.",
       },
       {
         question: "What if I enter more than 2 decimal places?",
@@ -467,7 +467,7 @@ export const defaultTools: ToolDoc[] = [
       "View exact late days/months, per-day fee, applicable cap, interest, and total payable.",
     ],
     formulaText:
-      "GST Late Fee = min(Late Days × Fee/Day, Turnover Cap). GST Interest = Principal × Rate% × Days / 365. TDS Interest = Principal × Monthly Rate% × Months (part of a month counts as a full month). Late deposit interest counts every calendar month from the deduction date to the deposit date.",
+      "GST Late Fee = min(Late Days × Fee/Day, Turnover Cap). GST Interest = Principal × Rate% × Days / 365. TDS Interest = Principal × Monthly Rate% × Months (part of a month counts as a full month). Months are counted by calendar month, as TRACES does, so 30 April to 2 May is two months.",
     workedExample:
       "A non-nil GSTR-3B (turnover up to ₹1.5 Cr) filed 15 days late incurs 15 × ₹50 = ₹750 late fee (capped at ₹2,000). A ₹1,00,000 GST tax liability paid 15 days late at 18% p.a. incurs ₹1,00,000 × 18% × 15 / 365 = ₹739.73 interest.",
     faqs: [
@@ -487,9 +487,14 @@ export const defaultTools: ToolDoc[] = [
           "1% per month (or part of a month) applies for failure to deduct TDS on time, while 1.5% per month applies from the date of deduction until actual deposit to the government.",
       },
       {
+        question: "How much interest applies on wrong ITC?",
+        answer:
+          "18% a year, from the day the wrong ITC was used until it is reversed. The law allows up to 24%, but the Finance Act, 2022 set the rate at 18% from 1 July 2017. ITC that was only claimed and not used has no interest.",
+      },
+      {
         question: "How is Section 234E late fee capped on TDS returns?",
         answer:
-          "Section 234E levies ₹200 per day for delayed quarterly TDS/TCS statements, capped at the total TDS amount deductible in that statement.",
+          "Section 234E (427 in the new Act) levies ₹200 per day for delayed quarterly TDS/TCS statements, capped at the total TDS amount deductible in that statement.",
       },
       {
         question: "Can I adjust the due date if the government issued an extension?",
@@ -497,7 +502,7 @@ export const defaultTools: ToolDoc[] = [
           "Yes. The due date field is freely editable so you can enter any extended notification date.",
       },
       {
-        question: "Is interest calculated on gross tax or net cash tax in GST?",
+        question: "Is GST interest calculated on the full tax or only the cash part?",
         answer:
           "Under GST law, delayed GSTR-3B tax payment interest generally applies on the net cash liability (unless exceptions apply). Enter the relevant principal amount accordingly.",
       },
@@ -1010,7 +1015,7 @@ export const defaultTools: ToolDoc[] = [
     howItWorks: [
       "Choose between Income Tax Act (Block WDV) and Companies Act (SLM / WDV) tabs.",
       "For Income Tax: pick an asset block, enter Opening WDV, Additions (with put-to-use dates), Deletions/Sale proceeds, and number of years.",
-      "For Companies Act: select an asset class (or custom useful life), enter Cost, Residual %, Purchase Date, and SLM or WDV method.",
+      "For Companies Act: select an asset class (or enter your own useful life), then enter Cost, Residual %, Purchase Date, and SLM or WDV method.",
       "Inspect the year-by-year schedule table and export to Excel, copy, or print.",
     ],
     formulaText:
@@ -1269,7 +1274,7 @@ export const defaultTools: ToolDoc[] = [
       {
         question: "Does this include indexation?",
         answer:
-          "No. Current rules tax long-term gains at 12.5% without indexation. Property bought before 23 July 2024 may have an option; check with a professional.",
+          "No. Current rules tax long-term gains at 12.5% without indexation. For land or a house bought before 23 July 2024, a resident individual or HUF can choose 20% with indexation if that is lower; this calculator does not work that out.",
       },
       {
         question: "Can I save tax by reinvesting?",
@@ -1302,7 +1307,7 @@ export const defaultTools: ToolDoc[] = [
     seo: {
       title: "TDS Rate Finder — Section, Rate & Limit | Farukh Khan",
       description:
-        "Free TDS rate finder for India. Search rent, contractor, professional fees or commission to see the TDS section, rate for individuals, companies and no PAN, threshold and due date.",
+        "Free TDS rate finder for India. Search rent, contractor, professional fees, property or commission to see the TDS section, rate for individuals, companies and no PAN, threshold and due date.",
     },
     heading: { lead: "TDS Rate", accent: "Finder" },
     lead: "Not sure which TDS section applies? Type the kind of payment and see the section, the rate for different payees, the annual limit, when to deposit and which return to file.",
@@ -1330,7 +1335,7 @@ export const defaultTools: ToolDoc[] = [
       {
         question: "Does the limit apply to each payment?",
         answer:
-          "Some sections apply the limit to each payment and some to the total in a year. The card tells you which.",
+          "Some sections apply the limit to each payment, rent to each month, and most to the total in a year. The card tells you which.",
       },
       {
         question: "Where do I calculate the TDS amount?",
