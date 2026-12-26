@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { DownloadIcon } from "@/components/common/Icons";
 import FileDropzone from "@/components/tools/fields/FileDropzone";
 import DataTable, { type DataTableColumn } from "@/components/tools/result/DataTable";
+import DownloadExcelButton, { DownloadButton } from "@/components/tools/result/DownloadExcelButton";
 import SavedInputsBar from "@/components/tools/shell/SavedInputsBar";
 import {
+  bankToTallySheet,
   cleanBankStatement,
   DEFAULT_CATEGORY_RULES,
   DEFAULT_NOISE_PATTERNS,
@@ -15,7 +16,8 @@ import {
   type CategoryRule,
   type CleanedBankRow,
 } from "@/lib/tools/bank";
-import type { CellScalar } from "@/lib/tools/excel";
+import { formatDmy } from "@/lib/tools/dateInput";
+import { type CellScalar, parseFlexibleDate } from "@/lib/tools/excel";
 import { formatINR } from "@/lib/tools/money";
 import { downloadCsv, downloadXlsx, readRawSpreadsheetGrid } from "@/lib/tools/spreadsheetIo";
 import { hasLocalKey, readLocalJson, removeLocalKey, writeLocalJson } from "@/lib/tools/storage";
@@ -40,6 +42,7 @@ export default function BankCleanerTool() {
   const [rules, setRules] = useState<CategoryRule[]>(() => readLocalJson(RULES_STORAGE_KEY, DEFAULT_CATEGORY_RULES));
   const [noiseText, setNoiseText] = useState(DEFAULT_NOISE_PATTERNS.join("\n"));
   const [hasSaved, setHasSaved] = useState(() => hasLocalKey(RULES_STORAGE_KEY));
+  const [bankLedger, setBankLedger] = useState("Bank Account");
   const [error, setError] = useState<string | null>(null);
 
   const handleFile = async (files: File[]) => {
@@ -50,7 +53,7 @@ export default function BankCleanerTool() {
       const sheets = await readRawSpreadsheetGrid(file);
       const first = sheets.find((s) => s.grid.length > 1) ?? sheets[0];
       if (!first || first.grid.length < 2) {
-        setError("Could not find statement rows in the file.");
+        setError("No transactions were found in this file.");
         return;
       }
       const hIdx = detectBankHeaderRow(first.grid);
@@ -60,7 +63,7 @@ export default function BankCleanerTool() {
       setRawRows(first.grid.slice(hIdx + 1));
       setMapping(detectBankColumns(hdrs));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to read bank statement.");
+      setError(err instanceof Error ? err.message : "This bank statement could not be read.");
     }
   };
 
@@ -88,34 +91,41 @@ export default function BankCleanerTool() {
     headers: [
       "Date",
       "Mode",
-      "Counterparty",
+      "Paid To / Received From",
       "Reference",
-      "Clean Narration",
+      "Narration",
       "Debit",
       "Credit",
       "Balance",
       "Ledger",
-      "Flags",
+      "Check",
+      "Original Narration",
     ],
     rows: res.rows.map((r) => [
-      r.date,
+      parseFlexibleDate(r.date) ?? r.date,
       r.mode,
       r.counterparty,
       r.reference,
       r.cleanNarration,
-      r.debit,
-      r.credit,
-      r.balance ?? "",
+      r.debit || null,
+      r.credit || null,
+      r.balance,
       r.ledger,
-      [r.balanceMismatch ? "BALANCE_MISMATCH" : "", r.isDuplicate ? "DUPLICATE" : ""].filter(Boolean).join("; "),
+      [r.balanceMismatch ? `Balance should be ${r.expectedBalance}` : "", r.isDuplicate ? "Possible duplicate" : ""].filter(Boolean).join("; "),
+      r.rawNarration,
     ]),
   });
 
   const columns: DataTableColumn<CleanedBankRow>[] = [
-    { key: "date", label: "Date", sortValue: (r) => r.date, render: (r) => <span className="whitespace-nowrap">{r.date}</span> },
+    { key: "date", label: "Date", sortValue: (r) => r.date, render: (r) => <span className="whitespace-nowrap">{formatDmy(r.date) || r.date}</span> },
     { key: "mode", label: "Mode", sortValue: (r) => r.mode, render: (r) => <span className="rounded-full bg-[#e7eeff] px-2 py-0.5 text-xs font-semibold text-brand">{r.mode}</span> },
-    { key: "party", label: "Counterparty / Ref", render: (r) => <span>{r.counterparty || r.reference || "—"}</span> },
-    { key: "narr", label: "Clean Narration", render: (r) => <span className="line-clamp-2 max-w-[280px] text-xs">{r.cleanNarration}</span> },
+    { key: "party", label: "Paid To / From", render: (r) => <span>{r.counterparty || r.reference || "—"}</span> },
+    { key: "narr", label: "Narration", render: (r) => (
+      <span title={r.rawNarration} className="line-clamp-2 max-w-[280px] text-xs">
+        {r.isDuplicate ? <strong className="text-[#92400e]">Possible duplicate: </strong> : null}
+        {r.cleanNarration}
+      </span>
+    ) },
     { key: "dr", label: "Debit", align: "right", sortValue: (r) => r.debit, render: (r) => (r.debit > 0 ? formatINR(r.debit) : "—") },
     { key: "cr", label: "Credit", align: "right", sortValue: (r) => r.credit, render: (r) => (r.credit > 0 ? formatINR(r.credit) : "—") },
     {
@@ -125,7 +135,7 @@ export default function BankCleanerTool() {
       render: (r) => (
         <span className={r.balanceMismatch ? "font-semibold text-[#b91c1c]" : ""}>
           {r.balance !== null ? formatINR(r.balance) : "—"}
-          {r.balanceMismatch ? " ⚠" : ""}
+          {r.balanceMismatch ? <span className="block text-xs">should be {formatINR(r.expectedBalance ?? 0)}</span> : null}
         </span>
       ),
     },
@@ -149,19 +159,21 @@ export default function BankCleanerTool() {
     <div className="flex flex-col gap-6">
       <SavedInputsBar
         hasSaved={hasSaved}
-        saveLabel="Save category rules locally"
+        saveLabel="Remember my rules"
         onSave={() => {
-          if (writeLocalJson(RULES_STORAGE_KEY, rules)) setHasSaved(true);
+          if (!writeLocalJson(RULES_STORAGE_KEY, rules)) return "Could not save in this browser";
+          setHasSaved(true);
         }}
         onClear={() => {
           removeLocalKey(RULES_STORAGE_KEY);
           setHasSaved(false);
+          setRules(DEFAULT_CATEGORY_RULES);
         }}
       />
 
       <div className="rounded-3xl border border-[#e6e6e6] bg-white p-5 shadow-[0_24px_50px_-20px_rgb(15_23_42/0.14)] sm:p-7">
         <FileDropzone
-          label="Upload Bank Statement (.xlsx or .csv — v1 does not support PDF)"
+          label="Upload Bank Statement (Excel or CSV, not PDF)"
           accept=".xlsx,.csv"
           onFiles={handleFile}
           selectedNames={fileName ? [`${fileName} (${rawRows.length} rows)`] : []}
@@ -176,10 +188,10 @@ export default function BankCleanerTool() {
         {headers.length > 0 ? (
           <div className="mt-6 flex flex-col gap-5 border-t border-[#eceef2] pt-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-h4 text-ink">Column Mapping & Date Format</h2>
-              <label className="flex items-center gap-2 text-xs font-medium text-ink-black">
-                <input type="checkbox" checked={dayFirst} onChange={(e) => setDayFirst(e.target.checked)} className="size-4 accent-brand" />
-                <span>Indian Date Format (DD/MM/YYYY)</span>
+              <h2 className="text-h4 text-ink">Check Columns</h2>
+              <label className="flex items-center gap-2.5 text-sm font-medium text-ink-black">
+                <input type="checkbox" checked={dayFirst} onChange={(e) => setDayFirst(e.target.checked)} />
+                <span>Dates are day first (DD/MM/YYYY)</span>
               </label>
             </div>
 
@@ -190,10 +202,10 @@ export default function BankCleanerTool() {
                   ["narrationCol", "Narration *", true],
                   ["debitCol", "Debit / Withdrawal", false],
                   ["creditCol", "Credit / Deposit", false],
-                  ["amountCol", "Single Signed Amount", false],
-                  ["drCrFlagCol", "Dr/Cr Indicator Col", false],
+                  ["amountCol", "Amount (one column for both)", false],
+                  ["drCrFlagCol", "Dr / Cr Column", false],
                   ["balanceCol", "Running Balance", false],
-                  ["referenceCol", "Ref / Cheque Col", false],
+                  ["referenceCol", "Reference / Cheque No.", false],
                 ] as const
               ).map(([key, label, req]) => (
                 <div key={key} className="flex flex-col gap-1">
@@ -219,7 +231,7 @@ export default function BankCleanerTool() {
 
             <details className="rounded-2xl bg-[#f8f9fc] p-4">
               <summary className="cursor-pointer text-sm font-semibold text-ink-black">
-                Category Rules ({rules.length}) & Noise Regexes
+                Ledger Rules ({rules.length}): choose the ledger by a word in the narration
               </summary>
               <div className="mt-4 grid gap-5 lg:grid-cols-2">
                 <div className="flex flex-col gap-2">
@@ -230,7 +242,7 @@ export default function BankCleanerTool() {
                         value={r.keyword}
                         onChange={(e) => setRules((prev) => prev.map((x, idx) => (idx === i ? { ...x, keyword: e.target.value } : x)))}
                         placeholder="Keyword"
-                        className="h-9 flex-1 rounded-lg border border-[#e6e6e6] bg-white px-2.5 text-xs"
+                        className="h-9 min-w-0 flex-1 rounded-lg border border-[#e6e6e6] bg-white px-2.5 text-xs"
                       />
                       <span className="text-xs text-muted">→</span>
                       <input
@@ -238,12 +250,13 @@ export default function BankCleanerTool() {
                         value={r.ledger}
                         onChange={(e) => setRules((prev) => prev.map((x, idx) => (idx === i ? { ...x, ledger: e.target.value } : x)))}
                         placeholder="Ledger Name"
-                        className="h-9 flex-1 rounded-lg border border-[#e6e6e6] bg-white px-2.5 text-xs"
+                        className="h-9 min-w-0 flex-1 rounded-lg border border-[#e6e6e6] bg-white px-2.5 text-xs"
                       />
                       <button
                         type="button"
                         onClick={() => setRules((prev) => prev.filter((_, idx) => idx !== i))}
-                        className="text-xs text-[#f83434]"
+                        aria-label={`Remove rule ${r.keyword}`}
+                        className="grid size-9 place-items-center text-base text-[#f83434]"
                       >
                         ×
                       </button>
@@ -258,7 +271,7 @@ export default function BankCleanerTool() {
                   </button>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-medium text-muted">Noise Regexes to Strip (one per line)</label>
+                  <label className="text-xs font-medium text-muted">Advanced: text or patterns to remove from narrations (one per line)</label>
                   <textarea
                     rows={5}
                     value={noiseText}
@@ -285,7 +298,7 @@ export default function BankCleanerTool() {
               </span>
               {cleaned.balanceMismatchCount > 0 ? (
                 <span className="rounded-full bg-[#fef3c7] px-3.5 py-1.5 font-semibold text-[#92400e]">
-                  {cleaned.balanceMismatchCount} balance mismatch(es)
+                  {cleaned.balanceMismatchCount} balance(s) do not add up
                 </span>
               ) : null}
               {cleaned.duplicateCount > 0 ? (
@@ -296,32 +309,51 @@ export default function BankCleanerTool() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
+              <DownloadExcelButton
+                fileName="cleaned-bank-statement.xlsx"
+                disabled={!cleaned.rows.length}
+                sheets={() => [{ name: "Cleaned Statement", ...exportRows(cleaned), moneyColumns: [5, 6, 7] }]}
+              />
+              <DownloadButton
+                outline
+                label="Download as CSV"
+                disabled={!cleaned.rows.length}
+                onDownload={() => {
                   const exp = exportRows(cleaned);
-                  void downloadCsv(exp.headers, exp.rows, "cleaned-bank-statement.csv");
+                  return downloadCsv(exp.headers, exp.rows, "cleaned-bank-statement.csv");
                 }}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#e6e6e6] px-4 text-xs font-semibold hover:border-brand"
-              >
-                <DownloadIcon />
-                <span>Export CSV</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const exp = exportRows(cleaned);
-                  void downloadXlsx([{ name: "Cleaned Statement", headers: exp.headers, rows: exp.rows }], "cleaned-bank-statement.xlsx");
-                }}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-brand px-5 text-xs font-semibold text-white"
-              >
-                <DownloadIcon />
-                <span>Export Excel (.xlsx)</span>
-              </button>
+              />
             </div>
           </div>
 
-          <DataTable rows={cleaned.rows} columns={columns} rowKey={(r) => String(r.rowNumber)} />
+          {cleaned.uncategorisedCount > 0 ? (
+            <p className="text-sm text-muted">
+              {cleaned.uncategorisedCount} row(s) have no ledger yet. Add a word from their narration under Ledger Rules above.
+            </p>
+          ) : null}
+
+          <div className="flex flex-col gap-3 rounded-2xl bg-[#f8f9fc] p-4 sm:flex-row sm:items-end sm:justify-between">
+            <label className="flex flex-1 flex-col gap-1.5 text-sm font-medium text-ink-black">
+              <span>Taking this to Tally? Write your bank ledger&apos;s name as it is in Tally</span>
+              <input
+                type="text"
+                value={bankLedger}
+                onChange={(e) => setBankLedger(e.target.value)}
+                className="h-11 max-w-md rounded-xl border border-[#e6e6e6] bg-white px-3 text-sm font-normal outline-none focus:border-brand"
+              />
+              <span className="text-xs font-normal text-muted">Upload the downloaded file in our Excel to Tally tool. Rows with no ledger go to Suspense A/c.</span>
+            </label>
+            <DownloadButton
+              outline
+              label="Download for Tally"
+              disabled={!cleaned.rows.length}
+              onDownload={() => downloadXlsx([bankToTallySheet(cleaned.rows, bankLedger)], "bank-vouchers-for-tally.xlsx")}
+            />
+          </div>
+
+          <DataTable
+            emptyText="No transactions could be read. Check that Date, Narration and the amount columns above are right."
+            rows={cleaned.rows} columns={columns} rowKey={(r) => String(r.rowNumber)} />
         </div>
       ) : null}
     </div>

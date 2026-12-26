@@ -237,7 +237,7 @@ export const defaultTools: ToolDoc[] = [
       {
         question: "How is HRA exemption calculated?",
         answer:
-          "HRA exemption is the lowest of: (1) actual HRA received, (2) rent paid minus 10% of basic salary, or (3) 50% of basic salary for metro cities (Delhi, Mumbai, Kolkata, Chennai) and 40% for non-metro cities.",
+          "HRA exemption is the lowest of: (1) actual HRA received, (2) rent paid minus 10% of basic salary, or (3) 50% of basic salary in Delhi, Mumbai, Kolkata and Chennai (from FY 2026-27 also Bengaluru, Hyderabad, Pune and Ahmedabad) and 40% in other cities.",
       },
       {
         question: "What is marginal relief on tax rebate or surcharge?",
@@ -270,20 +270,20 @@ export const defaultTools: ToolDoc[] = [
   {
     title: "Compliance Due-Date Calendar",
     slug: "compliance-calendar",
-    shortDescription: "Monthly & list calendar of GST, TDS, ITR, ROC & PF/ESI due dates with .ics export.",
+    shortDescription: "Monthly & list calendar of GST, TDS, ITR, ROC & PF/ESI due dates you can add to your calendar.",
     icon: "calendar",
     seo: {
       title: `GST, TDS & ITR Compliance Due-Date Calendar (${YEAR}) | Farukh Khan`,
       description:
-        "Free Indian tax & statutory compliance calendar for GST, TDS, Income Tax, Advance Tax, ROC, and PF/ESI due dates with filters and .ics calendar download.",
+        "Free Indian tax & statutory compliance calendar for GST, TDS, Income Tax, Advance Tax, ROC, and PF/ESI due dates with filters. Add them to Google, Apple or Outlook Calendar.",
     },
     heading: { lead: "Compliance Due-Date", accent: "Calendar" },
-    lead: "Stay ahead of monthly GST, TDS, Advance Tax, ITR, ROC, and PF/ESI deadlines. Filter by category, mark items done locally, or download an .ics file for Google, Apple, or Outlook Calendar.",
+    lead: "Stay ahead of monthly GST, TDS, Advance Tax, ITR, ROC, and PF/ESI deadlines. Filter by category, mark items done locally, or add the dates to Google, Apple, or Outlook Calendar.",
     howItWorks: [
       "Browse Month grid or List view across any month of the year.",
       "Filter deadlines by category (GST, TDS, Income tax, ROC, PF/ESI) or taxpayer type.",
       "Click any compliance item to read its form, period, official extension note, and portal link.",
-      "Click 'Mark done' (stored only in your browser) or 'Download .ics' to add reminders 2 days before each due date.",
+      "Click 'Mark done' (stored only in your browser) or 'Add to Calendar' to save the dates in your own calendar.",
     ],
     formulaText:
       "Recurring monthly and quarterly filings (such as GSTR-1 on the 11th, GSTR-3B on the 20th, and TDS challans on the 7th) combine with annual statutory deadlines and any official extensions published in Sanity.",
@@ -296,9 +296,9 @@ export const defaultTools: ToolDoc[] = [
           "No. Dates are shown exactly as published by the relevant department. Unless an official circular extends a deadline, you should plan payments and filings on or before the published date.",
       },
       {
-        question: "How does the .ics download work?",
+        question: "How does Add to Calendar work?",
         answer:
-          "Clicking 'Download .ics' generates a standard RFC 5545 calendar file directly in your browser with all-day events and a 2-day advance reminder alarm.",
+          "For Apple Calendar and Outlook, download the calendar file and open it: every deadline shown is added as an all-day event with a reminder two days before. For Google Calendar, sign in to Google first, then choose a deadline and press Save; Google uses your own reminder settings.",
       },
       {
         question: "Where is my 'Mark done' status saved?",
@@ -512,7 +512,7 @@ export const defaultTools: ToolDoc[] = [
   {
     title: "GSTR-2B vs Purchase Register Reconciliation",
     slug: "gstr-2b-reconciliation",
-    shortDescription: "Match GSTR-2B against your purchase register in a browser Web Worker and download an Excel report.",
+    shortDescription: "Match GSTR-2B with your purchase register and download an Excel report of what is missing or different.",
     icon: "reconcile",
     badge: "New",
     seo: {
@@ -521,42 +521,42 @@ export const defaultTools: ToolDoc[] = [
         "Free browser-only GSTR-2B vs purchase register Excel/CSV/JSON reconciliation tool. Exact, loose, and fuzzy invoice matching with multi-sheet Excel download.",
     },
     heading: { lead: "GSTR-2B", accent: "Reconciliation" },
-    lead: "Upload your GSTR-2B export and purchase register to match invoices across exact, loose, and fuzzy passes inside a fast Web Worker — with zero data leaving your computer.",
+    lead: "Upload your GSTR-2B and your purchase register to see which invoices match, which differ in amount, and which are missing on either side. Your files stay on your computer.",
     howItWorks: [
       "Upload your GSTR-2B file (.xlsx or portal .json) and your Purchase Register (.xlsx or .csv).",
-      "Review or adjust auto-detected column mappings (GSTIN, Invoice No, Date, Taxable, IGST, CGST, SGST, Total).",
-      "Set rupee tolerance (default ₹1) and date window (default ±3 days), then click Run Reconciliation.",
-      "Inspect Matched, Mismatched, Only in Books, and Only in 2B tabs — force-match pairs manually if needed — and export a 5-sheet Excel report.",
+      "Check that the right columns were found (GSTIN, invoice number, date, taxable value, IGST, CGST, SGST, total).",
+      "Set how small a difference to ignore (₹1 to start with), then click Match Invoices.",
+      "See Matched, Amount Differs, Only in Books and Only in 2B, link any pair yourself if needed, and download the Excel report.",
     ],
     formulaText:
-      "4-pass greedy matching: (1) Exact GSTIN + exact invoice + amounts within tolerance; (2) Loose invoice key (ignoring spaces, slashes, hyphens, leading zeros); (3) Fuzzy Levenshtein ≥ 0.85 within date window; (4) Invoice match with tax difference beyond tolerance.",
+      "Invoices of the same GSTIN are matched in four steps: (1) same invoice number and amount; (2) same number written differently (spaces, slashes, hyphens and leading zeros are ignored); (3) a very similar number with the same amount and a close date, shown as Probable; (4) same number but a different amount, shown as Amount Differs.",
     workedExample:
-      "Invoice 'INV/001' in books vs 'INV-1' in GSTR-2B with matching GSTIN and ₹0.40 rounding difference is automatically linked in Pass 2 (Loose Match) within ₹1 tolerance.",
+      "Invoice 'INV/001' in books vs 'INV-1' in GSTR-2B with matching GSTIN and ₹0.40 rounding difference is matched automatically, because only the way the number is written is different.",
     faqs: [
       {
         question: "Do my GSTR-2B or purchase invoices get uploaded to a server?",
         answer:
-          "Never. All spreadsheet parsing and invoice matching run inside a local Web Worker in your browser tab. Clicking 'Clear data' immediately wipes memory.",
+          "Never. Your files are read and matched inside your own browser. Click Clear Data to remove them from the page.",
       },
       {
         question: "How large a file can the reconciliation handle?",
         answer:
-          "The Web Worker engine is designed to process up to 50,000 rows per file without freezing the interface.",
+          "Up to 50,000 rows in each file, and up to 25 MB.",
       },
       {
         question: "How are Credit Notes and Debit Notes handled?",
         answer:
-          "Credit notes and negative entries are matched as signed amounts so reversals don't falsely match positive invoices.",
+          "They are read from the B2B-CDNR sheet of the GSTR-2B Excel file, or from the JSON file. Credit notes count as minus amounts, so they never match a normal invoice. Amended invoices (B2BA) are not matched.",
       },
       {
         question: "What happens to B2C rows with blank GSTIN?",
         answer:
-          "Rows with blank supplier GSTINs are excluded from B2B GSTIN matching and reported separately in the summary count.",
+          "They are left out, because GSTR-2B covers only registered suppliers. The result shows how many rows were left out.",
       },
       {
         question: "Can I manually link an unmatched invoice?",
         answer:
-          "Yes. You can select one 'Only in Books' row and one 'Only in 2B' row and click 'Force Match' before exporting your Excel report.",
+          "Yes. Select the invoice in Only in Books and in Only in 2B, then click Link These Two. The Excel report includes it.",
       },
       {
         question: "Does this support portal JSON exports as well as Excel?",
@@ -574,7 +574,7 @@ export const defaultTools: ToolDoc[] = [
   {
     title: "Excel to Tally XML Converter",
     slug: "excel-to-tally",
-    shortDescription: "Convert voucher Excel/CSV sheets into Tally-importable XML with balance & date validation.",
+    shortDescription: "Turn your Excel voucher sheet into a file Tally can import, with debit, credit and date checks.",
     icon: "tally",
     badge: "Beta",
     seo: {
@@ -583,15 +583,15 @@ export const defaultTools: ToolDoc[] = [
         "Convert Sales, Purchase, Receipt, Payment, Journal & Contra spreadsheets into Tally XML in your browser. Includes sample template and voucher validation.",
     },
     heading: { lead: "Excel To", accent: "Tally XML" },
-    lead: "Turn multi-line Excel or CSV voucher sheets into Tally-importable XML files with automated debit/credit balance checks, date formatting, and optional ledger master stubs.",
+    lead: "Turn an Excel or CSV sheet of vouchers into a file you can import into Tally. Every voucher is checked for equal debit and credit, and new ledgers can be created too.",
     howItWorks: [
-      "Download our ready-made Excel template or upload your existing voucher sheet (.xlsx or .csv).",
-      "Map your columns to Voucher Type, Date, Voucher Number, Ledger Name, Debit/Credit (or signed amount), and Narration.",
-      "Review the validation report for unbalanced vouchers, missing ledgers, invalid dates, or duplicate numbers.",
-      "Enter your exact Tally Company Name, download the XML, and test import in a backup/test Tally company first.",
+      "Download our sample Excel file to see the layout, or upload your own voucher sheet (Excel or CSV).",
+      "Check that the right columns were found: date, voucher type, voucher number, ledger name, debit, credit and narration.",
+      "Fix any voucher shown with a problem, such as unequal debit and credit or a wrong date. Those vouchers are left out of the file.",
+      "Download the Tally file and import it into a backup or test company first. If some ledgers are new, import the ledger file before it.",
     ],
     formulaText:
-      "Rows sharing the same Voucher Type + Voucher Number are grouped into one Tally VOUCHER message. Tally sign rule: Debit entries carry negative amounts with ISDEEMEDPOSITIVE=Yes; Credit entries carry positive amounts with ISDEEMEDPOSITIVE=No.",
+      "Rows with the same voucher type and number become one voucher. You can leave the date and number blank on its other rows. Tally sign rule: Debit entries carry negative amounts with ISDEEMEDPOSITIVE=Yes; Credit entries carry positive amounts with ISDEEMEDPOSITIVE=No.",
     workedExample:
       "A Purchase voucher #PUR-101 with Purchase @18% (Dr ₹10,000), CGST Input (Dr ₹900), SGST Input (Dr ₹900), and ABC Traders (Cr ₹11,800) balances to ₹0 and exports as one multi-line Tally XML voucher.",
     faqs: [
@@ -603,12 +603,12 @@ export const defaultTools: ToolDoc[] = [
       {
         question: "Which voucher types are supported?",
         answer:
-          "Sales, Purchase, Receipt, Payment, Journal, and Contra vouchers are supported, including multi-line GST ledger entries.",
+          "Sales, Purchase, Receipt, Payment, Journal, Contra, Credit Note and Debit Note, with as many ledger lines as you need. Stock and order vouchers are not supported.",
       },
       {
         question: "What if my Excel has ledgers not yet created in Tally?",
         answer:
-          "Enable 'Include Ledger Master creation XML' (and optionally list existing ledgers to skip) to generate Sundry / Indirect master creation tags above the vouchers.",
+          "Tick 'Some of these ledgers are not in my Tally yet', check the group of each new ledger, and download the ledger file. Import it under Masters before the voucher file.",
       },
       {
         question: "How are XML special characters like '&' handled?",
@@ -636,7 +636,7 @@ export const defaultTools: ToolDoc[] = [
   {
     title: "Bank Statement Cleaner",
     slug: "bank-statement-cleaner",
-    shortDescription: "Clean noisy bank CSV/Excel exports, extract UPI/NEFT/IMPS tags, check balances & apply ledger rules.",
+    shortDescription: "Turn a bank statement into a clean sheet with names, references and ledgers, and check that balances add up.",
     icon: "bank",
     badge: "New",
     seo: {
@@ -647,10 +647,10 @@ export const defaultTools: ToolDoc[] = [
     heading: { lead: "Bank Statement", accent: "Cleaner" },
     lead: "Turn messy bank CSV and Excel downloads into structured accounting sheets: extract UPI/NEFT/IMPS counterparties, verify running balances, flag duplicates, and tag ledgers automatically.",
     howItWorks: [
-      "Upload your bank statement in .xlsx or .csv format (up to 25 MB; PDF statements are not supported in v1).",
-      "Confirm the auto-detected header row and column layout (separate Dr/Cr, single signed amount, or Dr/Cr flag).",
-      "Customise keyword-to-ledger rules (saved locally on request) and review UPI/NEFT/IMPS mode & counterparty extraction.",
-      "Inspect running balance mismatches and duplicate flags, then export clean Excel or Tally-ready CSV.",
+      "Upload your bank statement in .xlsx or .csv format (up to 25 MB; PDF statements are not supported).",
+      "Check that the right columns were found. Separate debit and credit columns, or one amount column with Dr / Cr, both work.",
+      "Set your ledger rules, for example SWIGGY goes to Staff Welfare. You can ask the browser to remember them.",
+      "Look at any balance that does not add up and any possible duplicate, then download Excel, CSV or a sheet for our Excel to Tally tool.",
     ],
     formulaText:
       "Running Balance Check: Expected Balance(i) = Balance(i − 1) + Credit(i) − Debit(i). Any row differing by more than ₹0.01 is flagged for review.",
@@ -660,7 +660,7 @@ export const defaultTools: ToolDoc[] = [
       {
         question: "Why are PDF bank statements not supported yet?",
         answer:
-          "Every Indian bank formats PDF tables differently with multi-line wraps. v1 focuses on accurate CSV and Excel statements downloaded from netbanking portals.",
+          "Every bank lays out its PDF differently, so amounts can be read wrongly. Download the Excel or CSV statement from net banking instead.",
       },
       {
         question: "Can it handle statements where Debit and Credit are in one column?",
@@ -675,17 +675,17 @@ export const defaultTools: ToolDoc[] = [
       {
         question: "Can I export straight into the Excel to Tally tool?",
         answer:
-          "Yes. Export as Excel or Tally-ready CSV with clean Date, Ledger, Debit, Credit, and Narration columns.",
+          "Yes. Write your bank ledger's name and click Download for Tally. Money out becomes a Payment voucher and money in a Receipt voucher. Upload that file in the Excel to Tally tool.",
       },
       {
         question: "Are my keyword categorisation rules saved?",
         answer:
-          "Only if you click 'Save rules locally', which stores your keyword list in your browser's localStorage and never on a server.",
+          "Only if you click 'Remember my rules'. They are kept in your own browser, never on a server.",
       },
       {
         question: "Does it strip repetitive bank noise from narrations?",
         answer:
-          "Yes. Extra whitespace, repeated slashes, and configurable reference noise blocks are cleaned while preserving the original narration in a separate reference column.",
+          "Yes. Extra whitespace, repeated slashes, and configurable reference noise blocks are cleaned, and the bank's original narration is kept in its own column in the download.",
       },
     ],
     relatedSlugs: ["excel-to-tally", "excel-toolkit", "gstr-2b-reconciliation"],
@@ -710,11 +710,11 @@ export const defaultTools: ToolDoc[] = [
     howItWorks: [
       "Pick any of the five specialised tools below depending on the spreadsheet task.",
       "Drop your .xlsx or .csv files locally — nothing is ever uploaded to a server.",
-      "Select the sheet and target columns, and preview the first 100 rows plus a 'what changed' summary.",
-      "Download the cleaned .xlsx workbook or .zip archive directly.",
+      "Choose the sheet and columns, and see the first 100 rows with a note of what changed.",
+      "Download the finished Excel file, or a ZIP when you split into many files.",
     ],
     formulaText:
-      "Each utility runs pure TypeScript array transformations in memory and builds valid .xlsx files via write-excel-file (or ZIP archives for multi-file splits).",
+      "Each tool reads your file in the browser, makes only the change you choose, and saves a new Excel file. Your original file is never changed.",
     workedExample:
       "Use 'Split Excel by Column' on a 2,000-row ledger dump grouped by 'Branch' to download one separate .xlsx file per branch inside a single ZIP archive.",
     faqs: [
@@ -776,15 +776,15 @@ export const defaultTools: ToolDoc[] = [
       "Drop two or more .xlsx or .csv files into the dropzone.",
       "Choose whether to include a 'Source File' column so you can trace every row back.",
       "Review the combined row count and preview the first 100 rows.",
-      "Click Download Merged Excel (.xlsx).",
+      "Click Download as Excel.",
     ],
-    formulaText: "Headers are aligned by column name (union of all headers) so files with slightly different column order still stack cleanly.",
+    formulaText: "Columns are matched by their heading, ignoring capital letters and extra spaces, so files with a different column order still join correctly. Title rows above the headings are left out.",
     workedExample: "Merging April_Sales.csv (420 rows) and May_Sales.xlsx (390 rows) creates one 810-row workbook with matching headers.",
     faqs: [
       { question: "What if two files have columns in a different order?", answer: "Columns are matched by header name so values align under the right heading even if column positions differ." },
       { question: "Can I merge .csv and .xlsx files together?", answer: "Yes, both formats can be dropped into the same batch." },
-      { question: "Does it track which file each row came from?", answer: "Yes, enable 'Add Source File column' to stamp each row with its original filename." },
-      { question: "Which sheet is read from multi-sheet workbooks?", answer: "The first sheet of each workbook is read by default, or you can merge all sheets." },
+      { question: "Does it track which file each row came from?", answer: "Yes, keep the 'which file each row came from' option ticked." },
+      { question: "Which sheet is read from multi-sheet workbooks?", answer: "The first sheet of each file. If a file has more sheets, you can tick an option to join every sheet." },
       { question: "Is there any limit on file privacy?", answer: "Files are processed strictly in your browser and never sent over the network." },
       { question: "What format is the output?", answer: "A clean .xlsx file ready for Excel or Tally prep." },
     ],
@@ -809,15 +809,15 @@ export const defaultTools: ToolDoc[] = [
     lead: "Break a master ledger, sales register, or payroll sheet into separate Excel files (packaged as a ZIP) or separate worksheet tabs grouped by any column.",
     howItWorks: [
       "Upload an .xlsx or .csv file and select the worksheet to split.",
-      "Choose the grouping column (e.g., State, Branch, Party Name, or Month).",
+      "Choose the column to split by, such as State, Branch or Party Name.",
       "Choose whether to export a ZIP of separate .xlsx files or one multi-tab .xlsx workbook.",
       "Preview the group counts and download instantly.",
     ],
-    formulaText: "Rows are grouped by trimmed column value; blank values are placed in an 'Unspecified' group.",
+    formulaText: "Rows are grouped by trimmed column value; blank cells go into a group named 'Blank'. Capital letters and extra spaces are ignored, so Delhi and DELHI stay together.",
     workedExample: "Splitting a 1,200-row sales sheet by 'State' creates 12 clean state-wise Excel files inside one ZIP download.",
     faqs: [
-      { question: "Can I download separate files in one ZIP?", answer: "Yes, choose 'Separate .xlsx files (ZIP)' to get one Excel file per unique value." },
-      { question: "Can I keep everything in one workbook with multiple tabs?", answer: "Yes, select 'Multiple sheets in one .xlsx' and each group gets its own sanitised sheet name." },
+      { question: "Can I download separate files in one ZIP?", answer: "Yes, choose 'Separate Excel files (in one ZIP)' to get one Excel file per unique value." },
+      { question: "Can I keep everything in one workbook with multiple tabs?", answer: "Yes, choose 'One Excel file with a sheet for each'." },
       { question: "How are invalid filename characters handled?", answer: "Characters like /, \\, :, *, ?, and brackets are safely replaced so every file opens cleanly on Windows and Mac." },
       { question: "What happens to blank cells in the split column?", answer: "Rows with empty values in the chosen column are grouped into 'Blank'." },
       { question: "Are headers repeated in every output file?", answer: "Yes, the original header row is preserved at the top of every split file or tab." },
@@ -844,17 +844,17 @@ export const defaultTools: ToolDoc[] = [
     lead: "Spot and remove duplicate invoices, GSTIN entries, or bank rows based on any combination of columns, with a clear report of exactly how many rows were dropped.",
     howItWorks: [
       "Upload your .xlsx or .csv file and select the worksheet.",
-      "Tick one or more columns that define uniqueness (e.g., GSTIN + Invoice Number).",
+      "All columns are selected at first, which finds fully repeated rows. Keep only some, such as GSTIN and Invoice Number, to compare just those.",
       "Choose whether to keep the first occurrence or the last occurrence, and whether comparison is case-sensitive.",
       "Preview the cleaned rows and removed count, then download the deduplicated .xlsx.",
     ],
-    formulaText: "Composite Key = selected columns joined with a delimiter; duplicate keys beyond the retained row are filtered out.",
+    formulaText: "Two rows are duplicates when every column you selected is the same in both. Rows where all those columns are blank are kept.",
     workedExample: "Selecting 'GSTIN' + 'Invoice No' on a 500-row purchase register flags 14 duplicate entries and exports 486 unique rows.",
     faqs: [
       { question: "Can I match duplicates across multiple columns?", answer: "Yes, check any combination of columns — for example Party Name + Invoice Number + Date." },
       { question: "Should I keep first or keep last?", answer: "Keep First preserves the earliest entry; Keep Last keeps the latest revised row if revisions were appended at the bottom." },
-      { question: "Does it ignore extra leading or trailing spaces?", answer: "Yes, optional whitespace trimming prevents 'INV-1 ' and 'INV-1' from being treated as different." },
-      { question: "Can I see which rows were removed?", answer: "Yes, the summary reports exact original, unique, and removed row counts before you download." },
+      { question: "Does it ignore extra leading or trailing spaces?", answer: "Yes, extra spaces are ignored, which prevents 'INV-1 ' and 'INV-1' from being treated as different." },
+      { question: "Can I see which rows were removed?", answer: "Yes. The page shows how many rows were removed, and the Excel file lists them on a 'Removed Rows' sheet." },
       { question: "Is it safe for sensitive vendor lists?", answer: "Yes, all deduplication runs inside your browser with zero server calls." },
       { question: "What file types are supported?", answer: "Upload .xlsx or .csv and download a clean .xlsx file." },
     ],
@@ -879,8 +879,8 @@ export const defaultTools: ToolDoc[] = [
     lead: "Stop Excel formulas from breaking on text-formatted exports: convert Indian DD-MM-YYYY text dates and comma-grouped currency strings into true Excel dates and numbers.",
     howItWorks: [
       "Upload your .xlsx or .csv export and choose the sheet.",
-      "Select which columns contain dates (with DD-MM-YYYY or MM-DD-YYYY preference) and which contain numbers.",
-      "Click Apply Fixes to see exactly how many cells were converted and if any failed parsing.",
+      "Date and amount columns stored as text are selected for you. Change the selection if needed.",
+      "See how many cells were fixed, and which ones could not be read.",
       "Download the fixed .xlsx workbook ready for SUM, PIVOT, or VLOOKUP.",
     ],
     formulaText: "Numbers strip ₹, INR, spaces, commas, and convert accounting parentheses (1,200) into -1200. Dates parse DD/MM/YYYY, DD-MM-YYYY, DD-Mon-YYYY, and Excel serials.",
@@ -888,7 +888,7 @@ export const defaultTools: ToolDoc[] = [
     faqs: [
       { question: "Why do portal exports break SUM() in Excel?", answer: "Portals often export numbers as text with '₹', commas, or trailing spaces, so Excel treats them as strings and returns 0 in SUM formulas." },
       { question: "How are bracketed negative numbers handled?", answer: "Accounting negatives like '(4,500.00)' are automatically converted to -4500." },
-      { question: "Can it handle DD-MM-YYYY vs MM-DD-YYYY ambiguity?", answer: "Yes, Indian DD-MM-YYYY is the default, and you can switch to MM-DD-YYYY if your source is US-formatted." },
+      { question: "Can it handle DD-MM-YYYY vs MM-DD-YYYY ambiguity?", answer: "Yes, Indian DD-MM-YYYY is the default, and you can untick 'Day comes first' for US-style dates." },
       { question: "What happens to cells that can't be parsed?", answer: "Unparseable cells are left untouched and counted in the summary so nothing is silently lost." },
       { question: "Does it fix Excel 5-digit serial dates like 46123?", answer: "Yes, Excel serial numbers in date columns are converted to proper calendar dates." },
       { question: "Does this run offline in the browser?", answer: "Yes, completely locally in your browser." },
@@ -915,10 +915,10 @@ export const defaultTools: ToolDoc[] = [
     howItWorks: [
       "Upload your .xlsx or .csv file and select the worksheet.",
       "Pick which columns to clean (or apply to all text columns).",
-      "Choose cleaning options: trim & collapse spaces, strip non-printing/zero-width characters, and optional case conversion.",
+      "Choose cleaning options: trim & collapse spaces, remove hidden characters, and change to capital or small letters if you want.",
       "Review how many cells were modified and download your clean .xlsx file.",
     ],
-    formulaText: "Applies Unicode-aware non-printing character removal ([\\u0000-\\u001F\\u007F\\u00A0\\u200B-\\u200D\\uFEFF]), whitespace collapsing, and chosen casing.",
+    formulaText: "Hidden characters are removed, extra spaces become one space, and letters change to the style you choose.",
     workedExample: "'  abc   traders  pvt ltd ' becomes 'Abc Traders Pvt Ltd' (Title Case) or 'ABC TRADERS PVT LTD' (UPPERCASE) cleanly.",
     faqs: [
       { question: "Why do VLOOKUPs fail even when two names look identical?", answer: "Hidden trailing spaces or non-breaking spaces (NBSP) from web portals often break exact string matches." },
@@ -946,15 +946,15 @@ export const defaultTools: ToolDoc[] = [
         "Create professional Indian GST tax invoices in your browser: automatic CGST+SGST or IGST split, HSN/SAC lines, round-off, amount in words, and A4 PDF print.",
     },
     heading: { lead: "GST Invoice", accent: "Generator" },
-    lead: "Build crisp, print-ready A4 GST tax invoices in your browser with automatic intra/inter-state tax splits, round-off, amount in words, local logo upload, and optional Excel export.",
+    lead: "Fill in your details and get a clean A4 GST invoice. The tool works out CGST + SGST or IGST, rounds the total, writes the amount in words, and saves the invoice as a PDF or an Excel file.",
     howItWorks: [
-      "Fill in your business (Seller) details, GSTIN, PAN, bank details, and optional logo (kept strictly in your browser).",
-      "Enter Buyer details and choose Place of Supply — the tool compares state codes to apply CGST+SGST or IGST.",
-      "Add line items with description, HSN/SAC, quantity, unit, rate, discount %, and GST rate.",
-      "Preview the live A4 layout, optionally save your template in localStorage, and click 'Print / Save as PDF'.",
+      "Clear the sample details, then fill in your business name, address, GSTIN and logo. Everything stays in your browser.",
+      "Add the buyer. The place of supply comes from the buyer's GSTIN (you can change it), and it decides between CGST + SGST and IGST.",
+      "Add each item with its HSN/SAC code, quantity, unit, rate, discount and GST rate.",
+      "See the finished invoice below the form, then click 'Print / Save as PDF' or 'Download Invoice as Excel'.",
     ],
     formulaText:
-      "Line Taxable = Qty × Rate × (1 − Discount%/100). Tax = Taxable × GST%/100 (split 50/50 into CGST+SGST when Seller State = Place of Supply, else IGST). Optional Round-off adjusts Grand Total to nearest ₹1.",
+      "Line Taxable = Qty × Rate × (1 − Discount%/100). Same state: CGST and SGST are each Taxable × half the GST rate. Another state: IGST = Taxable × GST rate. Optional round-off adjusts Grand Total to nearest ₹1.",
     workedExample:
       "A Haryana supplier (06) billing a Delhi client (07) for 10 units @ ₹1,000 with 18% GST produces ₹10,000 taxable + ₹1,800 IGST = ₹11,800 ('Eleven Thousand Eight Hundred Rupees Only').",
     faqs: [
@@ -971,22 +971,22 @@ export const defaultTools: ToolDoc[] = [
       {
         question: "Can I upload my company logo?",
         answer:
-          "Yes. Your logo image is read locally in the browser (never uploaded to a server) and embedded directly into the A4 invoice print view.",
+          "Yes. Your logo stays in your browser (it is never uploaded) and appears at the top of the printed invoice and PDF. The Excel file does not carry the logo.",
       },
       {
         question: "Can I save my seller and bank details for future invoices?",
         answer:
-          "Yes. Click 'Save template locally' to keep your seller profile, bank info, and terms in browser localStorage.",
+          "Yes. Click 'Save my business details for next time'. Your business details, logo, bank details and terms are kept in this browser only, and are filled in when you come back.",
       },
       {
         question: "How do I save the invoice as a PDF?",
         answer:
-          "Click 'Print / Save as PDF' and select 'Save as PDF' as the destination in your browser's print dialog. The print stylesheet hides website navigation automatically.",
+          "Click 'Print / Save as PDF' and select 'Save as PDF' as the destination in your browser's print dialog. Only the invoice is printed, and the PDF is named after your invoice number.",
       },
       {
-        question: "Can I also export the invoice line items to Excel?",
+        question: "Can I also download the invoice in Excel?",
         answer:
-          "Yes, click 'Download .xlsx' for a structured spreadsheet copy of the invoice.",
+          "Yes. Click 'Download Invoice as Excel' to get the full invoice in one sheet: seller, buyer, items, GST, totals, bank details and terms.",
       },
     ],
     relatedSlugs: ["amount-in-words", "gst-calculator", "gstin-pan-validator"],
@@ -1046,7 +1046,7 @@ export const defaultTools: ToolDoc[] = [
       {
         question: "Can I export the multi-year schedule to Excel?",
         answer:
-          "Yes. Click 'Download .xlsx' to save the complete year-by-year schedule for audit working papers.",
+          "Yes. Click 'Download as Excel' to save the complete year-by-year schedule for audit working papers.",
       },
     ],
     relatedSlugs: ["income-tax-calculator", "excel-to-tally", "gst-calculator"],
@@ -1191,23 +1191,23 @@ export const defaultTools: ToolDoc[] = [
     lead: "Calculate how much of your HRA is exempt from tax, and see what your CTC works out to in monthly in-hand salary after PF and professional tax.",
     howItWorks: [
       "Choose HRA Exemption or CTC to In-hand Salary at the top.",
-      "For HRA, enter basic + DA, HRA received and rent paid per month, and choose metro or non-metro.",
+      "For HRA, enter basic + DA, HRA received and rent paid per month, and choose the year and your city.",
       "For CTC, enter your annual CTC, the basic and HRA percentages, how PF is calculated and professional tax.",
       "Read the exempt HRA or the monthly take-home and the full breakdown.",
     ],
     formulaText:
-      "HRA exempt = least of (1) actual HRA received, (2) rent paid − 10% of basic + DA, (3) 50% of basic + DA in metro cities or 40% elsewhere. In-hand = CTC − employer PF − employee PF − professional tax (before income tax).",
+      "HRA exempt = least of (1) actual HRA received, (2) rent paid − 10% of basic + DA, (3) 50% of basic + DA in the eight listed cities or 40% elsewhere. In-hand = CTC − employer PF − employee PF − professional tax (before income tax).",
     workedExample:
-      "With basic + DA of ₹50,000, HRA of ₹20,000 and rent of ₹18,000 a month in a metro: limits are ₹2,40,000, ₹1,56,000 (rent less 10%) and ₹3,00,000, so ₹1,56,000 a year is exempt and ₹84,000 is taxable.",
+      "With basic + DA of ₹50,000, HRA of ₹20,000 and rent of ₹18,000 a month in Delhi: limits are ₹2,40,000, ₹1,56,000 (rent less 10%) and ₹3,00,000, so ₹1,56,000 a year is exempt and ₹84,000 is taxable.",
     faqs: [
       {
         question: "Is HRA exemption available in the new tax regime?",
         answer: "No. HRA exemption is available only under the old tax regime.",
       },
       {
-        question: "Which cities count as metro for HRA?",
+        question: "Which cities get the 50% HRA limit?",
         answer:
-          "The Income Tax rules list Delhi, Mumbai, Kolkata and Chennai at 50%. Check the latest rules for any change.",
+          "From FY 2026-27: Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Pune and Ahmedabad. For FY 2025-26 only the first four. Every other city is at 40%.",
       },
       {
         question: "Do I need rent receipts?",

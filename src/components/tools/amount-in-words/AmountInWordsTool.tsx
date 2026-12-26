@@ -75,7 +75,7 @@ export default function AmountInWordsTool() {
             ]}
           />
 
-          <label htmlFor="include-only" className="flex cursor-pointer items-center justify-between rounded-2xl border border-[#e6e6e6] px-4 py-3">
+          <label htmlFor="include-only" className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-[#e6e6e6] px-4 py-3">
             <span>
               <span className="block text-[15px] font-medium text-ink-black">Append &ldquo;Only&rdquo; suffix</span>
               <span className="block text-xs text-muted">Standard for cheques and tax invoices</span>
@@ -85,7 +85,6 @@ export default function AmountInWordsTool() {
               type="checkbox"
               checked={includeOnly}
               onChange={(e) => setIncludeOnly(e.target.checked)}
-              className="size-5 accent-brand"
             />
           </label>
 

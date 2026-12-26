@@ -1,19 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { defaultComplianceDates, defaultComplianceRules } from "@/data/taxConfig";
-import { buildIcsContent, getComplianceForMonth } from "./dates";
+import { buildIcsContent, getComplianceForMonth, googleCalendarUrl } from "./dates";
+import { addMonths, formatDmy, monthWeeks, parseDmy } from "./dateInput";
 import { calculateCompaniesActSchedule, calculateItDepreciationSchedule } from "./depreciation";
-import { calculateInvoice } from "./invoice";
+import { calculateInvoice, invoiceNumberError, invoiceProblems, invoiceSheet } from "./invoice";
 import {
   buildZipArchive,
+  findHeaderRow,
   fixDatesAndNumbersInTable,
   mergeTables,
+  parseFlexibleNumber,
   removeDuplicatesFromTable,
   splitTableByColumn,
+  suggestFixColumns,
   trimAndCleanTextInTable,
+  uniqueNames,
 } from "./excel";
-import { cleanBankStatement, DEFAULT_CATEGORY_RULES, detectBankColumns, detectBankHeaderRow, parseBankNarration } from "./bank";
-import { buildTallyXml, parseTallyVouchers } from "./tally";
-import { mapRowsToReconInvoices, parseGstr2bJson } from "./recon/normalise";
+import {
+  bankToTallySheet,
+  cleanBankStatement,
+  DEFAULT_CATEGORY_RULES,
+  detectBankColumns,
+  detectBankHeaderRow,
+  parseBankNarration,
+} from "./bank";
+import {
+  buildTallyXml,
+  detectTallyColumns,
+  guessLedgerGroups,
+  parseTallyVouchers,
+} from "./tally";
+import { detectReconColumns, mapRowsToReconInvoices, normaliseLooseInvoice, parseGstr2bJson, readPortalSheets } from "./recon/normalise";
 import { reconcileInvoices } from "./recon/match";
 
 describe("T4 Compliance calendar & ICS", () => {
@@ -39,7 +56,42 @@ describe("T4 Compliance calendar & ICS", () => {
     expect(ics).toContain("UID:test-1-20260620@farukhkhan.com");
     expect(ics).toContain("DTSTAMP:");
     expect(ics).toContain("GSTR-3B\\, Monthly");
-    expect(ics).toContain("TRIGGER:-P2D");
+    expect(ics).toContain("TRIGGER:-P1DT15H");
+  });
+
+  it("keeps ICS lines within 75 bytes without losing text, and fills in the Google link", () => {
+    const december = getComplianceForMonth(defaultComplianceDates, defaultComplianceRules, 2026, 12);
+    const ics = buildIcsContent(december);
+    expect(Math.max(...ics.split("\r\n").map((l) => new TextEncoder().encode(l).length))).toBeLessThanOrEqual(75);
+    const unfolded = ics.replace(/\r\n /g, "");
+    expect(unfolded.match(/BEGIN:VEVENT/g)).toHaveLength(december.length);
+    for (const e of december) expect(unfolded).toContain(`Source: ${e.source}`);
+
+    const entry = { ...december[0], dueDate: "2026-12-30", extendedTo: "2026-12-31" };
+    const url = new URL(googleCalendarUrl(entry));
+    expect(url.searchParams.get("dates")).toBe("20261231/20270101");
+    expect(url.searchParams.get("text")).toContain(entry.title);
+  });
+});
+
+describe("Date field", () => {
+  it("reads typed dates day first and refuses impossible ones", () => {
+    for (const text of ["1/4/2026", "01-04-2026", "01.04.2026", "01042026", " 01/04/2026 "]) expect(parseDmy(text)).toBe("2026-04-01");
+    for (const text of ["", "31/02/2026", "29/02/2026", "04/2026", "2026-04-01", "1/4/26"]) expect(parseDmy(text)).toBeUndefined();
+    expect(parseDmy("29/02/2028")).toBe("2028-02-29");
+    expect(formatDmy("2026-04-01")).toBe("01/04/2026");
+    expect(formatDmy("")).toBe("");
+  });
+
+  it("keeps the calendar on real dates across month ends and years", () => {
+    expect(addMonths("2026-01-31", 1)).toBe("2026-02-28");
+    expect(addMonths("2026-01-15", -1)).toBe("2025-12-15");
+    expect(addMonths("2028-02-29", -12)).toBe("2027-02-28");
+    const april = monthWeeks("2026-04-15");
+    expect(april).toHaveLength(6);
+    expect(april[0][0]).toBe("2026-03-29");
+    expect(april[0][3]).toBe("2026-04-01");
+    expect(new Set(april.flat()).size).toBe(42);
   });
 });
 
@@ -92,6 +144,35 @@ describe("T13 Invoice generator", () => {
     });
     expect(inter.isIntraState).toBe(false);
     expect(inter.totalIgst).toBe(180);
+  });
+
+  it("keeps CGST equal to SGST, and puts the whole invoice in the Excel sheet", () => {
+    const lines = [
+      { id: "1", description: "Bolt", hsnSac: "7318", quantity: 3, unit: "Kg", rate: 33.35, discountPercent: 10, gstRatePercent: 5 },
+      { id: "2", description: "Fitting", hsnSac: "9987", quantity: 1.5, unit: "Hour", rate: 333.33, discountPercent: 0, gstRatePercent: 18 },
+    ];
+    const s = calculateInvoice({ sellerStateCode: "06", placeOfSupplyCode: "06", lines, otherCharges: 25, enableRoundOff: true });
+    // 100.05 - 10.01 = 90.04 and 500.00 before tax
+    expect(s.lines.map((l) => [l.taxableValue, l.cgst, l.sgst])).toEqual([[90.04, 2.25, 2.25], [500, 45, 45]]);
+    expect([s.totalTaxable, s.totalTax, s.beforeRoundOff, s.roundOff, s.grandTotal]).toEqual([590.04, 94.5, 709.54, 0.46, 710]);
+
+    const details = {
+      seller: { name: "A Co", address: "Line 1\nHisar", gstin: "06ABCCE1234F1Z6", pan: "ABCCE1234F", bankDetails: "Bank 1", notes: "", terms: "Pay soon" },
+      buyer: { name: "B Co", address: "Delhi", gstin: "" },
+      number: "INV/2026-27/001",
+      date: "2026-12-26",
+    };
+    const sheet = invoiceSheet(details, s, "06 — Haryana", "SGST");
+    expect(sheet.headers[0]).toBe("Tax Invoice");
+    expect(sheet.rows).toContainEqual(["Date", "26/12/2026"]);
+    expect(sheet.rows).toContainEqual(["", "Total", "", "", "", "", "", 590.04, "", 47.25, 47.25, 684.54]);
+    expect(sheet.rows[sheet.boldRows![1]].filter(Boolean)).toEqual(["Grand Total", 710]);
+
+    const states = [{ code: "06", name: "Haryana" }];
+    const rates = [{ rate: 5, label: "" }, { rate: 18, label: "" }, { rate: 12, label: "", historical: true }];
+    expect(invoiceProblems(details, lines, states, rates)).toEqual([]);
+    expect(invoiceProblems({ ...details, seller: { ...details.seller, gstin: "06ABCCE1234F1Z7" }, number: "" }, [{ ...lines[0], rate: 0, gstRatePercent: 12 }], states, rates)).toHaveLength(4);
+    expect(invoiceNumberError("INVOICE/2026-27/001")).toContain("16");
   });
 });
 
@@ -225,5 +306,110 @@ describe("T11 Excel toolkit, T10 Bank cleaner, T9 Tally XML, T8 Recon", () => {
     expect(recon.summary.mismatchCount).toBe(1);
     expect(recon.summary.onlyInBooksCount).toBe(1);
     expect(recon.summary.onlyIn2bCount).toBe(1);
+  });
+});
+
+describe("file tools with real-world files", () => {
+  const A = "07AAACA1111A1Z5";
+
+  it("reads the GST portal's two-line headings, its credit note sheet, and bills split over tax rates", () => {
+    const n = null;
+    const b2b = [
+      ["Goods and Services Tax - GSTR-2B"],
+      ["GSTIN of supplier", "Trade/Legal name", "Invoice Details", n, n, n, "Taxable Value (₹)", "Tax Amount", n, n, n],
+      [n, n, "Invoice number", "Invoice type", "Invoice Date", "Invoice Value(₹)", n, "Integrated Tax(₹)", "Central Tax(₹)", "State/UT Tax(₹)", "Cess(₹)"],
+      [A, "ALPHA", "INV/001", "Regular", "05/11/2026", 3400, 1000, 50, 0, 0, 0],
+      [A, "ALPHA", "INV/001", "Regular", "05/11/2026", 3400, 2000, 350, 0, 0, 0],
+    ];
+    const cdnr = [
+      ["GSTIN of supplier", "Trade/Legal name", "Credit note/Debit note details", n, n, n, "Taxable Value (₹)", "Tax Amount"],
+      [n, n, "Note number", "Note type", "Note date", "Note Value (₹)", n, "Integrated Tax(₹)"],
+      [A, "ALPHA", "CN-5", "Credit Note", "25/11/2026", 1180, 1000, 180],
+    ];
+    const read = readPortalSheets([{ sheetName: "Read me", grid: [["a"], ["b"]] }, { sheetName: "B2B", grid: b2b }, { sheetName: "B2B-CDNR", grid: cdnr }])!;
+    const { invoices } = mapRowsToReconInvoices(read.rows, detectReconColumns(read.headers), "2b");
+    expect(invoices).toHaveLength(1);
+    expect(invoices[0]).toMatchObject({ supplierName: "ALPHA", invoiceNo: "INV/001", taxable: 3000, igst: 400, total: 3400 });
+    expect(read.notes[0]).toMatchObject({ invoiceNo: "CN-5", taxable: -1000, igst: -180 });
+    expect(normaliseLooseInvoice("INV/001")).toBe(normaliseLooseInvoice("inv-1"));
+  });
+
+  it("does not take rate, posting date or state columns for amounts and dates", () => {
+    const h = ["Posting Date", "Party Name", "Supplier GSTIN", "State", "Invoice No", "Invoice Date", "Taxable Value", "IGST Rate", "IGST Amount", "SGST Amount", "Total GST", "Invoice Value"];
+    const m = detectReconColumns(h);
+    expect([m.supplierCol, m.gstinCol, m.invoiceNoCol, m.invoiceDateCol, m.taxableCol, m.igstCol, m.sgstCol, m.totalCol]).toEqual([1, 2, 4, 5, 6, 8, 9, 11]);
+  });
+
+  const bank = (grid: Array<Array<string | number | null>>) =>
+    cleanBankStatement({ rows: grid.slice(1), mapping: detectBankColumns(grid[0].map(String)), rules: DEFAULT_CATEGORY_RULES });
+
+  it("reads common bank layouts and leaves out totals", () => {
+    const hdfc = bank([
+      ["Date", "Narration", "Chq./Ref.No.", "Value Dt", "Withdrawal Amt.", "Deposit Amt.", "Closing Balance"],
+      ["01/04/26", "UPI-SWIGGY-SWIGGY@AXISBANK-UTIB0000100-412345678901-FOOD", "412345678901", "01/04/26", 500, null, 9500],
+      ["02/04/26", "NEFT CR-ICIC0000104-ACME CORP-ME-ICIN12345678", "ICIN12345678", "02/04/26", null, 2000, 11500],
+      [null, "STATEMENT SUMMARY :-", null, null, null, null, null],
+      [45000, "1", null, null, 500, 2000, 11500],
+    ]);
+    expect(hdfc.rows.map((r) => [r.mode, r.counterparty])).toEqual([["UPI", "SWIGGY"], ["NEFT", "ACME CORP"]]);
+    expect([hdfc.totalDebit, hdfc.totalCredit, hdfc.balanceMismatchCount]).toEqual([500, 2000, 0]);
+
+    const kotak = bank([
+      ["Date", "Description", "Amount", "Dr / Cr", "Balance"],
+      ["01/04/2026 10:15:00", "ATM WDL", "500.00", "DR", "9,500.00 Cr"],
+      ["02/04/2026 11:00:00", "BY CASH", "2,000.00", "CR", "11,500.00 Cr"],
+    ]);
+    expect([kotak.totalDebit, kotak.totalCredit, kotak.balanceMismatchCount]).toEqual([500, 2000, 0]);
+  });
+
+  it("checks newest-first balances, real duplicates and whole-word ledger rules", () => {
+    const res = bank([
+      ["Txn Date", "Description", "Debit", "Credit", "Balance"],
+      ["3 Apr 2026", "ATM WDL", "100", "", "800"],
+      ["3 Apr 2026", "ATM WDL", "100", "", "900"],
+      ["1 Apr 2026", "CURRENT ACCOUNT INTEREST", "", "10", "1,000"],
+    ]);
+    expect([res.balanceMismatchCount, res.duplicateCount]).toEqual([0, 0]);
+    expect(res.rows[2].ledger).toBe("Uncategorised");
+  });
+
+  it("keeps vouchers with a problem out of the Tally file, and reads blank repeat cells and bank sheets", () => {
+    const h = ["Date", "Voucher Type", "Voucher Number", "Ledger Name", "Debit", "Credit", "Narration"];
+    const parsed = parseTallyVouchers({
+      mapping: detectTallyColumns(h),
+      defaultVoucherType: "Purchase",
+      rows: [
+        ["15-04-2026", "Credit Note", "C1", "Sales", 100, null],
+        [null, null, null, "ABC", null, 100],
+        ["16-04-2026", "Purchase", "P2", "Purchase", 100, 0],
+        ["16-04-2026", "Purchase", "P2", "ABC", 0, 90],
+        ["17-04-2026", "Purchase", "P3", "Purchase", 50, 0],
+        ["17-04-2026", "Purchase", "P3", "ABC", 0, 50],
+        ["bad", "Purchase", "P3", "GST", 9, 0],
+      ],
+    });
+    expect(parsed.vouchers.map((v) => [v.voucherType, v.voucherNumber])).toEqual([["Credit Note", "C1"]]);
+    expect([parsed.skippedCount, parsed.issues.length]).toEqual([2, 2]);
+    expect(guessLedgerGroups(parsed.vouchers).get("abc")).toBe("Sundry Debtors");
+
+    const sheet = bankToTallySheet(bank([["Date", "Narration", "Debit", "Credit"], ["01/04/2026", "SWIGGY", "50", ""], ["02/04/2026", "X", "", "70"]]).rows, "HDFC Bank");
+    const back = parseTallyVouchers({ rows: sheet.rows, mapping: detectTallyColumns(sheet.headers), defaultVoucherType: "Journal" });
+    expect(back.issues).toEqual([]);
+    expect(back.vouchers.map((v) => [v.voucherType, v.entries.find((e) => e.isDebit)?.ledgerName])).toEqual([["Payment", "Staff Welfare"], ["Receipt", "HDFC Bank"]]);
+  });
+
+  it("keeps every column and every group in the Excel toolkit", () => {
+    const merged = mergeTables([
+      { name: "a", headers: ["Party ", "Amount", "Amount"], rows: [["A", 1, 2]] },
+      { name: "b", headers: ["AMOUNT", "party"], rows: [[3, "B"]] },
+    ]);
+    expect(merged.rows).toEqual([["A", 1, 2], ["B", 3, null]]);
+    expect(splitTableByColumn(["S"], [["Delhi"], ["DELHI "], [null]], 0).map((g) => [g.groupKey, g.rows.length])).toEqual([["Delhi", 2], ["Blank", 1]]);
+    expect(uniqueNames(["Branch A", "branch a", "Branch AB"], 8)).toEqual(["Branch A", "bran (2)", "Bran (3)"]);
+    expect(removeDuplicatesFromTable(["ID"], [[null], [null], ["a"], ["A"]], [0], { keep: "last" }).rows).toEqual([[null], [null], ["A"]]);
+    expect(findHeaderRow([["ABC Ltd"], [null], ["Date", "Party", "Amount"], ["1", "2", "3"]])).toBe(2);
+    expect(suggestFixColumns(["Date", "Amount", "Phone No"], [["15/04/2026", "₹1,200", "9876543210"]])).toEqual({ dateColumns: [0], numberColumns: [1] });
+    expect(["(4,500.00)", "500/-", "-₹20", "Rs. 1,000", "12a"].map((x) => parseFlexibleNumber(x))).toEqual([-4500, 500, -20, 1000, null]);
+    expect(trimAndCleanTextInTable(["P"], [["a\u200Bbc (india)\u00A0 ltd"]], [0], { caseMode: "title" }).rows[0][0]).toBe("Abc (India) Ltd");
   });
 });

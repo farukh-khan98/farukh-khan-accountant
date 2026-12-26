@@ -26,6 +26,7 @@ export default function FileDropzone({
   className,
 }: FileDropzoneProps) {
   const inputId = useId();
+  const types = accept.split(",").join(", ");
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,6 +38,8 @@ export default function FileDropzone({
       .split(",")
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean);
+    // Many bank and portal downloads end in .xls; the reader opens those it can and explains the rest
+    if (allowedExts.includes(".xlsx")) allowedExts.push(".xls");
 
     for (const f of files) {
       if (f.size > maxBytes) {
@@ -46,7 +49,7 @@ export default function FileDropzone({
       if (allowedExts.length) {
         const lower = f.name.toLowerCase();
         if (!allowedExts.some((ext) => lower.endsWith(ext))) {
-          setError(`Unsupported file type for "${f.name}". Accepted: ${accept}`);
+          setError(`"${f.name}" cannot be used here. Choose a file of type ${types}.`);
           return;
         }
       }
@@ -79,7 +82,7 @@ export default function FileDropzone({
         <input
           id={inputId}
           type="file"
-          accept={accept}
+          accept={accept.includes(".xlsx") ? `${accept},.xls` : accept}
           multiple={multiple}
           onKeyDown={(e) => {
             // Space opens the file picker by itself; make Enter do the same
@@ -108,7 +111,7 @@ export default function FileDropzone({
           </span>
         )}
         <span className="mt-1 text-xs text-muted">
-          {helperText ?? `Accepts ${accept} · Max ${maxSizeMb} MB · Processed locally in your browser`}
+          {helperText ?? `${types} · Up to ${maxSizeMb} MB · Stays in your browser`}
         </span>
       </label>
       {error ? (

@@ -10,6 +10,7 @@ import PrintButton from "@/components/tools/result/PrintButton";
 import ShareWhatsApp from "@/components/tools/result/ShareWhatsApp";
 import TaxConfigNote from "@/components/tools/shell/TaxConfigNote";
 import { calculateIncomeTax, type AgeBracketId, type RegimeTaxBreakdown } from "@/lib/tools/incomeTax";
+import { hraMetroCities } from "@/lib/tools/salary";
 import { formatINR } from "@/lib/tools/money";
 import { fyName, fyStartYearOf } from "@/lib/tools/today";
 import { useToday } from "@/components/tools/fields/useToday";
@@ -251,7 +252,6 @@ export default function IncomeTaxCalculator({ taxConfig }: { taxConfig: TaxConfi
                   type="checkbox"
                   checked={showHra}
                   onChange={(e) => setShowHra(e.target.checked)}
-                  className="size-4 accent-brand"
                 />
                 <span>Include HRA Exemption (Old Regime)</span>
               </label>
@@ -264,8 +264,8 @@ export default function IncomeTaxCalculator({ taxConfig }: { taxConfig: TaxConfi
                     value={isMetro}
                     onChange={setIsMetro}
                     options={[
-                      { value: "nonMetro", label: "Non-Metro (40%)" },
-                      { value: "metro", label: "Metro (50%)" },
+                      { value: "nonMetro", label: "Any other city (40%)" },
+                      { value: "metro", label: "50% city", sublabel: hraMetroCities(selectedFy) },
                     ]}
                   />
                 </div>

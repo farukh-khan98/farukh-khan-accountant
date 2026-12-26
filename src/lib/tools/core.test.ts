@@ -105,8 +105,9 @@ describe("salary calculators", () => {
       professionalTaxYearly: 0,
     });
     expect(r.basic).toBe(480000);
-    expect(r.employerPf).toBe(21600);
-    expect(r.inHandYearly).toBe(1200000 - 21600 - 21600);
+    expect(r.employerPf).toBe(36000); // 12% of the Rs 25,000 wage ceiling
+    expect(r.inHandYearly).toBe(1200000 - 36000 - 36000);
+    expect(r.overCtc).toBe(false);
   });
 });
 

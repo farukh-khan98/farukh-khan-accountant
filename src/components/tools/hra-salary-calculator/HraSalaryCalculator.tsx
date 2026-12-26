@@ -4,15 +4,20 @@ import { useMemo, useState } from "react";
 import MoneyField from "@/components/tools/fields/MoneyField";
 import NumberField from "@/components/tools/fields/NumberField";
 import RadioCards from "@/components/tools/fields/RadioCards";
+import SelectField from "@/components/tools/fields/SelectField";
 import TabBar from "@/components/tools/fields/TabBar";
 import ResultCard from "@/components/tools/result/ResultCard";
 import { withinLimits } from "@/lib/tools/limits";
 import { formatINR } from "@/lib/tools/money";
-import { calculateCtc, calculateHra } from "@/lib/tools/salary";
+import { calculateCtc, calculateHra, hraMetroCities, PF_WAGE_CEILING } from "@/lib/tools/salary";
 
 type Mode = "hra" | "ctc";
 const BASIC_LIMITS = { min: 10, max: 100 };
 const HRA_LIMITS = { min: 0, max: 100 };
+const HRA_YEARS = [
+  { value: "2026-27", label: "FY 2026-27 (from April 2026)" },
+  { value: "2025-26", label: "FY 2025-26" },
+];
 const inr = (n: number) => formatINR(n, { decimals: 0 });
 
 export default function HraSalaryCalculator() {
@@ -21,6 +26,7 @@ export default function HraSalaryCalculator() {
   const [basic, setBasic] = useState<number | null>(50000);
   const [hraRecv, setHraRecv] = useState<number | null>(20000);
   const [rent, setRent] = useState<number | null>(18000);
+  const [fy, setFy] = useState("2026-27");
   const [metro, setMetro] = useState<"metro" | "non">("metro");
 
   const [ctc, setCtc] = useState<number | null>(1200000);
@@ -51,7 +57,15 @@ export default function HraSalaryCalculator() {
     [ctc, basicPct, hraPct, pf, pt],
   );
 
+  const hraFilled = Boolean(basic && hraRecv && rent);
   const ctcValid = withinLimits(basicPct, BASIC_LIMITS) && withinLimits(hraPct, HRA_LIMITS);
+  const ctcMessage = !ctcValid
+    ? "Correct the highlighted fields to see the result."
+    : !ctc
+      ? "Enter your annual CTC to see the result."
+      : salary.overCtc
+        ? "Basic, HRA and employer PF add up to more than the CTC. Lower the basic or HRA percentage."
+        : undefined;
 
   return (
     <div className="flex flex-col gap-6">
@@ -86,6 +100,7 @@ export default function HraSalaryCalculator() {
                   onChange={setRent}
                 />
               </div>
+              <SelectField label="Financial Year" value={fy} onChange={setFy} options={HRA_YEARS} />
               <RadioCards
                 label="City You Live In"
                 value={metro}
@@ -93,13 +108,13 @@ export default function HraSalaryCalculator() {
                 options={[
                   {
                     value: "metro",
-                    label: "Metro",
-                    sublabel: "Delhi, Mumbai, Kolkata, Chennai (50%)",
+                    label: "50% city",
+                    sublabel: hraMetroCities(fy),
                   },
                   {
                     value: "non",
-                    label: "Non-metro",
-                    sublabel: "All other cities (40%)",
+                    label: "Any other city",
+                    sublabel: "The limit is 40% of salary",
                   },
                 ]}
               />
@@ -131,7 +146,7 @@ export default function HraSalaryCalculator() {
                   {
                     value: "ceiling",
                     label: "Wage ceiling",
-                    sublabel: "12% of up to ₹15,000 a month",
+                    sublabel: `12% of up to ${inr(PF_WAGE_CEILING)} a month`,
                   },
                   {
                     value: "full",
@@ -154,6 +169,8 @@ export default function HraSalaryCalculator() {
           {mode === "hra" ? (
             <ResultCard
               title="HRA Exempt From Tax (per year)"
+              isEmpty={!hraFilled}
+              emptyMessage="Enter your basic salary, HRA and rent to see the result."
               primaryValue={inr(hra.exempt)}
               animateNumber={hra.exempt}
               formatAnimated={inr}
@@ -193,8 +210,8 @@ export default function HraSalaryCalculator() {
           ) : (
             <ResultCard
               title="Monthly In-hand Salary (before income tax)"
-              isEmpty={!ctcValid}
-              emptyMessage="Correct the highlighted fields to see the result."
+              isEmpty={Boolean(ctcMessage)}
+              emptyMessage={ctcMessage}
               primaryValue={inr(salary.inHandMonthly)}
               animateNumber={salary.inHandMonthly}
               formatAnimated={inr}

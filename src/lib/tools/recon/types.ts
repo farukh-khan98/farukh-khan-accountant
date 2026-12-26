@@ -32,7 +32,7 @@ export interface ReconInvoiceRow {
   itcAvailableFlag?: string;
 }
 
-export type MatchKind = "exact" | "loose" | "fuzzy" | "mismatch";
+export type MatchKind = "exact" | "loose" | "fuzzy" | "manual" | "mismatch";
 
 export interface ReconMatchedPair {
   id: string;

@@ -74,7 +74,7 @@ async function Article({ params }: { params: PageProps<"/insights/[slug]">["para
   const others = posts.filter((p) => p.slug !== post.slug);
   const picked = (post.relatedPosts ?? []).filter((p) => p?.slug && p.slug !== post.slug);
   const related = picked.length ? picked.slice(0, 3) : [...others.filter((p) => p.category === post.category), ...others.filter((p) => p.category !== post.category)].slice(0, 3);
-  const labels = { tocLabel: detail.tocLabel, shareLabel: detail.shareLabel, copyLabel: detail.copyLabel, copiedLabel: detail.copiedLabel, shareOnLabel: detail.shareOnLabel };
+  const labels = { tocLabel: detail.tocLabel, shareLabel: detail.shareLabel, copiedLabel: detail.copiedLabel, shareOnLabel: detail.shareOnLabel };
   const url = absoluteUrl(`/insights/${post.slug}`);
 
   const structuredData = {

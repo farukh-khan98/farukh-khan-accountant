@@ -13,7 +13,6 @@ import { FacebookIcon, InstagramIcon, WhatsAppIcon, XIcon } from "./InsightIcons
 interface Labels {
   tocLabel: string;
   shareLabel: string;
-  copyLabel: string;
   copiedLabel: string;
   shareOnLabel: string;
 }
@@ -83,30 +82,23 @@ const NETWORKS = [
 
 export function ShareButtons({ title, labels }: { title: string; labels: Labels }) {
   const url = shareUrl(usePathname());
-  const [message, setMessage] = useState("");
-  const say = (text: string) => {
-    setMessage(text);
-    setTimeout(() => setMessage(""), 5000);
-  };
-  // Instagram has no web share link. Phones get the share sheet (Instagram is in it); on a computer the link is copied
-  // and Instagram opens, ready to paste.
+  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+  // Instagram accepts no links from websites. Phones get the share sheet (Instagram is in it); on a computer the link is
+  // copied and the next step is shown here first, because a new tab would open on top of the message.
   const instagram = async () => {
     if (window.matchMedia("(pointer: coarse)").matches) {
       const outcome = await shareOrCopy({ title, url });
-      if (outcome === "copied") say(`${labels.copiedLabel}. Paste it in Instagram.`);
-      if (outcome === "failed") say("Could not copy the link.");
+      setCopy(outcome === "shared" ? "idle" : outcome);
       return;
     }
-    if (!(await copyText(url))) return say("Could not copy the link.");
-    say(`${labels.copiedLabel}. Paste it in your Instagram message or story.`);
-    window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
+    setCopy((await copyText(url)) ? "copied" : "failed");
   };
   const btn =
     "grid size-12 place-items-center rounded-full border border-[#0088ff] bg-white transition-[background-color,transform] hover:bg-[#eaf3ff] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
   return (
     <div>
       <div className="flex flex-wrap items-center gap-[11px]">
-        <button type="button" onClick={instagram} aria-label={`${labels.shareOnLabel} Instagram`} title={labels.copyLabel} className={btn}>
+        <button type="button" onClick={instagram} aria-label={`${labels.shareOnLabel} Instagram`} className={btn}>
           <InstagramIcon />
         </button>
         {NETWORKS.map((n) => (
@@ -115,9 +107,26 @@ export function ShareButtons({ title, labels }: { title: string; labels: Labels 
           </a>
         ))}
       </div>
-      <p role="status" className="text-[15px] leading-6 font-medium text-brand not-empty:mt-3">
-        {message}
-      </p>
+      <div role="status">
+        {copy === "copied" ? (
+          <div className="mt-4 rounded-2xl border border-[#cfe0ff] bg-[#f5f8ff] p-4 text-[15px] leading-6 text-body">
+            <p className="flex items-center gap-2 font-semibold text-ink-black">
+              <CheckIcon className="size-5 shrink-0 text-[#00703d]" />
+              {labels.copiedLabel}
+            </p>
+            <p className="mt-1">Instagram does not take links from websites, so open a chat there and paste it.</p>
+            <a
+              href="https://www.instagram.com/direct/inbox/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex min-h-[44px] items-center rounded-full bg-brand px-5 text-[15px] font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Open Instagram messages
+            </a>
+          </div>
+        ) : null}
+        {copy === "failed" ? <p className="mt-3 text-[15px] leading-6 text-[#b91c1c]">Could not copy the link. Copy it from the address bar.</p> : null}
+      </div>
     </div>
   );
 }

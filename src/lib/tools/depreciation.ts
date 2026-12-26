@@ -157,7 +157,8 @@ export function calculateCompaniesActSchedule(params: {
         : roundHalfUp(openingNbv * wdvRate * proRata, 2);
 
     const maxAllowed = roundHalfUp(openingNbv - residualValue, 2);
-    if (dep > maxAllowed || (i === life && params.method === "SLM")) {
+    // Less than a rupee left over is rounding, not another year of depreciation
+    if (dep > maxAllowed - 1 || (i === life && params.method === "SLM")) {
       dep = maxAllowed;
     }
 

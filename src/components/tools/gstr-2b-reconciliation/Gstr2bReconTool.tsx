@@ -1,27 +1,32 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DownloadIcon, SearchIcon } from "@/components/common/Icons";
+import { SearchIcon } from "@/components/common/Icons";
 import FileDropzone from "@/components/tools/fields/FileDropzone";
 import NumberField from "@/components/tools/fields/NumberField";
 import DataTable, { type DataTableColumn } from "@/components/tools/result/DataTable";
+import DownloadExcelButton from "@/components/tools/result/DownloadExcelButton";
 import SavedInputsBar from "@/components/tools/shell/SavedInputsBar";
-import type { CellScalar } from "@/lib/tools/excel";
+import { formatDmy } from "@/lib/tools/dateInput";
+import { type CellScalar, parseFlexibleDate } from "@/lib/tools/excel";
 import { formatINR } from "@/lib/tools/money";
 import {
   detectReconColumns,
-  detectReconHeaderRow,
   parseGstr2bJson,
+  readPortalSheets,
+  readReconTable,
 } from "@/lib/tools/recon/normalise";
+import { buildPair, summarise } from "@/lib/tools/recon/match";
 import { createReconWorker } from "@/lib/tools/recon/createWorker";
 import type {
+  MatchKind,
   ReconColumnMapping,
   ReconInvoiceRow,
   ReconMatchedPair,
   ReconResult,
 } from "@/lib/tools/recon/types";
 import type { ReconWorkerRequest, ReconWorkerResponse } from "@/lib/tools/recon/worker";
-import { downloadXlsx, readRawSpreadsheetGrid } from "@/lib/tools/spreadsheetIo";
+import { readRawSpreadsheetGrid, type SheetExport } from "@/lib/tools/spreadsheetIo";
 import { hasLocalKey, readLocalJson, removeLocalKey, writeLocalJson } from "@/lib/tools/storage";
 
 const MAPPING_STORAGE_KEY = "fk_recon_mapping_v1";
@@ -31,7 +36,18 @@ interface TableSource {
   headers: string[];
   rows: CellScalar[][];
   mapping: ReconColumnMapping;
+  /** GSTR-2B only: credit and debit notes from their own sheet, and amended sheets that are not used */
+  notes?: ReconInvoiceRow[];
+  amended?: string[];
 }
+
+const MATCH_LABELS: Record<MatchKind, string> = {
+  exact: "Exact",
+  loose: "Same number, other style",
+  fuzzy: "Probable",
+  manual: "Linked by you",
+  mismatch: "Amount differs",
+};
 
 type ResultTab = "matched" | "mismatched" | "onlyBooks" | "only2b";
 
@@ -57,7 +73,7 @@ function MappingRow({
     { key: "sgstCol", label: "SGST / UTGST" },
     { key: "cessCol", label: "Cess" },
     { key: "totalCol", label: "Total Value" },
-    { key: "docTypeCol", label: "Doc Type (INV/CN)" },
+    { key: "docTypeCol", label: "Invoice / Credit Note Type" },
   ];
 
   return (
@@ -141,22 +157,15 @@ export default function Gstr2bReconTool() {
         return;
       }
       const sheets = await readRawSpreadsheetGrid(file);
-      // Prefer B2B sheet if present, else first non-empty sheet
-      const target =
-        sheets.find((s) => /b2b/i.test(s.sheetName) && s.grid.length > 1) ??
-        sheets.find((s) => s.grid.length > 1) ??
-        sheets[0];
-      if (!target || target.grid.length < 2) {
-        setError("Could not find tabular rows in the GSTR-2B file.");
+      const portal = readPortalSheets(sheets);
+      if (!portal) {
+        setError("This GSTR-2B file has no rows. Download it again from the GST portal.");
         return;
       }
-      const hRow = detectReconHeaderRow(target.grid);
-      const headers = target.grid[hRow].map((c, idx) => String(c ?? "").trim() || `Col ${idx + 1}`);
-      const rows = target.grid.slice(hRow + 1);
-      setPortalTable({ fileName: file.name, headers, rows, mapping: detectReconColumns(headers) });
+      setPortalTable({ fileName: file.name, ...portal, mapping: detectReconColumns(portal.headers) });
       setPortalJsonRows(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to parse GSTR-2B file.");
+      setError(err instanceof Error ? err.message : "This GSTR-2B file could not be read.");
     }
   };
 
@@ -167,28 +176,33 @@ export default function Gstr2bReconTool() {
     setResult(null);
     try {
       const sheets = await readRawSpreadsheetGrid(file);
-      const target = sheets.find((s) => s.grid.length > 1) ?? sheets[0];
-      if (!target || target.grid.length < 2) {
-        setError("Could not find tabular rows in your purchase register.");
+      const target = sheets.find((s) => s.grid.length > 1);
+      if (!target) {
+        setError("Your purchase register has no rows.");
         return;
       }
-      const hRow = detectReconHeaderRow(target.grid);
-      const headers = target.grid[hRow].map((c, idx) => String(c ?? "").trim() || `Col ${idx + 1}`);
-      const rows = target.grid.slice(hRow + 1);
-      let mapping = detectReconColumns(headers);
-      const saved = readLocalJson<{ books?: ReconColumnMapping }>(MAPPING_STORAGE_KEY, {});
-      if (saved.books && saved.books.gstinCol < headers.length) mapping = saved.books;
-      setBooksTable({ fileName: file.name, headers, rows, mapping });
+      const { headers, rows } = readReconTable(target.grid);
+      const saved = readLocalJson<{ headers?: string[]; books?: ReconColumnMapping }>(MAPPING_STORAGE_KEY, {});
+      // Saved columns only fit a file with the same headings
+      const sameFile = saved.books && saved.headers?.join("|") === headers.join("|");
+      setBooksTable({ fileName: file.name, headers, rows, mapping: sameFile && saved.books ? saved.books : detectReconColumns(headers) });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to parse purchase register.");
+      setError(err instanceof Error ? err.message : "This purchase register could not be read.");
     }
+  };
+
+  // Results shown for the old limits would be wrong
+  const changeLimit = (set: (n: number) => void) => (n: number) => {
+    set(n);
+    setResult(null);
   };
 
   const runReconciliation = () => {
     if (!booksTable || (!portalTable && !portalJsonRows)) return;
     setError(null);
+    setResult(null);
     setRunning(true);
-    setProgress({ percent: 2, stage: "Starting Web Worker..." });
+    setProgress({ percent: 2, stage: "Starting..." });
 
     workerRef.current?.terminate();
     const worker = createReconWorker();
@@ -212,7 +226,7 @@ export default function Gstr2bReconTool() {
     };
 
     worker.onerror = (ev) => {
-      setError(ev.message || "Worker execution error.");
+      setError(ev.message || "The files could not be matched. Please try again.");
       setRunning(false);
       worker.terminate();
     };
@@ -224,7 +238,7 @@ export default function Gstr2bReconTool() {
       portalMode: portalJsonRows ? "json" : "table",
       portalRows: portalTable?.rows,
       portalMapping: portalTable?.mapping,
-      portalPreParsed: portalJsonRows?.rows,
+      portalPreParsed: portalJsonRows?.rows ?? portalTable?.notes,
       options: {
         amountTolerance: Math.max(0, amountTol),
         percentTolerance: pctTol > 0 ? pctTol : undefined,
@@ -236,41 +250,18 @@ export default function Gstr2bReconTool() {
   };
 
   const forceMatchSelected = () => {
-    if (!result || !selectedBookId || !selectedPortalId) return;
-    const book = result.onlyInBooks.find((b) => b.rowId === selectedBookId);
-    const portal = result.onlyIn2b.find((p) => p.rowId === selectedPortalId);
-    if (!book || !portal) return;
+    const book = pickedBook;
+    const portal = pickedPortal;
+    if (!result || !book || !portal) return;
 
-    const newPair: ReconMatchedPair = {
-      id: `manual-${Date.now()}`,
-      matchKind: "exact",
-      similarity: 1,
-      book,
-      portal,
-      taxableDiff: Number((book.taxable - portal.taxable).toFixed(2)),
-      igstDiff: Number((book.igst - portal.igst).toFixed(2)),
-      cgstDiff: Number((book.cgst - portal.cgst).toFixed(2)),
-      sgstDiff: Number((book.sgst - portal.sgst).toFixed(2)),
-      cessDiff: Number((book.cess - portal.cess).toFixed(2)),
-      totalDiff: Number((book.total - portal.total).toFixed(2)),
+    const lists = {
+      matched: [buildPair(book, portal, "manual", 1, `manual-${book.rowId}`), ...result.matched],
+      mismatched: result.mismatched,
+      onlyInBooks: result.onlyInBooks.filter((b) => b !== book),
+      onlyIn2b: result.onlyIn2b.filter((p) => p !== portal),
     };
-
-    const nextBooks = result.onlyInBooks.filter((b) => b.rowId !== selectedBookId);
-    const nextPortal = result.onlyIn2b.filter((p) => p.rowId !== selectedPortalId);
-    const nextMatched = [newPair, ...result.matched];
-
-    setResult({
-      ...result,
-      matched: nextMatched,
-      onlyInBooks: nextBooks,
-      onlyIn2b: nextPortal,
-      summary: {
-        ...result.summary,
-        matchedCount: nextMatched.length,
-        onlyInBooksCount: nextBooks.length,
-        onlyIn2bCount: nextPortal.length,
-      },
-    });
+    setResult({ ...lists, summary: summarise(lists, result.summary) });
+    setActiveTab("matched");
     setSelectedBookId(null);
     setSelectedPortalId(null);
   };
@@ -282,80 +273,96 @@ export default function Gstr2bReconTool() {
     setBooksTable(null);
     setResult(null);
     setError(null);
+    setRunning(false);
+    setSelectedBookId(null);
+    setSelectedPortalId(null);
   };
 
-  const exportReport = async () => {
-    if (!result) return;
+  const reportSheets = (): SheetExport[] => {
+    if (!result) return [];
+    const day = (iso: string) => parseFlexibleDate(iso);
     const s = result.summary;
     const pairHeaders = [
       "Status",
       "GSTIN",
       "Supplier",
-      "Books Inv No",
-      "2B Inv No",
+      "Books Invoice No",
+      "2B Invoice No",
+      "Books Date",
+      "2B Date",
       "Books Taxable",
       "2B Taxable",
       "Taxable Diff",
       "IGST Diff",
       "CGST Diff",
       "SGST Diff",
-      "2B ITC Flag",
+      "Cess Diff",
+      "Total Diff",
+      "ITC Available (2B)",
     ];
     const mapPair = (p: ReconMatchedPair): CellScalar[] => [
-      p.matchKind.toUpperCase(),
+      MATCH_LABELS[p.matchKind],
       p.book.gstin,
       p.portal.supplierName || p.book.supplierName,
       p.book.invoiceNo,
       p.portal.invoiceNo,
+      day(p.book.invoiceDate),
+      day(p.portal.invoiceDate),
       p.book.taxable,
       p.portal.taxable,
       p.taxableDiff,
       p.igstDiff,
       p.cgstDiff,
       p.sgstDiff,
+      p.cessDiff,
+      p.totalDiff,
       p.portal.itcAvailableFlag ?? "",
     ];
-    const singleHeaders = ["GSTIN", "Supplier", "Invoice No", "Date", "Taxable", "IGST", "CGST", "SGST", "Total", "ITC Flag"];
+    const singleHeaders = ["GSTIN", "Supplier", "Invoice No", "Date", "Taxable", "IGST", "CGST", "SGST", "Cess", "Total", "ITC Available (2B)"];
     const mapSingle = (r: ReconInvoiceRow): CellScalar[] => [
       r.gstin,
       r.supplierName,
       r.invoiceNo,
-      r.invoiceDate,
+      day(r.invoiceDate),
       r.taxable,
       r.igst,
       r.cgst,
       r.sgst,
+      r.cess,
       r.total,
       r.itcAvailableFlag ?? "",
     ];
 
-    await downloadXlsx(
-      [
-        {
-          name: "Summary",
-          headers: ["Metric", "Count", "Tax Amount"],
-          rows: [
-            ["Books Invoices (B2B)", s.booksCount, ""],
-            ["GSTR-2B Invoices", s.portalCount, ""],
-            ["B2C / Blank GSTIN Ignored (Books)", s.b2cIgnoredBooks, ""],
-            ["Matched", s.matchedCount, s.matchedTaxTotal],
-            ["Mismatched", s.mismatchCount, s.mismatchDiffTotal],
-            ["Only in Books", s.onlyInBooksCount, s.onlyInBooksTaxTotal],
-            ["Only in GSTR-2B", s.onlyIn2bCount, s.onlyIn2bTaxTotal],
-          ],
-        },
-        { name: "Matched", headers: pairHeaders, rows: result.matched.map(mapPair) },
-        { name: "Mismatched", headers: pairHeaders, rows: result.mismatched.map(mapPair) },
-        { name: "Only in Books", headers: singleHeaders, rows: result.onlyInBooks.map(mapSingle) },
-        { name: "Only in GSTR-2B", headers: singleHeaders, rows: result.onlyIn2b.map(mapSingle) },
-      ],
-      "gstr2b-reconciliation-report.xlsx",
-    );
+    const pairMoney = [7, 8, 9, 10, 11, 12, 13, 14];
+    const singleMoney = [4, 5, 6, 7, 8, 9];
+    return [
+      {
+        name: "Summary",
+        headers: ["Result", "Invoices", "Tax Amount"],
+        rows: [
+          ["Invoices in your purchase register", s.booksCount, null],
+          ["Invoices in GSTR-2B", s.portalCount, null],
+          ["Purchases without a supplier GSTIN (not matched)", s.b2cIgnoredBooks, null],
+          ["Matched", s.matchedCount, s.matchedTaxTotal],
+          ["Amount differs (tax in books less tax in 2B)", s.mismatchCount, s.mismatchDiffTotal],
+          ["Only in your books", s.onlyInBooksCount, s.onlyInBooksTaxTotal],
+          ["Only in GSTR-2B", s.onlyIn2bCount, s.onlyIn2bTaxTotal],
+        ],
+        moneyColumns: [2],
+      },
+      { name: "Matched", headers: pairHeaders, rows: result.matched.map(mapPair), moneyColumns: pairMoney },
+      { name: "Amount Differs", headers: pairHeaders, rows: result.mismatched.map(mapPair), moneyColumns: pairMoney },
+      { name: "Only in Books", headers: singleHeaders, rows: result.onlyInBooks.map(mapSingle), moneyColumns: singleMoney },
+      { name: "Only in GSTR-2B", headers: singleHeaders, rows: result.onlyIn2b.map(mapSingle), moneyColumns: singleMoney },
+    ];
   };
+
+  const pickedBook = result?.onlyInBooks.find((b) => b.rowId === selectedBookId);
+  const pickedPortal = result?.onlyIn2b.find((p) => p.rowId === selectedPortalId);
 
   const q = search.trim().toLowerCase();
   const filterPair = (p: ReconMatchedPair) =>
-    !q || `${p.book.gstin} ${p.book.invoiceNo} ${p.portal.invoiceNo} ${p.portal.supplierName}`.toLowerCase().includes(q);
+    !q || `${p.book.gstin} ${p.book.invoiceNo} ${p.portal.invoiceNo} ${p.portal.supplierName} ${p.book.supplierName}`.toLowerCase().includes(q);
   const filterSingle = (r: ReconInvoiceRow) =>
     !q || `${r.gstin} ${r.invoiceNo} ${r.supplierName}`.toLowerCase().includes(q);
 
@@ -366,7 +373,7 @@ export default function Gstr2bReconTool() {
       sortValue: (p) => p.matchKind,
       render: (p) => (
         <span
-          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase ${
+          className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${
             p.matchKind === "mismatch"
               ? "bg-[#fee2e2] text-[#b91c1c]"
               : p.matchKind === "fuzzy"
@@ -374,12 +381,13 @@ export default function Gstr2bReconTool() {
                 : "bg-[#e6f7ef] text-[#00703d]"
           }`}
         >
-          {p.matchKind === "fuzzy" ? "Probable" : p.matchKind}
+          {MATCH_LABELS[p.matchKind]}
         </span>
       ),
     },
     { key: "gstin", label: "GSTIN", sortValue: (p) => p.book.gstin, render: (p) => <span className="font-mono text-xs">{p.book.gstin}</span> },
-    { key: "inv", label: "Books / 2B Inv", sortValue: (p) => p.book.invoiceNo, render: (p) => `${p.book.invoiceNo} / ${p.portal.invoiceNo}` },
+    { key: "sup", label: "Supplier", sortValue: (p) => p.portal.supplierName || p.book.supplierName, render: (p) => p.portal.supplierName || p.book.supplierName || "—" },
+    { key: "inv", label: "Invoice (Books / 2B)", sortValue: (p) => p.book.invoiceNo, render: (p) => `${p.book.invoiceNo} / ${p.portal.invoiceNo}` },
     { key: "taxable", label: "Books Taxable", align: "right", sortValue: (p) => p.book.taxable, render: (p) => formatINR(p.book.taxable) },
     { key: "pTaxable", label: "2B Taxable", align: "right", sortValue: (p) => p.portal.taxable, render: (p) => formatINR(p.portal.taxable) },
     {
@@ -394,7 +402,7 @@ export default function Gstr2bReconTool() {
   const singleColumns = (kind: "books" | "2b"): DataTableColumn<ReconInvoiceRow>[] => [
     {
       key: "pick",
-      label: "Force",
+      label: "Link",
       render: (r) => {
         const picked = kind === "books" ? selectedBookId === r.rowId : selectedPortalId === r.rowId;
         return (
@@ -403,7 +411,7 @@ export default function Gstr2bReconTool() {
             name={`pick-${kind}`}
             checked={picked}
             onChange={() => (kind === "books" ? setSelectedBookId(r.rowId) : setSelectedPortalId(r.rowId))}
-            aria-label={`Select ${r.invoiceNo} for manual force match`}
+            aria-label={`Select ${r.invoiceNo} to link by hand`}
           />
         );
       },
@@ -411,7 +419,7 @@ export default function Gstr2bReconTool() {
     { key: "gstin", label: "GSTIN", sortValue: (r) => r.gstin, render: (r) => <span className="font-mono text-xs">{r.gstin}</span> },
     { key: "sup", label: "Supplier", sortValue: (r) => r.supplierName, render: (r) => r.supplierName || "—" },
     { key: "inv", label: "Invoice No", sortValue: (r) => r.invoiceNo, render: (r) => r.invoiceNo },
-    { key: "date", label: "Date", sortValue: (r) => r.invoiceDate, render: (r) => r.invoiceDate || "—" },
+    { key: "date", label: "Date", sortValue: (r) => r.invoiceDate, render: (r) => formatDmy(r.invoiceDate) || "—" },
     { key: "taxable", label: "Taxable", align: "right", sortValue: (r) => r.taxable, render: (r) => formatINR(r.taxable) },
     { key: "total", label: "Total", align: "right", sortValue: (r) => r.total, render: (r) => formatINR(r.total) },
   ];
@@ -420,10 +428,11 @@ export default function Gstr2bReconTool() {
     <div className="flex flex-col gap-6">
       <SavedInputsBar
         hasSaved={hasSavedMapping}
-        saveLabel="Save column mappings"
+        saveLabel="Remember my columns"
         onSave={() => {
-          if (!booksTable) return;
-          if (writeLocalJson(MAPPING_STORAGE_KEY, { books: booksTable.mapping })) setHasSavedMapping(true);
+          if (!booksTable) return "Upload your purchase register first";
+          if (!writeLocalJson(MAPPING_STORAGE_KEY, { headers: booksTable.headers, books: booksTable.mapping })) return "Could not save in this browser";
+          setHasSavedMapping(true);
         }}
         onClear={() => {
           removeLocalKey(MAPPING_STORAGE_KEY);
@@ -454,13 +463,16 @@ export default function Gstr2bReconTool() {
 
       {portalTable || booksTable ? (
         <div className="flex flex-col gap-4 rounded-3xl border border-[#e6e6e6] bg-white p-5 sm:p-6">
-          <h2 className="text-h4 text-ink">Column Mapping & Tolerances</h2>
+          <h2 className="text-h4 text-ink">Check Columns & Limits</h2>
           {portalTable ? (
             <MappingRow
               title={`GSTR-2B Columns (${portalTable.fileName})`}
               headers={portalTable.headers}
               mapping={portalTable.mapping}
-              onChange={(mapping) => setPortalTable({ ...portalTable, mapping })}
+              onChange={(mapping) => {
+                setPortalTable({ ...portalTable, mapping });
+                setResult(null);
+              }}
             />
           ) : null}
           {booksTable ? (
@@ -468,14 +480,33 @@ export default function Gstr2bReconTool() {
               title={`Purchase Register Columns (${booksTable.fileName})`}
               headers={booksTable.headers}
               mapping={booksTable.mapping}
-              onChange={(mapping) => setBooksTable({ ...booksTable, mapping })}
+              onChange={(mapping) => {
+                setBooksTable({ ...booksTable, mapping });
+                setResult(null);
+              }}
             />
           ) : null}
 
+          {portalTable?.notes?.length ? (
+            <p className="text-sm text-muted">{portalTable.notes.length} credit / debit note(s) from the B2B-CDNR sheet are also included.</p>
+          ) : null}
+          {portalTable?.amended?.length ? (
+            <p className="rounded-xl bg-[#fef3c7]/70 px-4 py-2.5 text-sm text-[#92400e]">
+              This file also has amended invoices ({portalTable.amended.join(", ")}). They are not matched here, so check them yourself.
+            </p>
+          ) : null}
+          {[portalTable, booksTable].map((t) =>
+            t && t.mapping.igstCol === null && t.mapping.cgstCol === null && t.mapping.sgstCol === null ? (
+              <p key={t.fileName} className="rounded-xl bg-[#fef3c7]/70 px-4 py-2.5 text-sm text-[#92400e]">
+                No tax column was found in {t.fileName}. Choose IGST, CGST and SGST above, or tax will be read as zero.
+              </p>
+            ) : null,
+          )}
+
           <div className="grid gap-4 sm:grid-cols-3">
-            <NumberField label="Amount Tolerance (₹)" value={amountTol} onChange={setAmountTol} min={0} step={0.5} />
-            <NumberField label="Optional % Tolerance" value={pctTol} onChange={setPctTol} min={0} max={10} step={0.1} suffix="%" />
-            <NumberField label="Fuzzy Date Window (Days)" value={dateWindow} onChange={setDateWindow} min={0} max={30} />
+            <NumberField label="Ignore Differences Up To (₹)" value={amountTol} onChange={changeLimit(setAmountTol)} min={0} step={0.5} />
+            <NumberField label="Or Up To (% of Invoice)" value={pctTol} onChange={changeLimit(setPctTol)} min={0} max={10} step={0.1} suffix="%" />
+            <NumberField label="Dates May Differ By (Days)" value={dateWindow} onChange={changeLimit(setDateWindow)} min={0} max={30} />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
@@ -492,7 +523,7 @@ export default function Gstr2bReconTool() {
               onClick={runReconciliation}
               className="min-h-[48px] rounded-full bg-brand px-7 text-sm font-semibold text-white shadow-[0_10px_25px_rgb(18_86_255/0.3)] disabled:opacity-40"
             >
-              {running ? `Matching (${progress.percent}%)…` : "Run Reconciliation"}
+              {running ? `Matching (${progress.percent}%)…` : "Match Invoices"}
             </button>
           </div>
           {running ? (
@@ -511,14 +542,7 @@ export default function Gstr2bReconTool() {
         <div className="flex flex-col gap-5 rounded-3xl border border-[#e6e6e6] bg-white p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-h4 text-ink">Reconciliation Results</h2>
-            <button
-              type="button"
-              onClick={exportReport}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-brand px-5 text-sm font-medium text-white"
-            >
-              <DownloadIcon />
-              <span>Download Excel Report (.xlsx)</span>
-            </button>
+            <DownloadExcelButton sheets={reportSheets} fileName="gstr2b-reconciliation-report.xlsx" />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -528,9 +552,9 @@ export default function Gstr2bReconTool() {
               <div className="text-xs text-muted">Tax: {formatINR(result.summary.matchedTaxTotal)}</div>
             </div>
             <div className="rounded-2xl bg-[#fef3c7]/80 p-4">
-              <div className="text-xs font-medium text-[#92400e]">Mismatched</div>
+              <div className="text-xs font-medium text-[#92400e]">Amount Differs</div>
               <div className="mt-1 font-heading text-2xl font-semibold text-ink">{result.summary.mismatchCount}</div>
-              <div className="text-xs text-muted">Diff: {formatINR(result.summary.mismatchDiffTotal)}</div>
+              <div className="text-xs text-muted">Tax difference: {formatINR(result.summary.mismatchDiffTotal)}</div>
             </div>
             <div className="rounded-2xl bg-[#fee2e2]/60 p-4">
               <div className="text-xs font-medium text-[#b91c1c]">Only in Books</div>
@@ -544,12 +568,28 @@ export default function Gstr2bReconTool() {
             </div>
           </div>
 
-          {selectedBookId && selectedPortalId ? (
+          {result.summary.b2cIgnoredBooks + result.summary.b2cIgnoredPortal > 0 ? (
+            <p className="text-sm text-muted">
+              {result.summary.b2cIgnoredBooks + result.summary.b2cIgnoredPortal} row(s) without a supplier GSTIN were left out, because GSTR-2B covers only registered suppliers.
+            </p>
+          ) : null}
+
+          {result.onlyInBooks.length && result.onlyIn2b.length && activeTab.startsWith("only") ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/30 bg-[#e7eeff]/70 px-4 py-3 text-sm">
-              <span>Ready to force-match 1 Books invoice with 1 GSTR-2B invoice.</span>
-              <button type="button" onClick={forceMatchSelected} className="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white">
-                Confirm Force Match
-              </button>
+              <span>
+                {pickedBook && pickedPortal
+                  ? `Link ${pickedBook.invoiceNo} (books) with ${pickedPortal.invoiceNo} (2B)?${pickedBook.gstin === pickedPortal.gstin ? "" : " Their GSTINs are different, so check first."}`
+                  : pickedBook
+                    ? `${pickedBook.invoiceNo} selected. Now open Only in 2B and select its invoice.`
+                    : pickedPortal
+                      ? `${pickedPortal.invoiceNo} selected. Now open Only in Books and select its invoice.`
+                      : "Same invoice in both lists? Select it here and in the other list to link the two."}
+              </span>
+              {pickedBook && pickedPortal ? (
+                <button type="button" onClick={forceMatchSelected} className="min-h-[40px] rounded-full bg-brand px-5 text-sm font-semibold text-white">
+                  Link These Two
+                </button>
+              ) : null}
             </div>
           ) : null}
 
@@ -558,7 +598,7 @@ export default function Gstr2bReconTool() {
               {(
                 [
                   ["matched", `Matched (${result.matched.length})`],
-                  ["mismatched", `Mismatched (${result.mismatched.length})`],
+                  ["mismatched", `Amount Differs (${result.mismatched.length})`],
                   ["onlyBooks", `Only in Books (${result.onlyInBooks.length})`],
                   ["only2b", `Only in 2B (${result.onlyIn2b.length})`],
                 ] as const
@@ -575,14 +615,15 @@ export default function Gstr2bReconTool() {
                 </button>
               ))}
             </div>
-            <div className="relative">
+            <div className="relative w-full sm:w-auto">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter by GSTIN, invoice, supplier..."
-                className="h-10 rounded-xl border border-[#e6e6e6] pr-3 pl-9 text-xs outline-none focus:border-brand"
+                aria-label="Filter results"
+                className="h-10 w-full rounded-xl border border-[#e6e6e6] pr-3 pl-9 text-xs sm:w-72 outline-none focus:border-brand"
               />
             </div>
           </div>
