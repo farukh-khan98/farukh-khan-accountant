@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { cn } from "@/components/common/helper";
 import { limitError } from "@/lib/tools/limits";
 
@@ -36,6 +36,9 @@ export default function NumberField({
 }: NumberFieldProps) {
   const autoId = useId();
   const id = providedId ?? autoId;
+  // What is being typed, so an emptied box stays empty instead of turning into "0" and then "018"
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft !== null && Number(draft) === value ? draft : Number.isFinite(value) ? value : "";
   const error = customError ?? limitError(value, { min, max, integer });
 
   return (
@@ -51,11 +54,14 @@ export default function NumberField({
           min={min}
           max={max}
           step={step}
-          value={Number.isFinite(value) ? value : ""}
+          value={shown}
           onChange={(e) => {
+            setDraft(e.target.value);
             const parsed = Number(e.target.value);
             onChange(Number.isFinite(parsed) ? parsed : 0);
           }}
+          onFocus={() => value === 0 && setDraft("")}
+          onBlur={() => setDraft(null)}
           aria-invalid={Boolean(error) || undefined}
           className={cn(
             "h-[55px] w-full rounded-2xl border bg-white px-4 text-[16px] leading-6 text-ink-black outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20",

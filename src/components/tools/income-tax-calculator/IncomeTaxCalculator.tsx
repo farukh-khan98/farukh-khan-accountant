@@ -287,7 +287,9 @@ export default function IncomeTaxCalculator({ taxConfig }: { taxConfig: TaxConfi
                 <div>
                   <span className="text-xs font-semibold tracking-wide text-brand uppercase">Comparison Summary</span>
                   <h2 className="mt-1 font-heading text-2xl font-semibold text-ink">
-                    {result.recommended === "equal"
+                    {result.newRegime.grossIncome <= 0
+                      ? "Enter your salary or other income"
+                      : result.recommended === "equal"
                       ? "Both regimes give the same tax"
                       : `Better for you: ${result.recommended === "new" ? "New Regime" : "Old Regime"} — saves ${formatINR(
                           result.savings,

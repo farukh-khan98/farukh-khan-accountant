@@ -1,3 +1,4 @@
+import { formatDmy } from "@/lib/tools/dateInput";
 import type { TaxConfigMeta } from "@/types/tools";
 
 export default function TaxConfigNote({ meta }: { meta: TaxConfigMeta }) {
@@ -13,7 +14,7 @@ export default function TaxConfigNote({ meta }: { meta: TaxConfigMeta }) {
       ) : null}
       <p>
         Based on rates for <strong className="font-semibold text-ink-black">{meta.label}</strong> (valid from{" "}
-        {meta.validFrom}). Last checked: {meta.lastChecked}.{" "}
+        {formatDmy(meta.validFrom)}). Last checked: {formatDmy(meta.lastChecked)}.{" "}
         {meta.verified ? "Reviewed by a Chartered Accountant. " : null}
         <a
           href={meta.source}

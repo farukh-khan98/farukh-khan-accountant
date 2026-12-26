@@ -1,4 +1,5 @@
 import type { ComplianceDateEntry, ComplianceRule } from "@/types/tools";
+import { formatDmy } from "./dateInput";
 
 const MONTH_NAMES = [
   "January",
@@ -45,6 +46,8 @@ export function generateRecurringDatesForMonth(
       if (!qMonths.includes(periodMonth)) continue;
     }
 
+    if (rule.frequency === "firstTwoMonths" && periodMonth % 3 === 0) continue;
+
     // Special statutory rule note: March TDS challan is due 30 April instead of 7 April
     let day = rule.dayOfMonth;
     if (rule.id === "tds-challan" && periodMonth === 3 && month1To12 === 4) {
@@ -82,10 +85,8 @@ export function getComplianceForMonth(
 ): ComplianceDateEntry[] {
   const prefix = `${year}-${pad2(month1To12)}-`;
   const recurring = generateRecurringDatesForMonth(rules, year, month1To12);
-  const matchingStatic = staticDates.filter((d) => {
-    const effective = d.extendedTo || d.dueDate;
-    return effective.startsWith(prefix) || d.dueDate.startsWith(prefix);
-  });
+  // An extended deadline shows only in the month it moved to
+  const matchingStatic = staticDates.filter((d) => (d.extendedTo || d.dueDate).startsWith(prefix));
   return [...matchingStatic, ...recurring].sort((a, b) =>
     (a.extendedTo || a.dueDate).localeCompare(b.extendedTo || b.dueDate),
   );
@@ -149,7 +150,7 @@ function foldIcsLine(line: string): string {
 
 const eventTitle = (e: ComplianceDateEntry) => `[${e.category}] ${e.title} (${e.form})`;
 const eventDetails = (e: ComplianceDateEntry) =>
-  `Period: ${e.period}\nApplies to: ${e.appliesTo}${e.extendedTo ? `\nExtended from ${e.dueDate}` : ""}\n${e.notes}\nSource: ${e.source}`;
+  `Period: ${e.period}\nApplies to: ${e.appliesTo}${e.extendedTo ? `\nExtended from ${formatDmy(e.dueDate)}` : ""}\n${e.notes}\nSource: ${e.source}`;
 
 /** Opens Google Calendar with one deadline filled in as an all-day event, ready to save. */
 export function googleCalendarUrl(e: ComplianceDateEntry): string {

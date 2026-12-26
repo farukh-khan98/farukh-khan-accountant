@@ -93,6 +93,18 @@ export function validatePan(raw: string): PanValidationResult {
   };
 }
 
+/** State codes no longer given out, and where their taxpayers are now. */
+const OLD_STATE_CODES: Record<string, string> = {
+  "25": "25 was Daman and Diu, which is now 26 (Dadra and Nagar Haveli and Daman and Diu).",
+  "28": "28 was undivided Andhra Pradesh. Andhra Pradesh is now 37 and Telangana 36.",
+};
+
+/** 14th character: Z on normal registrations, D for GST TDS deductors, C for e-commerce TCS collectors. */
+const SPECIAL_REGISTRATIONS: Record<string, string> = {
+  C: "The 14th character C means an e-commerce operator's TCS registration.",
+  D: "The 14th character D means a GST TDS deductor's registration.",
+};
+
 export interface GstinValidationResult {
   normalised: string;
   valid: boolean;
@@ -160,12 +172,14 @@ export function validateGstin(raw: string, states: GstStateCode[]): GstinValidat
   if (/[OI]/.test(normalised.slice(0, 2))) {
     hints.push("First 2 characters (state code) must be digits — check O vs 0 or I vs 1.");
   }
-  if (normalised[13] && normalised[13] !== "Z") {
-    hints.push("The 14th character of a standard GSTIN is normally 'Z'.");
+  if (normalised[13] !== "Z") {
+    hints.push(SPECIAL_REGISTRATIONS[normalised[13]] ?? "The 14th character of a standard GSTIN is normally 'Z'.");
   }
 
-  const gstinRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
-  if (!gstinRegex.test(normalised)) {
+  const gstinRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z][ZCD][0-9A-Z]$/;
+  // A TDS deductor can register with its TAN (4 letters, 5 digits, 1 letter) instead of a PAN
+  const isTan = /^[0-9]{2}[A-Z]{4}[0-9]{5}[A-Z][1-9A-Z]D[0-9A-Z]$/.test(normalised);
+  if (!gstinRegex.test(normalised) && !isTan) {
     return {
       normalised,
       valid: false,
@@ -194,14 +208,14 @@ export function validateGstin(raw: string, states: GstStateCode[]): GstinValidat
       registrationNumber: normalised[12],
       expectedChecksum: null,
       actualChecksum: normalised[14],
-      reason: `State code '${stateCode}' is not in the GST state code table.`,
+      reason: OLD_STATE_CODES[stateCode] ?? `State code '${stateCode}' is not in the GST state code table.`,
       hints,
     };
   }
 
   const embeddedPan = normalised.slice(2, 12);
   const panCheck = validatePan(embeddedPan);
-  if (!panCheck.valid) {
+  if (!panCheck.valid && !isTan) {
     return {
       normalised,
       valid: false,
@@ -227,7 +241,7 @@ export function validateGstin(raw: string, states: GstStateCode[]): GstinValidat
     stateCode,
     stateName: state.name,
     embeddedPan,
-    entityType: panCheck.entityType,
+    entityType: isTan ? "TDS deductor (registered with its TAN)" : panCheck.entityType,
     registrationNumber: normalised[12],
     expectedChecksum,
     actualChecksum,

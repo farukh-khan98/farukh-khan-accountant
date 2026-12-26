@@ -4,7 +4,6 @@ const BANK_CODES: Record<string, string> = {
   SBIN: "State Bank of India",
   HDFC: "HDFC Bank",
   ICIC: "ICICI Bank",
-  AXIS: "Axis Bank",
   KKBK: "Kotak Mahindra Bank",
   UTIB: "Axis Bank",
   PUNB: "Punjab National Bank",
@@ -39,8 +38,47 @@ const BANK_CODES: Record<string, string> = {
   UJVN: "Ujjivan Small Finance Bank",
   PYTM: "Paytm Payments Bank",
   AIRP: "Airtel Payments Bank",
-  JIOX: "Jio Payments Bank",
+  JIOP: "Jio Payments Bank",
   IPOS: "India Post Payments Bank",
+  FINO: "Fino Payments Bank",
+  NSPB: "NSDL Payments Bank",
+  IBKL: "IDBI Bank",
+  BDBL: "Bandhan Bank",
+  JAKA: "Jammu and Kashmir Bank",
+  DLXB: "Dhanlaxmi Bank",
+  NTBL: "Nainital Bank",
+  DEUT: "Deutsche Bank",
+  BARC: "Barclays Bank",
+  BOFA: "Bank of America",
+  CHAS: "JP Morgan Chase Bank",
+  BNPA: "BNP Paribas Bank",
+  JSFB: "Jana Small Finance Bank",
+  USFB: "Ujjivan Small Finance Bank",
+  SURY: "Suryoday Small Finance Bank",
+  ESMF: "ESAF Small Finance Bank",
+  CLBL: "Capital Small Finance Bank",
+  NESF: "Slice (North East Small Finance Bank)",
+  SMCB: "Shivalik Small Finance Bank",
+  SRCB: "Saraswat Co-operative Bank",
+  COSB: "Cosmos Co-operative Bank",
+  SVCB: "SVC Co-operative Bank",
+  ABHY: "Abhyudaya Co-operative Bank",
+  NKGS: "NKGSB Co-operative Bank",
+  TJSB: "TJSB Sahakari Bank",
+  RBIS: "Reserve Bank of India",
+};
+
+/** Banks that merged into another one; their old IFSC codes were withdrawn. */
+const MERGED_BANKS: Record<string, [oldName: string, newName: string]> = {
+  SYNB: ["Syndicate Bank", "Canara Bank"],
+  CORP: ["Corporation Bank", "Union Bank of India"],
+  ANDB: ["Andhra Bank", "Union Bank of India"],
+  ORBC: ["Oriental Bank of Commerce", "Punjab National Bank"],
+  UTBI: ["United Bank of India", "Punjab National Bank"],
+  ALLA: ["Allahabad Bank", "Indian Bank"],
+  VIJB: ["Vijaya Bank", "Bank of Baroda"],
+  BKDN: ["Dena Bank", "Bank of Baroda"],
+  LAVB: ["Lakshmi Vilas Bank", "DBS Bank India"],
 };
 
 export interface IfscValidationResult {
@@ -89,7 +127,9 @@ export function validateIfsc(raw: string): IfscValidationResult {
   }
 
   const bankCode = normalised.slice(0, 4);
-  const bankName = BANK_CODES[bankCode] ?? "Valid format (bank name not in local quick-lookup list)";
+  const merged = MERGED_BANKS[bankCode];
+  if (merged) hints.push(`${merged[0]} is now part of ${merged[1]}, and its old IFSC codes no longer work. Ask for the new IFSC code.`);
+  const bankName = merged ? `${merged[0]} (now ${merged[1]})` : (BANK_CODES[bankCode] ?? "Not in our bank list; check the name with the bank");
 
   return {
     normalised,

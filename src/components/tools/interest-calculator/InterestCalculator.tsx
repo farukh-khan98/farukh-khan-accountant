@@ -188,14 +188,19 @@ export default function InterestCalculator({ taxConfig }: { taxConfig: TaxConfig
                 onChange={setIntKind}
                 options={[
                   { value: "latePayment", label: "Late Tax Payment", sublabel: `${rules.gstInterest.latePaymentRatePa}% p.a.` },
-                  { value: "wrongItc", label: "Ineligible ITC Utilised", sublabel: `${rules.gstInterest.wrongItcRatePa}% p.a.` },
+                  { value: "wrongItc", label: "Wrong ITC Used", sublabel: `${rules.gstInterest.wrongItcRatePa}% p.a.` },
                 ]}
               />
               <MoneyField label="Tax / ITC Principal Amount" value={gstPrincipal} onChange={setGstPrincipal} />
               <div className="grid gap-4 sm:grid-cols-2">
-                <DateField label="Due Date" value={intDueDate} onChange={setDate("intDueDate")} error={dateError(intDueDate)} />
+                <DateField label={intKind === "wrongItc" ? "Date the ITC Was Used" : "Due Date"} value={intDueDate} onChange={setDate("intDueDate")} error={dateError(intDueDate)} />
                 <DateField label="Payment / Reversal Date" value={intPaidDate} onChange={setDate("intPaidDate")} error={dateError(intPaidDate)} />
               </div>
+              {intKind === "wrongItc" ? (
+                <p className="text-xs text-muted">
+                  Interest runs only on wrong ITC that you used to pay tax. ITC that was only claimed and stayed in your credit ledger has no interest.
+                </p>
+              ) : null}
             </div>
           ) : null}
 
@@ -215,7 +220,7 @@ export default function InterestCalculator({ taxConfig }: { taxConfig: TaxConfig
                 <DateField label="Actual Return Filing Date" value={tdsRetActual} onChange={setDate("tdsRetActual")} error={tdsErrors.tdsRetActual} />
               </div>
               <p className="text-xs text-muted">
-                Part of a month counts as a full month for TDS interest (1% late deduction, 1.5% late deposit). Late deposit interest counts every calendar month from the deduction date to the deposit date. Leave both dates of a pair empty to skip that part. Section 234E late return fee is capped at total TDS amount.
+                Part of a month counts as a full month for TDS interest (1% late deduction, 1.5% late deposit). Both count every calendar month touched, as TRACES does: 30 April to 2 May is two months. Leave both dates of a pair empty to skip that part. Section 234E late return fee is capped at total TDS amount.
               </p>
             </div>
           ) : null}
@@ -280,7 +285,7 @@ export default function InterestCalculator({ taxConfig }: { taxConfig: TaxConfig
               primaryValue={formatINR(tdsRes.totalInterestAndFee)}
               animateNumber={tdsRes.totalInterestAndFee}
               formatAnimated={(n) => formatINR(n)}
-              primarySubtext="Includes 201(1A) interest and 234E late filing fee"
+              primarySubtext="Interest under 201(1A) (398 in the new Act) and late filing fee under 234E (427 in the new Act)"
               rows={[
                 {
                   label: `Late Deduction Interest (${tdsRes.lateMonthsDeduction} mo @ ${rules.tdsRules.lateDeductionRatePerMonth}%)`,

@@ -37,6 +37,7 @@ export default function TdsCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
     [taxConfig.tdsSections],
   );
 
+  const yearlyLimit = activeSection?.threshold.basis === "annualAggregate";
   const slabBased = Boolean(activeSection) && isSlabBasedSection(activeSection);
   const catchUp = Boolean(activeSection) && !slabBased && needsCatchUp(activeSection, amount ?? 0, alreadyPaid ?? 0);
 
@@ -46,10 +47,10 @@ export default function TdsCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
       section: activeSection,
       payeeType,
       paymentAmount: amount,
-      alreadyPaidThisYear: alreadyPaid ?? 0,
+      alreadyPaidThisYear: yearlyLimit ? (alreadyPaid ?? 0) : 0,
       alreadyDeductedThisYear: alreadyDeducted ?? 0,
     });
-  }, [activeSection, slabBased, payeeType, amount, alreadyPaid, alreadyDeducted]);
+  }, [activeSection, slabBased, yearlyLimit, payeeType, amount, alreadyPaid, alreadyDeducted]);
 
   const finderMatches = useMemo(() => searchTdsSections(taxConfig.tdsSections, finderQuery), [taxConfig.tdsSections, finderQuery]);
 
@@ -58,13 +59,7 @@ export default function TdsCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
     return [
       { label: "Section Reference", value: `${result.oldSection} / ${result.newSection}` },
       { label: "TDS Rate Applied", value: `${result.rateUsed}%`, tone: "brand" },
-      {
-        label: `Threshold (${result.thresholdBasis === "annualAggregate" ? "Annual Aggregate" : "Per Payment"})`,
-        value: formatINR(result.thresholdAmount, { decimals: 0 }),
-      },
-      ...(result.singlePaymentLimit !== null
-        ? [{ label: "Threshold (Single Payment)", value: formatINR(result.singlePaymentLimit, { decimals: 0 }) }]
-        : []),
+      { label: "Limit", value: tdsLimitLabel(activeSection) },
       {
         label: "Threshold Status",
         value: result.thresholdCrossed ? "Crossed — TDS Applicable" : "Within Limit — Nil TDS",
@@ -77,9 +72,9 @@ export default function TdsCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
       { label: "TDS Deductible", value: formatINR(result.tdsAmount), emphasize: true, tone: "brand" },
       { label: "Net Payable to Party", value: formatINR(result.netPayable), emphasize: true },
       { label: "Deposit Due Rule", value: result.depositDue },
-      { label: "Quarterly Return", value: result.returnForm },
+      { label: "Return", value: result.returnForm },
     ];
-  }, [result]);
+  }, [result, activeSection]);
 
   const summaryText = result
     ? `TDS Calculation (${activeSection.nature})\nSection: ${result.oldSection} / ${result.newSection}\nRate: ${result.rateUsed}%\nPayment: ${formatINR(
@@ -215,13 +210,15 @@ export default function TdsCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
                   />
 
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <MoneyField label="Current Payment Amount" value={amount} onChange={setAmount} />
-                    <MoneyField
-                      label="Already Paid This FY"
-                      value={alreadyPaid}
-                      onChange={setAlreadyPaid}
-                      hint="Used for annual aggregate threshold checks"
-                    />
+                    <MoneyField label={activeSection?.threshold.perMonth ? "Rent for the Month" : "Current Payment Amount"} value={amount} onChange={setAmount} />
+                    {yearlyLimit ? (
+                      <MoneyField
+                        label="Already Paid This FY"
+                        value={alreadyPaid}
+                        onChange={setAlreadyPaid}
+                        hint="Earlier payments to the same person, used for the yearly limit"
+                      />
+                    ) : null}
                   </div>
 
                   {catchUp ? (
@@ -240,7 +237,7 @@ export default function TdsCalculator({ taxConfig }: { taxConfig: TaxConfig }) {
               ) : null}
 
               <div className="rounded-2xl border border-[#eceef2] px-4 py-3 text-xs leading-5 text-muted">
-                <strong className="text-ink-black">Scope & Certificates:</strong> Non-resident payments (Sec 195) are out of scope in this calculator. If the payee holds a valid Lower Deduction Certificate (Form 13), apply the TRACES-approved rate instead.
+                <strong className="text-ink-black">Scope & Certificates:</strong> Payments to non-residents (Sec 195) are not covered here. If the payee has a valid Lower Deduction Certificate, use the rate printed on it.
               </div>
             </div>
           </div>

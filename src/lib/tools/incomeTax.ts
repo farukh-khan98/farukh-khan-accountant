@@ -61,6 +61,9 @@ export interface IncomeTaxComparisonResult {
   savings: number;
 }
 
+/** Taxable income and the final tax are both rounded to the nearest ₹10 (sections 288A and 288B). */
+const roundToTen = (n: number) => roundHalfUp(n / 10, 0) * 10;
+
 export function calculateHraExemption(hra: HraInput | undefined, metroPercent: number, nonMetroPercent: number): number {
   if (!hra || hra.basicSalary <= 0 || hra.hraReceived <= 0 || hra.rentPaid <= 0) return 0;
   const rentMinus10Pct = Math.max(0, hra.rentPaid - hra.basicSalary * 0.1);
@@ -174,7 +177,7 @@ function computeSingleRegime(
   surchargeCap?: number,
 ): RegimeTaxBreakdown {
   const totalDeductions = Math.min(grossIncome, standardDeduction + hraExemption + otherDeductions);
-  const taxableIncome = Math.max(0, roundHalfUp(grossIncome - totalDeductions, 0));
+  const taxableIncome = Math.max(0, roundToTen(grossIncome - totalDeductions));
 
   const { slabTax, rows } = computeSlabTax(taxableIncome, slabs);
   const { rebate, marginalRelief: marginalReliefOnRebate, taxAfterRebate } = applyRebate(taxableIncome, slabTax, rebateRule);
@@ -187,7 +190,7 @@ function computeSingleRegime(
     surchargeCap,
   );
   const cess = roundHalfUp(((taxAfterRebate + surcharge) * cessPercent) / 100, 2);
-  const totalTax = roundHalfUp(taxAfterRebate + surcharge + cess, 0);
+  const totalTax = roundToTen(taxAfterRebate + surcharge + cess);
   const effectiveRatePercent = grossIncome > 0 ? roundHalfUp((totalTax / grossIncome) * 100, 2) : 0;
 
   return {

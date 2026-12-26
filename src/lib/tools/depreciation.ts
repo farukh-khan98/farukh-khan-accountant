@@ -148,7 +148,8 @@ export function calculateCompaniesActSchedule(params: {
     const fyStart = new Date(Date.UTC(yr, 3, 1));
     const fyEndCurr = new Date(Date.UTC(yr + 1, 2, 31));
     const totalDays = Math.round((fyEndCurr.getTime() - fyStart.getTime()) / MS_PER_DAY) + 1;
-    const days = i === 0 ? year1Days : totalDays;
+    // The life of an asset bought mid-year also ends mid-year
+    const days = i === 0 ? year1Days : i === life && params.method === "SLM" ? totalDays - year1Days : totalDays;
     const proRata = i === 0 ? year1Days / daysInFy : 1;
 
     let dep =

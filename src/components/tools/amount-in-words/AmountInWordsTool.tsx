@@ -8,6 +8,7 @@ import { amountToWords, formatIndianBigIntRupees, parseAmountToPaiseBigInt, type
 export default function AmountInWordsTool() {
   const [rawAmount, setRawAmount] = useState("12345678.90");
   const [caseStyle, setCaseStyle] = useState<WordCaseStyle>("title");
+  const [largeUnits, setLargeUnits] = useState<"crore" | "arab">("crore");
   const [includeOnly, setIncludeOnly] = useState(true);
   const [majorPlural, setMajorPlural] = useState("Rupees");
   const [majorSingular, setMajorSingular] = useState("Rupee");
@@ -21,12 +22,13 @@ export default function AmountInWordsTool() {
     return amountToWords(parsed.paise, {
       caseStyle,
       includeOnly,
+      largeUnits,
       majorSingular: majorSingular.trim() || "Rupee",
       majorPlural: majorPlural.trim() || "Rupees",
-      minorSingular: minorPlural.trim() || "Paise",
+      minorSingular: /^(paise)?$/i.test(minorPlural.trim()) ? "Paisa" : minorPlural.trim(),
       minorPlural: minorPlural.trim() || "Paise",
     });
-  }, [parsed, caseStyle, includeOnly, majorSingular, majorPlural, minorPlural]);
+  }, [parsed, caseStyle, includeOnly, largeUnits, majorSingular, majorPlural, minorPlural]);
 
   const invalid = rawAmount.trim() !== "" && !parsed;
   const formattedNumeric = parsed ? formatIndianBigIntRupees(parsed.paise) : "";
@@ -72,6 +74,16 @@ export default function AmountInWordsTool() {
               { value: "title", label: "Title Case" },
               { value: "upper", label: "UPPERCASE" },
               { value: "sentence", label: "Sentence case" },
+            ]}
+          />
+
+          <RadioCards
+            label="Amounts of 100 Crore and More"
+            value={largeUnits}
+            onChange={setLargeUnits}
+            options={[
+              { value: "crore", label: "One Hundred Crore", sublabel: "Usual on cheques and invoices" },
+              { value: "arab", label: "One Arab", sublabel: "Uses Arab, Kharab and Neel" },
             ]}
           />
 

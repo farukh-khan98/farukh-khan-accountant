@@ -49,6 +49,7 @@ export default function CapitalGainsCalculator({
       ? CAPITAL_GAINS_RATES.equity.longTermMonths
       : CAPITAL_GAINS_RATES.other.longTermMonths;
   const valid = withinLimits(months, MONTH_LIMITS) && (assetType === "equity" || withinLimits(slab, SLAB_LIMITS));
+  const hasPrices = (purchase ?? 0) > 0 && (sale ?? 0) > 0;
   const isLoss = result.gain < 0;
 
   return (
@@ -109,8 +110,8 @@ export default function CapitalGainsCalculator({
       <div className="lg:sticky lg:top-24">
         <ResultCard
           title="Capital Gains Tax"
-          isEmpty={!valid}
-          emptyMessage="Correct the highlighted fields to see the result."
+          isEmpty={!valid || !hasPrices}
+          emptyMessage={valid ? "Enter the purchase price and the sale price to see the tax." : "Correct the highlighted fields to see the result."}
           primaryValue={inr(result.totalTax)}
           animateNumber={result.totalTax}
           formatAnimated={inr}
@@ -160,9 +161,11 @@ export default function CapitalGainsCalculator({
           footer={
             <div className="flex flex-col gap-3">
               <p className="text-xs leading-5 text-muted">
-                {result.rule}. Surcharge, set-off of losses, indexation for
-                pre-23-July-2024 property and exemptions like 54/54F are not
-                included.
+                {result.rule}. Not included: surcharge, set-off of losses, and
+                exemptions like 54/54F.
+                {assetType === "other"
+                  ? " For land or a house bought before 23 July 2024, a resident individual or HUF can also choose 20% with indexation if that is lower. Debt mutual funds bought from 1 April 2023 are always taxed at your slab rate."
+                  : null}
               </p>
               <TaxConfigNote meta={meta} />
             </div>

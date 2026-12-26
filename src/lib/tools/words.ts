@@ -1,5 +1,5 @@
 /**
- * T5: Amount in Words (Indian Numbering System: Thousand, Lakh, Crore, Arab, Kharab).
+ * T5: Amount in Words (Indian Numbering System: Thousand, Lakh, Crore, with Arab and Kharab as an option).
  * Uses BigInt paise internally to avoid any floating-point precision errors up to 15+ digits.
  */
 
@@ -8,6 +8,8 @@ export type WordCaseStyle = "title" | "upper" | "sentence";
 export interface AmountInWordsOptions {
   caseStyle?: WordCaseStyle;
   includeOnly?: boolean;
+  /** Amounts of 100 crore and more: "One Hundred Crore" (as on cheques and in Tally) or "One Arab" */
+  largeUnits?: "crore" | "arab";
   majorSingular?: string;
   majorPlural?: string;
   minorSingular?: string;
@@ -72,17 +74,18 @@ function threeDigitsToWords(n: number): string {
   return parts.join(" ");
 }
 
-function integerToIndianWords(num: bigint): string {
+function integerToIndianWords(num: bigint, useArab: boolean): string {
   if (num === ZERO_BI) return "Zero";
   let remaining = num;
   const parts: string[] = [];
 
   for (const { divisor, label } of INDIAN_GROUPS) {
+    if (!useArab && divisor > CRORE_BI) continue;
     if (remaining >= divisor) {
       const q = remaining / divisor;
       remaining %= divisor;
       if (q > NINETY_NINE_BI && divisor === CRORE_BI) {
-        parts.push(`${integerToIndianWords(q)} ${label}`);
+        parts.push(`${integerToIndianWords(q, useArab)} ${label}`);
       } else {
         parts.push(`${twoDigitsToWords(Number(q))} ${label}`);
       }
@@ -128,9 +131,10 @@ export function amountToWords(input: bigint | string | number, opts: AmountInWor
   const {
     caseStyle = "title",
     includeOnly = true,
+    largeUnits = "crore",
     majorSingular = "Rupee",
     majorPlural = "Rupees",
-    minorSingular = "Paise",
+    minorSingular = "Paisa",
     minorPlural = "Paise",
   } = opts;
 
@@ -159,7 +163,7 @@ export function amountToWords(input: bigint | string | number, opts: AmountInWor
     rawWords = `${twoDigitsToWords(paise)} ${minorUnit}${onlySuffix}`;
   } else {
     const majorUnit = rupees === ONE_BI ? majorSingular : majorPlural;
-    const rupeePart = `${integerToIndianWords(rupees)} ${majorUnit}`;
+    const rupeePart = `${integerToIndianWords(rupees, largeUnits === "arab")} ${majorUnit}`;
     if (paise > 0) {
       const minorUnit = paise === 1 ? minorSingular : minorPlural;
       rawWords = `${rupeePart} and ${twoDigitsToWords(paise)} ${minorUnit}${onlySuffix}`;

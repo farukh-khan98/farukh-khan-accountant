@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckIcon } from "@/components/common/Icons";
+import { useToday } from "@/components/tools/fields/useToday";
+import { formatDmy } from "@/lib/tools/dateInput";
 import { getComplianceForMonth } from "@/lib/tools/dates";
 import { readLocalJson, writeLocalJson } from "@/lib/tools/storage";
 import type { ComplianceCategory, ComplianceDateEntry, ComplianceRule } from "@/types/tools";
@@ -27,16 +29,22 @@ const STORAGE_KEY = "fk_compliance_done_v1";
 export default function ComplianceCalendar({
   staticDates,
   rules,
-  initialYear,
-  initialMonth,
+  fyStarts,
 }: {
   staticDates: ComplianceDateEntry[];
   rules: ComplianceRule[];
-  initialYear: number;
-  initialMonth: number;
+  /** Financial years with yearly dates; other months would look complete while missing most deadlines */
+  fyStarts: { first: number; last: number };
 }) {
-  const [year, setYear] = useState(initialYear);
-  const [month, setMonth] = useState(initialMonth);
+  // Months counted from year 0, so moving across a year needs no special case. null = not moved yet: this month
+  const firstIndex = fyStarts.first * 12 + 3;
+  const lastIndex = (fyStarts.last + 1) * 12 + 2;
+  const [ty, tm] = useToday().split("-").map(Number);
+  const [chosenIndex, setMonthIndex] = useState<number | null>(null);
+  const monthIndex = Math.min(lastIndex, Math.max(firstIndex, chosenIndex ?? ty * 12 + tm - 1));
+  const year = Math.floor(monthIndex / 12);
+  const month = (monthIndex % 12) + 1;
+  const detailsRef = useRef<HTMLElement>(null);
   const [view, setView] = useState<"list" | "grid">("list");
   const [selectedCats, setSelectedCats] = useState<Set<ComplianceCategory>>(new Set(CATEGORIES));
   const [appliesQuery, setAppliesQuery] = useState("");
@@ -82,17 +90,14 @@ export default function ComplianceCalendar({
   };
 
   const shiftMonth = (delta: number) => {
-    let nextM = month + delta;
-    let nextY = year;
-    if (nextM < 1) {
-      nextM = 12;
-      nextY -= 1;
-    } else if (nextM > 12) {
-      nextM = 1;
-      nextY += 1;
-    }
-    setMonth(nextM);
-    setYear(nextY);
+    setMonthIndex(monthIndex + delta);
+    setSelectedItem(null);
+  };
+
+  const openDetails = (item: ComplianceDateEntry) => {
+    setSelectedItem(item);
+    // On phones the details sit below the whole list, so bring them into view
+    if (window.innerWidth < 1024) requestAnimationFrame(() => detailsRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }));
   };
 
   // Calendar grid helpers
@@ -115,21 +120,23 @@ export default function ComplianceCalendar({
       {/* Controls bar */}
       <div className="rounded-3xl border border-[#e6e6e6] bg-white p-5 shadow-[0_18px_36px_-20px_rgb(15_23_42/0.12)] sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:gap-3">
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
-              className="min-h-[42px] rounded-full border border-[#e6e6e6] px-4 text-sm font-medium hover:border-brand"
+              disabled={monthIndex <= firstIndex}
+              className="min-h-[42px] rounded-full border border-[#e6e6e6] px-4 text-sm font-medium hover:border-brand disabled:opacity-40"
             >
               Prev
             </button>
-            <h2 className="min-w-[160px] text-center font-heading text-xl font-semibold text-ink">
+            <h2 className="text-center font-heading text-lg font-semibold text-ink sm:min-w-[160px] sm:text-xl">
               {MONTH_NAMES[month - 1]} {year}
             </h2>
             <button
               type="button"
               onClick={() => shiftMonth(1)}
-              className="min-h-[42px] rounded-full border border-[#e6e6e6] px-4 text-sm font-medium hover:border-brand"
+              disabled={monthIndex >= lastIndex}
+              className="min-h-[42px] rounded-full border border-[#e6e6e6] px-4 text-sm font-medium hover:border-brand disabled:opacity-40"
             >
               Next
             </button>
@@ -241,13 +248,13 @@ export default function ComplianceCalendar({
                           <span className="text-xs font-medium text-muted">{item.form}</span>
                           {item.extendedTo ? (
                             <span className="rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-[11px] font-semibold text-[#92400e]">
-                              Extended from {item.dueDate}
+                              Extended from {formatDmy(item.dueDate)}
                             </span>
                           ) : null}
                         </div>
                         <button
                           type="button"
-                          onClick={() => setSelectedItem(item)}
+                          onClick={() => openDetails(item)}
                           className={`mt-1 text-left font-heading text-[17px] font-semibold hover:text-brand ${
                             isDone ? "text-muted line-through" : "text-ink"
                           }`}
@@ -275,7 +282,7 @@ export default function ComplianceCalendar({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setSelectedItem(item)}
+                        onClick={() => openDetails(item)}
                         className="min-h-[38px] rounded-full bg-canvas px-3.5 text-xs font-medium text-ink-black hover:bg-[#e7eeff] hover:text-brand"
                       >
                         Details
@@ -307,7 +314,7 @@ export default function ComplianceCalendar({
                       <button
                         key={it.id}
                         type="button"
-                        onClick={() => setSelectedItem(it)}
+                        onClick={() => openDetails(it)}
                         className={`truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium ${
                           doneIds[it.id] ? "bg-[#e6f7ef] text-[#00703d] line-through" : "bg-[#e7eeff] text-brand"
                         }`}
@@ -322,7 +329,7 @@ export default function ComplianceCalendar({
           </div>
         )}
 
-        <aside className="rounded-3xl border border-[#e6e6e6] bg-white p-5 shadow-[0_18px_36px_-20px_rgb(15_23_42/0.12)] sm:p-6">
+        <aside ref={detailsRef} className="rounded-3xl border border-[#e6e6e6] bg-white p-5 shadow-[0_18px_36px_-20px_rgb(15_23_42/0.12)] sm:p-6">
           {selectedItem ? (
             <div className="flex flex-col gap-3">
               <span className="self-start rounded-full bg-[#e7eeff] px-3 py-1 text-xs font-semibold text-brand">
@@ -335,11 +342,11 @@ export default function ComplianceCalendar({
                   <dd className="font-semibold text-ink-black">
                     {selectedItem.extendedTo ? (
                       <>
-                        {selectedItem.extendedTo}{" "}
-                        <span className="text-xs font-normal text-muted line-through">({selectedItem.dueDate})</span>
+                        {formatDmy(selectedItem.extendedTo)}{" "}
+                        <span className="text-xs font-normal text-muted line-through">({formatDmy(selectedItem.dueDate)})</span>
                       </>
                     ) : (
-                      selectedItem.dueDate
+                      formatDmy(selectedItem.dueDate)
                     )}
                   </dd>
                 </div>

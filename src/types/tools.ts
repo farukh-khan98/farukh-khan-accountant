@@ -164,6 +164,12 @@ export interface TdsSectionConfig {
     basis: "perPayment" | "annualAggregate";
     /** A second limit: one payment above this is taxed even while the yearly total is within `amount` (194C) */
     singlePayment?: number;
+    /** `perPayment` limits that the law sets for a month (rent) */
+    perMonth?: true;
+    /** Only the part above the limit is taxed (194Q); otherwise the whole amount is */
+    onExcessOnly?: true;
+    /** Tax starts at exactly the limit, not only above it (194-IA) */
+    atOrAbove?: true;
   };
   depositDue: string;
   returnForm: string;
@@ -254,7 +260,8 @@ export interface ComplianceRule {
   category: ComplianceCategory;
   appliesTo: string;
   dayOfMonth: number;
-  frequency: "monthly" | "quarterly";
+  /** `firstTwoMonths` = every month except the last one of a quarter */
+  frequency: "monthly" | "quarterly" | "firstTwoMonths";
   quarterEndMonths?: number[];
   monthOffset: number;
   notes: string;

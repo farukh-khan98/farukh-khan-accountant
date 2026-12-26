@@ -32,7 +32,7 @@ export default function ValidatorTool({ taxConfig }: { taxConfig: TaxConfig }) {
       const rows: BreakdownRow[] = [
         { label: "Normalised GSTIN", value: gstinRes.normalised || "—" },
         { label: "State", value: gstinRes.stateName ? `${gstinRes.stateCode} — ${gstinRes.stateName}` : gstinRes.stateCode || "—" },
-        { label: "Embedded PAN", value: gstinRes.embeddedPan || "—" },
+        { label: "PAN Inside the GSTIN", value: gstinRes.embeddedPan || "—" },
         { label: "Entity Type", value: gstinRes.entityType || "—" },
         { label: "Entity Registration #", value: gstinRes.registrationNumber || "—" },
         {
@@ -98,7 +98,7 @@ export default function ValidatorTool({ taxConfig }: { taxConfig: TaxConfig }) {
           [
             ["gstin", "GSTIN Validator"],
             ["pan", "PAN Format Check"],
-            ["ifsc", "IFSC Lookup"],
+            ["ifsc", "IFSC Check"],
             ["states", "GST State Code List"],
           ] as const
         ).map(([id, label]) => (
@@ -193,7 +193,7 @@ export default function ValidatorTool({ taxConfig }: { taxConfig: TaxConfig }) {
                   maxLength={15}
                   className="h-[55px] w-full rounded-2xl border border-[#e6e6e6] px-4 font-mono text-[16px] uppercase tracking-wider text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
                 />
-                <p className="text-xs text-muted">Identifies the bank from the first 4 letters and validates the 5th zero digit.</p>
+                <p className="text-xs text-muted">Finds the bank from the first 4 letters and checks that the 5th character is zero.</p>
               </div>
             ) : null}
 
@@ -207,7 +207,7 @@ export default function ValidatorTool({ taxConfig }: { taxConfig: TaxConfig }) {
 
             <div className="mt-5 rounded-2xl bg-[#f8f9fc] px-4 py-3.5 text-sm leading-6 text-body">
               <strong className="font-semibold text-ink-black">Important check: </strong>
-              Format and checksum validation do not prove that a GSTIN or PAN is currently active or belongs to a specific party. Always confirm registration status on the{" "}
+              A correct format does not prove that a GSTIN, PAN or IFSC is active or belongs to a specific party. Always confirm GSTIN registration status on the{" "}
               <a
                 href="https://services.gst.gov.in/services/searchtp"
                 target="_blank"
